@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@types/node": "^24.3.0",
+    "axios": "^1.11.0",
+    "blessed": "^0.1.81",
+    "bybit-api": "^4.2.4",
+    "ccxt": "^4.5.0",
+    "dotenv": "^17.2.1",
+    "google-auth-library": "^10.3.0",
+    "googleapis": "^158.0.0",
+    "nodemailer": "^7.0.5",
+    "technicalindicators": "^3.1.0",
+    "typescript": "^5.9.2"
+  }
+}

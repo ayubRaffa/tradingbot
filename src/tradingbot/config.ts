@@ -14,7 +14,7 @@ export const TRADING_CONFIG: TradingConfig = {
   VOLUME_SPIKE_THRESHOLD: 3.0,
 
   // Price confirmation - require this minimum price increase after volume spike
-  PRICE_CONFIRMATION_THRESHOLD: 2.5,
+  PRICE_CONFIRMATION_THRESHOLD: 2.5, //todo make it dynamic depanding on valatility
 
   // Time window for price movement (3 minutes)
   TIME_WINDOW_MS: 3 * 60 * 1000,
@@ -59,6 +59,8 @@ export const TRADING_CONFIG: TradingConfig = {
   // Additional RSI configuration
   RSI_ALERT_ENABLED: true, // Enable/disable RSI alerts
   RSI_ALERT_COOLDOWN_MS: 30 * 60 * 1000, // 30 minutes cooldown for RSI alerts
+
+
 };
 
 // WebSocket configuration

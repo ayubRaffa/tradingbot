@@ -16,6 +16,25 @@ export const rsiAlerts = new Map<string, number>();
  * @param price Current price
  * @param timestamp Current timestamp
  */
+// Enhanced price baseline calculation
+function getPriceBaseline(symbol: string, spikeTimestamp: number, windowMs: number = 2000): number {
+  const history = priceHistory.get(symbol);
+  if (!history) return 0;
+
+  // Find prices within the window around spike time
+  const windowStart = spikeTimestamp - windowMs;
+  const windowEnd = spikeTimestamp + windowMs;
+
+  const relevantPrices = history.filter(entry =>
+    entry.timestamp >= windowStart && entry.timestamp <= windowEnd
+  );
+
+  if (relevantPrices.length === 0) return 0;
+
+  // Use average price in the window to smooth out brief fluctuations
+  const sum = relevantPrices.reduce((total, entry) => total + entry.price, 0);
+  return sum / relevantPrices.length;
+}
 export function updatePriceHistory(symbol: string, price: number, timestamp: number): void {
   // Implement sampling - only process at specified intervals
   const lastProcessed = lastProcessedTime.get(symbol) || 0;
@@ -50,36 +69,23 @@ export function updatePriceHistory(symbol: string, price: number, timestamp: num
  * @param timestamp Current timestamp
  * @returns Boolean indicating if price has confirmed the volume spike
  */
+// Enhanced checkPriceConfirmation function
 export function checkPriceConfirmation(symbol: string, currentPrice: number, timestamp: number): boolean {
-  // ! 
   const alert = volumeAlerts.get(symbol);
   if (!alert || alert.confirmed) return false;
 
-  // Get price history for this symbol
-  const history = priceHistory.get(symbol);
-  if (!history || history.length < 2) return false;
+  // Use a time window around the spike for baseline price
+  const baselinePrice = getPriceBaseline(symbol, alert.timestamp, 5000);
+  if (baselinePrice === 0) return false;
 
-  // Find the price at the time of the volume spike
-  // We look for the closest historical price to the alert timestamp
-  let spikeTimePrice: number | null = null;
-  let minTimeDiff = Infinity;
+  // Calculate price increase from baseline
+  const priceIncrease = ((currentPrice - baselinePrice) / baselinePrice) * 100;
 
-  for (const entry of history) {
-    const timeDiff = Math.abs(entry.timestamp - alert.timestamp);
-    if (timeDiff < minTimeDiff) {
-      minTimeDiff = timeDiff;
-      spikeTimePrice = entry.price;
-    }
-  }
+  // Check if we're within the confirmation time window
+  const timeSinceSpike = timestamp - alert.timestamp;
+  const isWithinTimeWindow = timeSinceSpike <= TRADING_CONFIG.TIME_WINDOW_MS;
 
-  if (!spikeTimePrice) return false;
-
-  // Calculate price increase since volume spike
-  const priceIncrease = ((currentPrice - spikeTimePrice) / spikeTimePrice) * 100;
-
-  // Check if price increase meets confirmation threshold
-  if (priceIncrease >= TRADING_CONFIG.PRICE_CONFIRMATION_THRESHOLD) {
-    // Update alert with confirmation details
+  if (priceIncrease >= TRADING_CONFIG.PRICE_CONFIRMATION_THRESHOLD && isWithinTimeWindow) {
     alert.confirmed = true;
     alert.confirmationTime = timestamp;
     alert.priceIncrease = priceIncrease;

@@ -1,25 +1,33 @@
+/**
+ * Main application file for the Crypto Momentum Monitor
+ * Coordinates all modules and handles the main event loop
+ */
+
 import { TRADING_CONFIG } from './config';
-import { getHighVolumeSymbols, initializeWebSocket, subscribeToSymbols, closeWebSocket } from './api-client';
-import {
-  updatePriceHistory,
-  updateVolumeHistory,
-  currentPrices,
-  priceChanges24h,
-  calculatePriceIncrease,
-  checkVolumeSpike,
-  calculateRSI,
-  getPriceArray
-} from './data-processor';
-import { shouldTriggerAlert, generateConfidenceScore, triggerAlert } from './alert-system';
+import { getHighVolumeSymbols, initializeWebSocket, subscribeToSymbols, unsubscribeFromSymbols, closeWebSocket } from './api-client';
+import { checkVolumeSpike, cleanupVolumeAlerts, volumeAlerts } from './volume-detector';
+// import { updatePriceHistory, checkPriceConfirmation, getPriceArray } from './price-confirmer';
+import { triggerVolumeAlert, triggerTradingAlert, cleanupAlerts } from './alert-system';
 import { calculatePositionSize, calculateStopLoss, calculateTakeProfit } from './risk-manager';
-import { getMarketContext } from './market-analyzer';
+import { generateConfidenceScore } from './alert-system';
 import { formatNumber, formatPercent, clearConsole, sleep } from './utils';
 import { TickerData } from './types';
+// import { checkRSICondition, cleanupRSIAlerts } from './price-confirmer';
+import { triggerRSIAlert } from './alert-system';
+import { checkPriceConfirmation, cleanupRSIAlerts, updatePriceHistory } from './price-confirmer';
+import { calculateRSI, getPriceArray } from './data-processor';
 
+// Application state
 let monitoredSymbols: TickerData[] = [];
 let isMonitoring: boolean = false;
+let displayInterval: NodeJS.Timeout | null = null;
+let refreshInterval: NodeJS.Timeout | null = null;
+let cleanupInterval: NodeJS.Timeout | null = null;
 
-// WebSocket event handler
+/**
+ * Handles WebSocket update events from Bybit
+ * Processes ticker data and detects trading opportunities
+ */
 function handleWebSocketUpdate(data: any): void {
   if (!data || !data.topic || !data.topic.includes('tickers')) return;
 
@@ -28,159 +36,260 @@ function handleWebSocketUpdate(data: any): void {
     if (!tickerData || !tickerData.symbol) return;
 
     const symbol = tickerData.symbol;
+
+    // Only process if we're monitoring this symbol
+    if (!monitoredSymbols.some(s => s.symbol === symbol)) return;
+
     const newPrice = parseFloat(tickerData.lastPrice);
     const newVolume = parseFloat(tickerData.volume24h || '0');
     const timestamp = Date.now();
 
     if (isNaN(newPrice)) return;
 
-    // Update data stores
-    currentPrices.set(symbol, newPrice);
+    // Update price history with sampling
     updatePriceHistory(symbol, newPrice, timestamp);
-    updateVolumeHistory(symbol, newVolume, timestamp);
 
-    // Check for trading signals
-    checkTradingSignal(symbol, newPrice, newVolume, timestamp);
+    // STAGE 1: Check for volume spike first
+    const volumeSpike = checkVolumeSpike(symbol, newVolume, timestamp);
+
+    if (volumeSpike) {
+      // Set the price at the time of volume spike
+      volumeSpike.priceAtSpike = newPrice;
+
+      // Trigger volume alert (first stage detection)
+      triggerVolumeAlert(symbol, volumeSpike.volumeRatio, newPrice, timestamp);
+    }
+
+    // STAGE 2: Check for price confirmation on existing volume alerts
+    if (volumeAlerts.has(symbol)) {
+      const alert = volumeAlerts.get(symbol)!;
+
+      if (!alert.confirmed) {
+        const isConfirmed = checkPriceConfirmation(symbol, newPrice, timestamp);
+
+        if (isConfirmed) {
+          // STAGE 3: Generate full trading alert after confirmation
+          const rsi = getPriceArray(symbol) ? calculateRSI(getPriceArray(symbol)!, TRADING_CONFIG.RSI_PERIOD) : null;
+          const confidenceScore = generateConfidenceScore(alert.priceIncrease!, alert.volumeRatio, rsi);
+
+          if (confidenceScore >= TRADING_CONFIG.MIN_CONFIDENCE_SCORE) {
+            const positionSize = calculatePositionSize(confidenceScore);
+            const stopLoss = calculateStopLoss(confidenceScore, newPrice);
+            const takeProfit = calculateTakeProfit(newPrice, alert.priceIncrease!);
+
+            triggerTradingAlert(symbol, {
+              currentPrice: newPrice,
+              priceIncrease: alert.priceIncrease!,
+              volumeSpike: alert.volumeRatio,
+              rsi,
+              confidenceScore,
+              positionSize,
+              stopLoss,
+              takeProfit
+            });
+          }
+        }
+      }
+    }
 
   } catch (error) {
     console.error('Error processing update:', (error as Error).message);
   }
 }
 
-// WebSocket event handlers
+/**
+ * WebSocket event handlers for connection management
+ */
 const wsEventHandlers = {
   update: handleWebSocketUpdate,
-  open: (data: any) => console.log('✅ WebSocket connected'),
+  open: (data: any) => console.log('✅ WebSocket connected to Bybit'),
   response: (data: any) => {
     if (data.op === 'subscribe' && data.success) {
-      console.log('✅ Subscribed to:', data.args?.join(', ') || 'symbols');
+      console.log('✅ Successfully subscribed to:', data.args?.join(', ') || 'symbols');
     }
   },
   error: (error: Error) => console.error('WebSocket error:', error.message),
   close: () => console.log('WebSocket connection closed')
 };
 
-// Check for trading signals
-function checkTradingSignal(symbol: string, currentPrice: number, currentVolume: number, timestamp: number): void {
-  const priceIncrease = calculatePriceIncrease(symbol, currentPrice, timestamp, TRADING_CONFIG.TIME_WINDOW_MS);
-  const volumeSpike = checkVolumeSpike(symbol, currentVolume, timestamp);
-  const priceArray = getPriceArray(symbol, TRADING_CONFIG.RSI_PERIOD + 1);
-  const rsi = priceArray ? calculateRSI(priceArray, TRADING_CONFIG.RSI_PERIOD) : null;
+/**
+ * Generates display content for the console
+ * Shows active alerts, top symbols, and system status
+ */
+function generateDisplayContent(): string {
+  let content = '\n' + '═'.repeat(70) + '\n';
+  content += '🎯 VOLUME-FIRST CRYPTO MOMENTUM MONITOR WITH RSI\n';
+  content += '═'.repeat(70) + '\n';
+  content += `⏰ ${new Date().toLocaleTimeString()} | ${monitoredSymbols.length} symbols\n`;
+  content += `📊 Min Volume: $${formatNumber(TRADING_CONFIG.MINIMUM_VOLUME)}\n`;
+  content += `🔔 Volume Spike: ${TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD}x average\n`;
+  content += `✅ Price Confirm: ${TRADING_CONFIG.PRICE_CONFIRMATION_THRESHOLD}% increase\n`;
+  content += `📈 RSI Overbought: >${TRADING_CONFIG.RSI_OVERBOUGHT} | Oversold: <${TRADING_CONFIG.RSI_OVERSOLD}\n`;
+  content += '═'.repeat(70) + '\n';
 
-  if (shouldTriggerAlert(symbol, priceIncrease, volumeSpike, rsi, timestamp)) {
-    const confidenceScore = generateConfidenceScore(priceIncrease, volumeSpike, rsi);
+  // Show active volume alerts
+  if (volumeAlerts.size > 0) {
+    content += '📢 ACTIVE VOLUME ALERTS:\n';
+    let alertCount = 0;
 
-    if (confidenceScore >= TRADING_CONFIG.MIN_CONFIDENCE_SCORE) {
-      const positionSize = calculatePositionSize(confidenceScore);
-      const stopLoss = calculateStopLoss(confidenceScore, currentPrice);
-      const takeProfit = calculateTakeProfit(currentPrice, priceIncrease);
+    volumeAlerts.forEach((alert, symbol) => {
+      if (alertCount < 5) { // Show max 5 alerts
+        const status = alert.confirmed ? '✅ CONFIRMED' : '⏳ PENDING';
+        const priceInfo = alert.confirmed ? ` | Price: +${alert.priceIncrease?.toFixed(2)}%` : '';
+        content += `${symbol}: ${status} | Vol: ${alert.volumeRatio.toFixed(2)}x${priceInfo}\n`;
+        alertCount++;
+      }
+    });
 
-      triggerAlert(symbol, {
-        currentPrice,
-        priceIncrease,
-        volumeSpike,
-        rsi,
-        confidenceScore,
-        positionSize,
-        stopLoss,
-        takeProfit
-      });
-    }
+    content += '\n';
   }
-}
-
-// Display status
-function displayStatus(): void {
-  // clearConsole();
-  console.log('\n' + '═'.repeat(70));
-  console.log('🎯 HIGH-VOLUME CRYPTO MONITOR - EARLY MOMENTUM DETECTION');
-  console.log('═'.repeat(70));
-  console.log(`⏰ ${new Date().toLocaleTimeString()} | ${monitoredSymbols.length} symbols`);
-  console.log(`📊 Min Volume: $${formatNumber(TRADING_CONFIG.MINIMUM_VOLUME)}`);
-  console.log(`🔔 Alert: ${TRADING_CONFIG.PRICE_THRESHOLD}% in 3min + 2x volume`);
-  console.log('═'.repeat(70));
 
   // Show top symbols by volume
   const topSymbols = [...monitoredSymbols]
     .sort((a, b) => b.volume24h - a.volume24h)
-    .slice(0, 8);
+    .slice(0, 5);
 
   if (topSymbols.length > 0) {
-    console.log('📈 TOP VOLUME SYMBOLS:');
+    content += '📈 TOP VOLUME SYMBOLS:\n';
     topSymbols.forEach((coin, index) => {
-      const currentPrice = currentPrices.get(coin.symbol) || coin.lastPrice;
-      // console.log("🚀 ~ displayStatus ~ currentPrice:", formatNumber(currentPrice))
-      const change = currentPrice ? ((currentPrice - coin.lastPrice) / coin.lastPrice) * 100 : 0;
-      console.log(`${index + 1}. ${coin.symbol.padEnd(10)} - ${currentPrice} - $${formatNumber(coin.volume24h)} - ${formatPercent(change)}`);
+      content += `${index + 1}. ${coin.symbol.padEnd(10)} - $${formatNumber(coin.volume24h)}\n`;
     });
   }
+
+  return content;
 }
 
-// Refresh symbol list
+/**
+ * Updates the console display with current system status
+ */
+function updateDisplay(): void {
+  clearConsole();
+  console.log(generateDisplayContent());
+}
+
+/**
+ * Refreshes the list of monitored symbols based on volume
+ */
 async function refreshSymbolList(): Promise<void> {
-  console.log('\n🔄 Refreshing symbol list...');
-  const newSymbols = await getHighVolumeSymbols(TRADING_CONFIG.MAX_MONITORED_SYMBOLS, TRADING_CONFIG.MINIMUM_VOLUME);
+  console.log('\n🔄 Refreshing symbol list based on volume...');
+  const newSymbols = await getHighVolumeSymbols(
+    TRADING_CONFIG.MAX_MONITORED_SYMBOLS,
+    TRADING_CONFIG.MINIMUM_VOLUME
+  );
 
   if (newSymbols.length > 0) {
+    const oldSymbols = monitoredSymbols.map(s => s.symbol);
+    const newSymbolNames = newSymbols.map(s => s.symbol);
+
+    // Find symbols to add and remove
+    const symbolsToAdd = newSymbolNames.filter(sym => !oldSymbols.includes(sym));
+    const symbolsToRemove = oldSymbols.filter(sym => !newSymbolNames.includes(sym));
+
+    // Unsubscribe from removed symbols
+    if (symbolsToRemove.length > 0) {
+      console.log('➖ Removing symbols:', symbolsToRemove.join(', '));
+      unsubscribeFromSymbols(symbolsToRemove);
+    }
+
+    // Subscribe to new symbols
+    if (symbolsToAdd.length > 0) {
+      console.log('➕ Adding new symbols:', symbolsToAdd.join(', '));
+      subscribeToSymbols(symbolsToAdd);
+    }
+
     monitoredSymbols = newSymbols;
-    const symbolNames = newSymbols.map(s => s.symbol);
-
-    // Update subscriptions
-    // if (isMonitoring) {
-    //   subscribeToSymbols(symbolNames);
-    // }
-
     console.log(`✅ Monitoring ${newSymbols.length} high-volume symbols`);
   }
 }
 
-// Main monitoring function
+/**
+ * Cleans up old data to prevent memory issues
+ */
+function performCleanup(): void {
+  cleanupVolumeAlerts();
+  cleanupAlerts();
+  cleanupRSIAlerts(); // Add RSI alert cleanup
+  console.log('🧹 Performed cleanup of old data');
+}
+
+/**
+ * Starts the monitoring process
+ * Initializes WebSocket connection and sets up intervals
+ */
 async function startMonitoring(): Promise<void> {
   try {
+    console.log('🚀 Starting Volume-First Crypto Momentum Monitor...\n');
 
-    // Get initial symbols
+    // Get initial symbols based on volume
     await refreshSymbolList();
 
     if (monitoredSymbols.length === 0) {
-      throw new Error('No high-volume symbols found');
+      throw new Error('No high-volume symbols found to monitor');
     }
 
-    // Initialize WebSocket
+    // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
-    await sleep(2000);
+    await sleep(2000); // Wait for connection
 
-    // Subscribe to symbols
+    // Subscribe to all monitored symbols
     const symbolNames = monitoredSymbols.map(s => s.symbol);
     subscribeToSymbols(symbolNames);
 
     isMonitoring = true;
 
-    // Start display updates
-    const displayInterval = setInterval(displayStatus, TRADING_CONFIG.DISPLAY_INTERVAL_MS);
-
-    // Refresh symbols periodically
-    // const refreshInterval = setInterval(refreshSymbolList, TRADING_CONFIG.REFRESH_INTERVAL_MS);
+    // Set up periodic tasks
+    displayInterval = setInterval(updateDisplay, TRADING_CONFIG.DISPLAY_INTERVAL_MS);
+    refreshInterval = setInterval(refreshSymbolList, TRADING_CONFIG.REFRESH_INTERVAL_MS);
+    cleanupInterval = setInterval(performCleanup, TRADING_CONFIG.REFRESH_INTERVAL_MS);
 
     console.log('\n✅ Monitoring started! Press Ctrl+C to stop.');
-    console.log('🔔 Early momentum alerts will appear here');
-
-    // Handle shutdown
-    process.on('SIGINT', async () => {
-      console.log('\n🛑 Shutting down...');
-      clearInterval(displayInterval);
-      // clearInterval(refreshInterval);
-      isMonitoring = false;
-      closeWebSocket();
-      await sleep(1000);
-      process.exit(0);
-    });
+    console.log('🔔 Volume spikes will be detected first, then price confirmation');
 
   } catch (error) {
     console.error('❌ Failed to start monitoring:', (error as Error).message);
-    closeWebSocket();
+    stopMonitoring();
     process.exit(1);
   }
 }
+
+/**
+ * Stops the monitoring process and cleans up resources
+ */
+function stopMonitoring(): void {
+  console.log('\n🛑 Stopping monitoring...');
+
+  // Clear intervals
+  if (displayInterval) clearInterval(displayInterval);
+  if (refreshInterval) clearInterval(refreshInterval);
+  if (cleanupInterval) clearInterval(cleanupInterval);
+
+  isMonitoring = false;
+
+  // Close WebSocket connection
+  closeWebSocket();
+
+  console.log('✅ Monitoring stopped and resources cleaned up');
+}
+
+/**
+ * Handles graceful shutdown on SIGINT (Ctrl+C)
+ */
+process.on('SIGINT', async () => {
+  console.log('\n🛑 Received shutdown signal...');
+  stopMonitoring();
+  await sleep(1000);
+  process.exit(0);
+});
+
+/**
+ * Handles graceful shutdown on SIGTERM
+ */
+process.on('SIGTERM', async () => {
+  console.log('\n🛑 Received termination signal...');
+  stopMonitoring();
+  await sleep(1000);
+  process.exit(0);
+});
 
 // Start the application
 startMonitoring().catch(console.error);

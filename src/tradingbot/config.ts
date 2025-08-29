@@ -60,6 +60,7 @@ export const TRADING_CONFIG: TradingConfig = {
   RSI_ALERT_ENABLED: true, // Enable/disable RSI alerts
   RSI_ALERT_COOLDOWN_MS: 30 * 60 * 1000, // 30 minutes cooldown for RSI alerts
 
+  ORDER_DUPLICATE_WINDOW: 5 * 60 * 1000
 
 };
 

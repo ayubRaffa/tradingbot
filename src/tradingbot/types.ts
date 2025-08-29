@@ -56,6 +56,8 @@ export interface TradingAlert {
   takeProfit: number;
 }
 
+
+
 // Market context information
 export interface MarketContext {
   btc24hChange: number;
@@ -85,6 +87,7 @@ export interface TradingConfig {
   RSI_OVERSOLD: number,
   RSI_ALERT_ENABLED: boolean,
   RSI_ALERT_COOLDOWN_MS: number,
+  ORDER_DUPLICATE_WINDOW: number;
 }
 // Add RSI alert type
 export interface RSIAlert {

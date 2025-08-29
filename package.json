@@ -2,6 +2,7 @@
   "dependencies": {
     "@types/node": "^24.3.0",
     "axios": "^1.11.0",
+    "backtest": "^0.2.3",
     "blessed": "^0.1.81",
     "bybit-api": "^4.2.4",
     "ccxt": "^4.5.0",

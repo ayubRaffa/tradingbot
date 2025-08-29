@@ -14,8 +14,24 @@ import { formatNumber, formatPercent, clearConsole, sleep } from './utils';
 import { TickerData } from './types';
 // import { checkRSICondition, cleanupRSIAlerts } from './price-confirmer';
 import { triggerRSIAlert } from './alert-system';
-import { checkPriceConfirmation, cleanupRSIAlerts, updatePriceHistory } from './price-confirmer';
+import { checkPriceBullishConfirmation, cleanupRSIAlerts, updatePriceHistory } from './price-confirmer';
 import { calculateRSI, getPriceArray } from './data-processor';
+import { DEFAULT_EXECUTION_CONFIG, loadExecutionConfig, validateConfig } from './executeTrade/config';
+import { executeTrade, getAccountBalance, getCurrentMode, initializeExecution, switchMode } from './executeTrade/switch';
+import { TradeOrder } from './executeTrade/types';
+
+// Load execution configuration
+const executionConfig = loadExecutionConfig();
+// Validate configuration
+const configErrors = validateConfig(executionConfig);
+if (configErrors.length > 0) {
+  console.error('Configuration errors:');
+  configErrors.forEach(error => console.error(`- ${error}`));
+  console.log('Using default configuration for paper trading');
+  initializeExecution(DEFAULT_EXECUTION_CONFIG);
+} else {
+  initializeExecution(executionConfig);
+}
 
 // Application state
 let monitoredSymbols: TickerData[] = [];
@@ -23,6 +39,9 @@ let isMonitoring: boolean = false;
 let displayInterval: NodeJS.Timeout | null = null;
 let refreshInterval: NodeJS.Timeout | null = null;
 let cleanupInterval: NodeJS.Timeout | null = null;
+let accountDisplay: NodeJS.Timeout | null = null;
+
+let tradesOrder: TradeOrder[] = []
 
 /**
  * Handles WebSocket update events from Bybit
@@ -65,7 +84,7 @@ function handleWebSocketUpdate(data: any): void {
       const alert = volumeAlerts.get(symbol)!;
 
       if (!alert.confirmed) {
-        const isConfirmed = checkPriceConfirmation(symbol, newPrice, timestamp);
+        const isConfirmed = checkPriceBullishConfirmation(symbol, newPrice, timestamp);
 
         if (isConfirmed) {
           // STAGE 3: Generate full trading alert after confirmation
@@ -73,20 +92,29 @@ function handleWebSocketUpdate(data: any): void {
           const confidenceScore = generateConfidenceScore(alert.priceIncrease!, alert.volumeRatio, rsi);
 
           if (confidenceScore >= TRADING_CONFIG.MIN_CONFIDENCE_SCORE) {
-            const positionSize = calculatePositionSize(confidenceScore);
-            const stopLoss = calculateStopLoss(confidenceScore, newPrice);
-            const takeProfit = calculateTakeProfit(newPrice, alert.priceIncrease!);
+            (async () => {
+              const availableBalance = (await getAccountBalance()).availableBalance
+              const positionSize = calculatePositionSize(symbol, availableBalance, confidenceScore);
+              const stopLoss = calculateStopLoss(confidenceScore, newPrice);
+              const takeProfit = calculateTakeProfit(newPrice, alert.priceIncrease!);
 
-            triggerTradingAlert(symbol, {
-              currentPrice: newPrice,
-              priceIncrease: alert.priceIncrease!,
-              volumeSpike: alert.volumeRatio,
-              rsi,
-              confidenceScore,
-              positionSize,
-              stopLoss,
-              takeProfit
-            });
+              triggerTradingAlert(symbol, {
+                currentPrice: newPrice,
+                priceIncrease: alert.priceIncrease!,
+                volumeSpike: alert.volumeRatio,
+                rsi,
+                confidenceScore,
+                positionSize,
+                stopLoss,
+                takeProfit
+              });
+
+              console.log("🚀 ~ handleWebSocketUpdate ~ data:", data)
+              handleTradingSignal(symbol, {
+                currentPrice: newPrice,
+                positionSize
+              })
+            })()
           }
         }
       }
@@ -158,6 +186,30 @@ function generateDisplayContent(): string {
 
   return content;
 }
+// Add a function to display account status
+async function displayAccountStatus(): Promise<void> {
+  try {
+    const balance = await getAccountBalance();
+    const mode = getCurrentMode();
+
+    console.log(`\n=== ACCOUNT STATUS (${mode} MODE) ===`);
+    console.log(`Total Balance: $${balance.totalBalance.toFixed(2)}`);
+    console.log(`Available Balance: $${balance.availableBalance.toFixed(2)}`);
+
+    if (balance.positions.length > 0) {
+      console.log('\nPositions:');
+      balance.positions.forEach(position => {
+        console.log(`${position.symbol}: ${position.quantity} @ $${position.entryPrice.toFixed(2)}`);
+        console.log(`  Current Value: $${position.currentValue.toFixed(2)}`);
+        console.log(`  Unrealized P&L: $${position.unrealizedPnl.toFixed(2)}`);
+      });
+    }
+
+    console.log('======================\n');
+  } catch (error) {
+    console.error('Error getting account status:', error);
+  }
+}
 
 /**
  * Updates the console display with current system status
@@ -212,6 +264,95 @@ function performCleanup(): void {
   console.log('🧹 Performed cleanup of old data');
 }
 
+
+
+// Time window (in milliseconds) to consider an order "recent" (e.g., 5 minutes)
+
+
+function isDuplicateOrder(symbol: string): boolean {
+  // Check for same order ID within the time window
+  const foundMatch = tradesOrder.find(e => e.symbol === symbol);
+  if (!foundMatch || foundMatch.status !== "filled") return false
+  if ((Date.now() - foundMatch.timestamp) < TRADING_CONFIG.ORDER_DUPLICATE_WINDOW) return true
+
+
+  // Optional: Add additional checks here (e.g., same symbol/type/price/amount)
+  // Example: Check for similar orders based on content within the time window
+  // const duplicate = Object.entries(activeOrders).find(([id, timestamp]) => {
+  //   return id !== order.id &&
+  //          (Date.now() - timestamp) < ORDER_DUPLICATE_WINDOW &&
+  //          // Add your custom similarity logic here
+  // });
+  // if (duplicate) return true;
+
+  return false;
+}
+
+
+
+// Modify the trading signal handler to use the execution module
+async function handleTradingSignal(symbol: string, signalData: {
+  currentPrice: number,
+  positionSize: number
+}): Promise<void> {
+
+
+  try {
+
+
+    //todo handle order duplicate check logic
+    // Check for duplicates before execution
+    if (isDuplicateOrder(symbol)) {
+      console.log(`Duplicate order ${symbol} rejected`);
+      return;
+    }
+
+    // Now you can pass this quantity to your executeTrade function
+    const order: TradeOrder = {
+      symbol: symbol,
+      // side: signalData.action,
+      type: 'market',
+      // price: signalData.entryPrice,
+      quantity: signalData.positionSize,
+      action: "buy",
+      timestamp: Date.now()
+
+    };
+
+
+
+    console.log(`Executing ${order.action} order for ${order.quantity} ${order.symbol}...`);
+    const result = await executeTrade(order);
+
+    if (result.success) {
+
+      order.status = "filled"
+      order.timestamp = new Date().getTime()
+
+      console.log(`Order executed successfully: ${result.orderId}`);
+      console.log(`Filled price: $${result.filledPrice}, Commission: $${result.commission}`);
+
+      // Update balance display
+      const balance = await getAccountBalance();
+      console.log(`New balance: $${balance.totalBalance.toFixed(2)}`);
+    } else {
+      order.status = "failed"
+      order.timestamp = new Date().getTime()
+
+
+      console.error(`Order failed: ${result.message}`);
+    }
+
+    // push order to orders list
+    tradesOrder.push(order)
+
+
+  } catch (error) {
+
+    console.error('Error executing trade:', error);
+  }
+}
+
 /**
  * Starts the monitoring process
  * Initializes WebSocket connection and sets up intervals
@@ -222,6 +363,7 @@ async function startMonitoring(): Promise<void> {
 
     // Get initial symbols based on volume
     await refreshSymbolList();
+
 
     if (monitoredSymbols.length === 0) {
       throw new Error('No high-volume symbols found to monitor');
@@ -241,6 +383,12 @@ async function startMonitoring(): Promise<void> {
     displayInterval = setInterval(updateDisplay, TRADING_CONFIG.DISPLAY_INTERVAL_MS);
     refreshInterval = setInterval(refreshSymbolList, TRADING_CONFIG.REFRESH_INTERVAL_MS);
     cleanupInterval = setInterval(performCleanup, TRADING_CONFIG.REFRESH_INTERVAL_MS);
+    accountDisplay = setInterval(performCleanup, TRADING_CONFIG.REFRESH_INTERVAL_MS);
+    accountDisplay = setInterval(displayAccountStatus, 5 * 60 * 1000); // Every 5 minutes
+
+    // Display initial account status
+    await displayAccountStatus();
+    // Set up periodic account status updates
 
     console.log('\n✅ Monitoring started! Press Ctrl+C to stop.');
     console.log('🔔 Volume spikes will be detected first, then price confirmation');
@@ -262,6 +410,8 @@ function stopMonitoring(): void {
   if (displayInterval) clearInterval(displayInterval);
   if (refreshInterval) clearInterval(refreshInterval);
   if (cleanupInterval) clearInterval(cleanupInterval);
+  if (cleanupInterval) clearInterval(accountDisplay);
+  if (accountDisplay) clearInterval(accountDisplay);
 
   isMonitoring = false;
 
@@ -290,6 +440,33 @@ process.on('SIGTERM', async () => {
   await sleep(1000);
   process.exit(0);
 });
+
+
+// Add command line interface for mode switching
+process.stdin.on('data', (data) => {
+  const input = data.toString().trim().toLowerCase();
+
+  if (input === 'mode paper') {
+    switchMode('PAPER');
+    displayAccountStatus();
+  } else if (input === 'mode live') {
+    try {
+      switchMode('LIVE');
+      displayAccountStatus();
+    } catch (error) {
+      console.error('Failed to switch to live mode:', error);
+    }
+  } else if (input === 'status') {
+    displayAccountStatus();
+  } else if (input === 'help') {
+    console.log('\nAvailable commands:');
+    console.log('mode paper - Switch to paper trading mode');
+    console.log('mode live - Switch to live trading mode');
+    console.log('status - Show account status');
+    console.log('help - Show this help message');
+  }
+});
+
 
 // Start the application
 startMonitoring().catch(console.error);

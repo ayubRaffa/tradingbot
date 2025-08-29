@@ -5,7 +5,7 @@
 
 import { TRADING_CONFIG } from './config';
 import { TradingAlert, VolumeAlert } from './types';
-import { calculatePositionSize, calculateStopLoss, calculateTakeProfit } from './risk-manager';
+// import { calculatePositionSize, calculateStopLoss, calculateTakeProfit } from './risk-manager';
 
 // In-memory storage for alerts
 const alertCooldown = new Map<string, number>();

@@ -12,15 +12,33 @@ import { TRADING_CONFIG } from './config';
  * @param riskPercent Risk percentage per trade
  * @returns Position size in dollars
  */
-export function calculatePositionSize(
-  confidenceScore: number,
-  portfolioSize: number = TRADING_CONFIG.PORTFOLIO_SIZE,
-  riskPercent: number = TRADING_CONFIG.RISK_PERCENT
-): number {
-  const riskAmount = portfolioSize * (riskPercent / 100);
-  return riskAmount * (confidenceScore / 100);
-}
+// export function calculatePositionSize(
+//   confidenceScore: number,
+//   portfolioSize: number = TRADING_CONFIG.PORTFOLIO_SIZE,
+//   riskPercent: number = TRADING_CONFIG.RISK_PERCENT
+// ): number {
+//   const riskAmount = portfolioSize * (riskPercent / 100);
+//   return riskAmount * (confidenceScore / 100);
+// }
+export function calculatePositionSize(symbol: string, accountBalance: number, confidence: number, maxPositionSizePercent: number = 50) {
 
+  // 1. Calculate the adjusted dollar risk
+  const adjustedDollarRisk = accountBalance * (maxPositionSizePercent * confidence);
+
+  // 2. Calculate risk per unit (absolute value to account for long/short)
+  // const riskPerUnit = Math.abs(signalData.entryPrice - signalData.stopLossPrice);
+
+  // 3. Calculate the quantity
+  // let quantity = adjustedDollarRisk / riskPerUnit;
+
+  // 4. (CRITICAL) Add logic to round to the correct step size for the symbol!
+  // Exchange APIs have lot size filters (e.g., BTC can only be traded in multiples of 0.0001).
+  // You MUST implement this rounding using the exchange's API info.
+  const quantity = adjustedDollarRisk // roundToLotSize(adjustedDollarRisk, symbol); //todo You need to implement this function
+
+  console.log(`Calculated quantity for ${symbol}: ${quantity}, risking ~$${adjustedDollarRisk.toFixed(2)}`);
+  return quantity;
+}
 /**
  * Calculates stop loss price based on confidence score
  * Higher confidence = tighter stop loss

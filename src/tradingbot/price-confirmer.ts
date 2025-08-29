@@ -70,7 +70,7 @@ export function updatePriceHistory(symbol: string, price: number, timestamp: num
  * @returns Boolean indicating if price has confirmed the volume spike
  */
 // Enhanced checkPriceConfirmation function
-export function checkPriceConfirmation(symbol: string, currentPrice: number, timestamp: number): boolean {
+export function checkPriceBullishConfirmation(symbol: string, currentPrice: number, timestamp: number): boolean {
   const alert = volumeAlerts.get(symbol);
   if (!alert || alert.confirmed) return false;
 

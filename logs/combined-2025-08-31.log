@@ -1,0 +1,616 @@
+2025-08-31 13:09:01 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:09:01 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:09:01 [INFO] Fetching symbols with volume > $500,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:09:02 [INFO] ✅ Monitoring 25 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:09:04 [INFO] Subscribed to 25 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:09:04 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:09:05 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:09:05 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.BABYDOGEUSDT,kline.5.SATSUSDT,kline.5.VINUUSDT,kline.5.LADYSUSDT,kline.5.MOGUSDT,kline.5.PEPEUSDT,kline.5.BONKUSDT,kline.5.COQUSDT,kline.5.SHIBUSDT,kline.5.NFTUSDT"
+}
+2025-08-31 13:09:05 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.CATUSDT,kline.5.BTTUSDT,kline.5.RATSUSDT,kline.5.PUMPUSDT,kline.5.SHIBUSDC,kline.5.FLOKIUSDT,kline.5.PEPEUSDC,kline.5.HTXUSDT,kline.5.BONKUSDC,kline.5.LUNCUSDT"
+}
+2025-08-31 13:09:05 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.DOGSUSDT,kline.5.PAWSUSDT,kline.5.XUSDT,kline.5.RACAUSDT,kline.5.TOMIUSDT"
+}
+2025-08-31 13:14:29 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:26:00 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:26:00 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:26:00 [INFO] Fetching symbols with volume > $500,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:26:01 [INFO] ✅ Monitoring 25 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:26:03 [INFO] Subscribed to 25 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:26:03 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:26:04 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 13:26:04 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.BABYDOGEUSDT,kline.5.SATSUSDT,kline.5.VINUUSDT,kline.5.LADYSUSDT,kline.5.MOGUSDT,kline.5.PEPEUSDT,kline.5.BONKUSDT,kline.5.COQUSDT,kline.5.SHIBUSDT,kline.5.NFTUSDT"
+}
+2025-08-31 13:26:04 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.CATUSDT,kline.5.BTTUSDT,kline.5.PUMPUSDT,kline.5.RATSUSDT,kline.5.SHIBUSDC,kline.5.FLOKIUSDT,kline.5.PEPEUSDC,kline.5.HTXUSDT,kline.5.BONKUSDC,kline.5.LUNCUSDT"
+}
+2025-08-31 13:26:04 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.DOGSUSDT,kline.5.PAWSUSDT,kline.5.XUSDT,kline.5.RACAUSDT,kline.5.TOMIUSDT"
+}
+2025-08-31 13:26:18 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 14:36:48 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 14:36:48 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 14:36:48 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 14:36:49 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 14:36:51 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 14:36:51 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 14:36:52 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 14:36:52 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BABYDOGEUSDT,kline.15.SATSUSDT,kline.15.VINUUSDT,kline.15.LADYSUSDT,kline.15.MOGUSDT,kline.15.PEPEUSDT,kline.15.BONKUSDT,kline.15.COQUSDT,kline.15.SHIBUSDT,kline.15.NFTUSDT"
+}
+2025-08-31 14:36:52 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.CATUSDT,kline.15.BTTUSDT,kline.15.PEPEUSDC,kline.15.SHIBUSDC,kline.15.PUMPUSDT,kline.15.FLOKIUSDT,kline.15.RATSUSDT,kline.15.BONKUSDC,kline.15.LUNCUSDT,kline.15.HTXUSDT"
+}
+2025-08-31 14:36:52 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PAWSUSDT,kline.15.DOGSUSDT,kline.15.XUSDT,kline.15.RACAUSDT,kline.15.TOMIUSDT,kline.15.CAMPUSDT,kline.15.PBUXUSDT,kline.15.WENUSDT,kline.15.TOSHIUSDT,kline.15.ZEROUSDT"
+}
+2025-08-31 14:36:52 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.G7USDT,kline.15.DOP1USDT,kline.15.DOMEUSDT,kline.15.TOWNSUSDT,kline.15.MEMEUSDT,kline.15.NOTUSDT,kline.15.NEIROCTOUSDT,kline.15.XECUSDT,kline.15.BOMEUSDT,kline.15.HOMEUSDT"
+}
+2025-08-31 14:36:52 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.HMSTRUSDT,kline.15.ZEREBROUSDT,kline.15.MIXUSDT,kline.15.COOKUSDT,kline.15.MCRTUSDT,kline.15.PINEYEUSDT,kline.15.GALAUSDT,kline.15.BLASTUSDT,kline.15.EPTUSDT,kline.15.MNTUSDT"
+}
+2025-08-31 14:37:20 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:38:23 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:38:23 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:38:23 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:38:24 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:38:26 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:38:26 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:38:28 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:38:28 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BABYDOGEUSDT,kline.15.SATSUSDT,kline.15.VINUUSDT,kline.15.LADYSUSDT,kline.15.MOGUSDT,kline.15.PEPEUSDT,kline.15.BONKUSDT,kline.15.COQUSDT,kline.15.SHIBUSDT,kline.15.CATUSDT"
+}
+2025-08-31 15:38:28 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BTTUSDT,kline.15.NFTUSDT,kline.15.PEPEUSDC,kline.15.SHIBUSDC,kline.15.PUMPUSDT,kline.15.FLOKIUSDT,kline.15.RATSUSDT,kline.15.LUNCUSDT,kline.15.BONKUSDC,kline.15.HTXUSDT"
+}
+2025-08-31 15:38:28 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PAWSUSDT,kline.15.XUSDT,kline.15.DOGSUSDT,kline.15.RACAUSDT,kline.15.TOMIUSDT,kline.15.CAMPUSDT,kline.15.PBUXUSDT,kline.15.TOSHIUSDT,kline.15.WENUSDT,kline.15.ZEROUSDT"
+}
+2025-08-31 15:38:28 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.G7USDT,kline.15.DOP1USDT,kline.15.DOMEUSDT,kline.15.NEIROCTOUSDT,kline.15.MEMEUSDT,kline.15.NOTUSDT,kline.15.TOWNSUSDT,kline.15.XECUSDT,kline.15.PINEYEUSDT,kline.15.HOMEUSDT"
+}
+2025-08-31 15:38:28 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BOMEUSDT,kline.15.ZEREBROUSDT,kline.15.HMSTRUSDT,kline.15.MIXUSDT,kline.15.COOKUSDT,kline.15.MCRTUSDT,kline.15.GALAUSDT,kline.15.EPTUSDT,kline.15.BLASTUSDT,kline.15.PENGUUSDT"
+}
+2025-08-31 15:45:11 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:45:13 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:45:13 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:45:13 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:45:15 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:45:17 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:45:17 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:45:19 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 15:45:19 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BABYDOGEUSDT,kline.15.SATSUSDT,kline.15.VINUUSDT,kline.15.LADYSUSDT,kline.15.MOGUSDT,kline.15.PEPEUSDT,kline.15.BONKUSDT,kline.15.COQUSDT,kline.15.SHIBUSDT,kline.15.CATUSDT"
+}
+2025-08-31 15:45:19 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BTTUSDT,kline.15.NFTUSDT,kline.15.PEPEUSDC,kline.15.SHIBUSDC,kline.15.PUMPUSDT,kline.15.FLOKIUSDT,kline.15.RATSUSDT,kline.15.BONKUSDC,kline.15.LUNCUSDT,kline.15.HTXUSDT"
+}
+2025-08-31 15:45:19 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PAWSUSDT,kline.15.DOGSUSDT,kline.15.XUSDT,kline.15.RACAUSDT,kline.15.TOMIUSDT,kline.15.CAMPUSDT,kline.15.PBUXUSDT,kline.15.TOSHIUSDT,kline.15.WENUSDT,kline.15.ZEROUSDT"
+}
+2025-08-31 15:45:19 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.G7USDT,kline.15.DOP1USDT,kline.15.DOMEUSDT,kline.15.NEIROCTOUSDT,kline.15.MEMEUSDT,kline.15.XECUSDT,kline.15.TOWNSUSDT,kline.15.NOTUSDT,kline.15.PINEYEUSDT,kline.15.HOMEUSDT"
+}
+2025-08-31 15:45:19 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BOMEUSDT,kline.15.ZEREBROUSDT,kline.15.HMSTRUSDT,kline.15.MIXUSDT,kline.15.COOKUSDT,kline.15.MCRTUSDT,kline.15.GALAUSDT,kline.15.BLASTUSDT,kline.15.EPTUSDT,kline.15.PENGUUSDT"
+}
+2025-08-31 16:00:17 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:00:17 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:00:19 [INFO] Unsubscribed from 1 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:00:19 [INFO] Subscribed to 1 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:00:19 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:00:19 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.USDCUSDT"
+}
+2025-08-31 16:12:46 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:12:47 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:12:47 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:12:47 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:12:50 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:12:52 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:12:52 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:12:53 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:12:54 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BABYDOGEUSDT,kline.15.SATSUSDT,kline.15.VINUUSDT,kline.15.LADYSUSDT,kline.15.MOGUSDT,kline.15.PEPEUSDT,kline.15.BONKUSDT,kline.15.COQUSDT,kline.15.SHIBUSDT,kline.15.CATUSDT"
+}
+2025-08-31 16:12:54 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BTTUSDT,kline.15.NFTUSDT,kline.15.PEPEUSDC,kline.15.RATSUSDT,kline.15.SHIBUSDC,kline.15.PUMPUSDT,kline.15.FLOKIUSDT,kline.15.BONKUSDC,kline.15.LUNCUSDT,kline.15.HTXUSDT"
+}
+2025-08-31 16:12:54 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PAWSUSDT,kline.15.DOGSUSDT,kline.15.XUSDT,kline.15.RACAUSDT,kline.15.TOMIUSDT,kline.15.CAMPUSDT,kline.15.PBUXUSDT,kline.15.TOSHIUSDT,kline.15.WENUSDT,kline.15.G7USDT"
+}
+2025-08-31 16:12:54 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.ZEROUSDT,kline.15.DOP1USDT,kline.15.NEIROCTOUSDT,kline.15.DOMEUSDT,kline.15.MEMEUSDT,kline.15.XECUSDT,kline.15.PINEYEUSDT,kline.15.TOWNSUSDT,kline.15.NOTUSDT,kline.15.BOMEUSDT"
+}
+2025-08-31 16:12:54 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.ZEREBROUSDT,kline.15.HOMEUSDT,kline.15.MIXUSDT,kline.15.HMSTRUSDT,kline.15.COOKUSDT,kline.15.EPTUSDT,kline.15.BLASTUSDT,kline.15.GALAUSDT,kline.15.PENGUUSDT,kline.15.USDCUSDT"
+}
+2025-08-31 16:15:53 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:15:54 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:15:54 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:15:54 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:15:56 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:15:58 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:15:58 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:15:59 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:15:59 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BABYDOGEUSDT,kline.15.SATSUSDT,kline.15.VINUUSDT,kline.15.LADYSUSDT,kline.15.MOGUSDT,kline.15.PEPEUSDT,kline.15.BONKUSDT,kline.15.COQUSDT,kline.15.SHIBUSDT,kline.15.CATUSDT"
+}
+2025-08-31 16:15:59 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.BTTUSDT,kline.15.NFTUSDT,kline.15.PEPEUSDC,kline.15.RATSUSDT,kline.15.SHIBUSDC,kline.15.PUMPUSDT,kline.15.FLOKIUSDT,kline.15.BONKUSDC,kline.15.LUNCUSDT,kline.15.HTXUSDT"
+}
+2025-08-31 16:15:59 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PAWSUSDT,kline.15.XUSDT,kline.15.DOGSUSDT,kline.15.RACAUSDT,kline.15.TOMIUSDT,kline.15.CAMPUSDT,kline.15.PBUXUSDT,kline.15.TOSHIUSDT,kline.15.WENUSDT,kline.15.G7USDT"
+}
+2025-08-31 16:15:59 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.ZEROUSDT,kline.15.DOP1USDT,kline.15.NEIROCTOUSDT,kline.15.DOMEUSDT,kline.15.MEMEUSDT,kline.15.PINEYEUSDT,kline.15.XECUSDT,kline.15.TOWNSUSDT,kline.15.NOTUSDT,kline.15.BOMEUSDT"
+}
+2025-08-31 16:15:59 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.ZEREBROUSDT,kline.15.HOMEUSDT,kline.15.MIXUSDT,kline.15.HMSTRUSDT,kline.15.COOKUSDT,kline.15.EPTUSDT,kline.15.BLASTUSDT,kline.15.GALAUSDT,kline.15.PENGUUSDT,kline.15.USDCUSDT"
+}
+2025-08-31 16:30:58 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:30:58 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:30:59 [INFO] Unsubscribed from 1 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:30:59 [INFO] Subscribed to 1 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:30:59 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:31:00 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.MCRTUSDT"
+}
+2025-08-31 16:42:46 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:42:46 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:42:46 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:42:46 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:42:49 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:42:51 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:42:51 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:42:52 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:03 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:39 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:39 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:39 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:40 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:42 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:42 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:43 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:43:56 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:44:19 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:44:19 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:44:19 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:44:21 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:44:23 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:44:23 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:44:24 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:44:49 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:45:40 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:45:40 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:45:40 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:45:42 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:45:44 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:45:44 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:45:46 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:45:46 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:08 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:08 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:08 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:10 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:12 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:12 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:14 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:14 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PUMPFUNUSDT,kline.15.1000PEPEUSDT,kline.15.DOGSUSDT,kline.15.10000SATSUSDT,kline.15.1000BONKUSDT,kline.15.MEMEUSDT,kline.15.BOMEUSDT,kline.15.SKLUSDT,kline.15.TAUSDT,kline.15.NOTUSDT,kline.15.HMSTRUSDT,kline.15.GALAUSDT,kline.15.XNYUSDT,kline.15.AGTUSDT,kline.15.DOGEUSDT,kline.15.SPELLUSDT,kline.15.PENGUUSDT,kline.15.10000WHYUSDT,kline.15.10000LADYSUSDT,kline.15.PYTHUSDT,kline.15.SHIB1000USDT,kline.15.ZENTUSDT,kline.15.ZBCNUSDT,kline.15.1000000BABYDOGEUSDT,kline.15.MEWUSDT,kline.15.TOWNSUSDT,kline.15.LRCUSDT,kline.15.POLUSDT,kline.15.ALUUSDT,kline.15.WLFIUSDT,kline.15.BLASTUSDT,kline.15.MITOUSDT,kline.15.CROUSDT,kline.15.1000BTTUSDT,kline.15.WUSDT,kline.15.ZEREBROUSDT,kline.15.MYRIAUSDT,kline.15.ENAUSDT,kline.15.DOLOUSDT,kline.15.JELLYJELLYUSDT,kline.15.DOGUSDT,kline.15.XEMUSDT,kline.15.ZORAUSDT,kline.15.1000CATUSDT,kline.15.CKBUSDT,kline.15.SLPUSDT,kline.15.JASMYUSDT,kline.15.EPTUSDT,kline.15.RFCUSDT,kline.15.FARTCOINUSDT"
+}
+2025-08-31 16:47:17 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:49 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:49 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:49 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:50 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:52 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:52 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:54 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:47:54 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PUMPFUNUSDT,kline.15.1000PEPEUSDT,kline.15.DOGSUSDT,kline.15.10000SATSUSDT,kline.15.1000BONKUSDT,kline.15.MEMEUSDT,kline.15.BOMEUSDT,kline.15.SKLUSDT,kline.15.TAUSDT,kline.15.NOTUSDT,kline.15.HMSTRUSDT,kline.15.GALAUSDT,kline.15.XNYUSDT,kline.15.AGTUSDT,kline.15.DOGEUSDT,kline.15.SPELLUSDT,kline.15.PENGUUSDT,kline.15.10000WHYUSDT,kline.15.10000LADYSUSDT,kline.15.PYTHUSDT,kline.15.SHIB1000USDT,kline.15.ZENTUSDT,kline.15.ZBCNUSDT,kline.15.1000000BABYDOGEUSDT,kline.15.MEWUSDT,kline.15.TOWNSUSDT,kline.15.LRCUSDT,kline.15.POLUSDT,kline.15.ALUUSDT,kline.15.WLFIUSDT,kline.15.BLASTUSDT,kline.15.MITOUSDT,kline.15.CROUSDT,kline.15.1000BTTUSDT,kline.15.WUSDT,kline.15.ZEREBROUSDT,kline.15.MYRIAUSDT,kline.15.ENAUSDT,kline.15.DOLOUSDT,kline.15.JELLYJELLYUSDT,kline.15.DOGUSDT,kline.15.XEMUSDT,kline.15.ZORAUSDT,kline.15.1000CATUSDT,kline.15.CKBUSDT,kline.15.SLPUSDT,kline.15.JASMYUSDT,kline.15.EPTUSDT,kline.15.RFCUSDT,kline.15.FARTCOINUSDT"
+}
+2025-08-31 16:47:55 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:48:20 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:48:20 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:48:20 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:48:22 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:48:24 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:48:24 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:48:25 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:48:26 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PUMPFUNUSDT,kline.15.1000PEPEUSDT,kline.15.DOGSUSDT,kline.15.10000SATSUSDT,kline.15.1000BONKUSDT,kline.15.MEMEUSDT,kline.15.BOMEUSDT,kline.15.SKLUSDT,kline.15.TAUSDT,kline.15.NOTUSDT,kline.15.HMSTRUSDT,kline.15.GALAUSDT,kline.15.XNYUSDT,kline.15.AGTUSDT,kline.15.DOGEUSDT,kline.15.SPELLUSDT,kline.15.PENGUUSDT,kline.15.10000WHYUSDT,kline.15.10000LADYSUSDT,kline.15.PYTHUSDT,kline.15.SHIB1000USDT,kline.15.ZENTUSDT,kline.15.ZBCNUSDT,kline.15.1000000BABYDOGEUSDT,kline.15.MEWUSDT,kline.15.TOWNSUSDT,kline.15.LRCUSDT,kline.15.POLUSDT,kline.15.ALUUSDT,kline.15.WLFIUSDT,kline.15.BLASTUSDT,kline.15.MITOUSDT,kline.15.CROUSDT,kline.15.1000BTTUSDT,kline.15.WUSDT,kline.15.ZEREBROUSDT,kline.15.MYRIAUSDT,kline.15.ENAUSDT,kline.15.DOLOUSDT,kline.15.JELLYJELLYUSDT,kline.15.DOGUSDT,kline.15.XEMUSDT,kline.15.ZORAUSDT,kline.15.1000CATUSDT,kline.15.CKBUSDT,kline.15.SLPUSDT,kline.15.JASMYUSDT,kline.15.EPTUSDT,kline.15.RFCUSDT,kline.15.FARTCOINUSDT"
+}
+2025-08-31 16:50:52 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:12 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:12 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:12 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:14 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:16 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:16 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:17 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:17 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PUMPFUNUSDT,kline.15.1000PEPEUSDT,kline.15.DOGSUSDT,kline.15.10000SATSUSDT,kline.15.1000BONKUSDT,kline.15.MEMEUSDT,kline.15.BOMEUSDT,kline.15.SKLUSDT,kline.15.TAUSDT,kline.15.NOTUSDT,kline.15.HMSTRUSDT,kline.15.GALAUSDT,kline.15.XNYUSDT,kline.15.AGTUSDT,kline.15.DOGEUSDT,kline.15.SPELLUSDT,kline.15.PENGUUSDT,kline.15.10000WHYUSDT,kline.15.10000LADYSUSDT,kline.15.PYTHUSDT,kline.15.SHIB1000USDT,kline.15.ZENTUSDT,kline.15.ZBCNUSDT,kline.15.1000000BABYDOGEUSDT,kline.15.MEWUSDT,kline.15.TOWNSUSDT,kline.15.LRCUSDT,kline.15.POLUSDT,kline.15.ALUUSDT,kline.15.WLFIUSDT,kline.15.BLASTUSDT,kline.15.MITOUSDT,kline.15.CROUSDT,kline.15.1000BTTUSDT,kline.15.WUSDT,kline.15.ZEREBROUSDT,kline.15.MYRIAUSDT,kline.15.ENAUSDT,kline.15.DOLOUSDT,kline.15.JELLYJELLYUSDT,kline.15.DOGUSDT,kline.15.XEMUSDT,kline.15.ZORAUSDT,kline.15.1000CATUSDT,kline.15.CKBUSDT,kline.15.JASMYUSDT,kline.15.SLPUSDT,kline.15.EPTUSDT,kline.15.RFCUSDT,kline.15.FARTCOINUSDT"
+}
+2025-08-31 16:51:38 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:56 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:56 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:56 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:57 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:59 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:51:59 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:52:00 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 16:52:01 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PUMPFUNUSDT,kline.15.1000PEPEUSDT,kline.15.DOGSUSDT,kline.15.10000SATSUSDT,kline.15.1000BONKUSDT,kline.15.MEMEUSDT,kline.15.BOMEUSDT,kline.15.SKLUSDT,kline.15.TAUSDT,kline.15.NOTUSDT,kline.15.HMSTRUSDT,kline.15.GALAUSDT,kline.15.XNYUSDT,kline.15.AGTUSDT,kline.15.DOGEUSDT,kline.15.SPELLUSDT,kline.15.PENGUUSDT,kline.15.10000WHYUSDT,kline.15.10000LADYSUSDT,kline.15.PYTHUSDT,kline.15.SHIB1000USDT,kline.15.ZENTUSDT,kline.15.ZBCNUSDT,kline.15.1000000BABYDOGEUSDT,kline.15.MEWUSDT,kline.15.TOWNSUSDT,kline.15.LRCUSDT,kline.15.POLUSDT,kline.15.ALUUSDT,kline.15.WLFIUSDT,kline.15.BLASTUSDT,kline.15.MITOUSDT,kline.15.CROUSDT,kline.15.1000BTTUSDT,kline.15.WUSDT,kline.15.ZEREBROUSDT,kline.15.MYRIAUSDT,kline.15.ENAUSDT,kline.15.DOLOUSDT,kline.15.JELLYJELLYUSDT,kline.15.DOGUSDT,kline.15.XEMUSDT,kline.15.ZORAUSDT,kline.15.1000CATUSDT,kline.15.CKBUSDT,kline.15.JASMYUSDT,kline.15.SLPUSDT,kline.15.EPTUSDT,kline.15.RFCUSDT,kline.15.FARTCOINUSDT"
+}
+2025-08-31 16:52:02 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}

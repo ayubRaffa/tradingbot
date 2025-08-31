@@ -5,6 +5,7 @@
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { TRADING_CONFIG, WS_CONFIG } from './config';
 import { TickerData } from './types';
+import logger from './logger';
 
 let wsClient: WebsocketClient | null = null;
 
@@ -24,11 +25,11 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
 export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerData[]> {
   const minVolume = TRADING_CONFIG.MINIMUM_VOLUME
   try {
-    console.log(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
+    logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
     const restClient = new RestClientV5();
     const response = await restClient.getTickers({
-      category: 'spot',
+      category: 'linear',
     });
 
     if (response.retCode !== 0) {
@@ -52,7 +53,7 @@ export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerDa
       .slice(0, limit);
 
   } catch (error) {
-    console.error('Error fetching symbols:', (error as Error).message);
+    logger.error('Error fetching symbols:', (error as Error).message);
     return [];
   }
 }
@@ -64,11 +65,11 @@ export function subscribeToKlines(symbols: string[], interval: string = '5'): bo
 
   try {
     const topics = symbols.map(symbol => `kline.${interval}.${symbol}`);
-    wsClient.subscribeV5(topics, 'spot');
-    console.log(`Subscribed to ${symbols.length} Kline streams`);
+    wsClient.subscribeV5(topics, 'linear');
+    logger.info(`Subscribed to ${symbols.length} Kline streams`);
     return true;
   } catch (error) {
-    console.error('Kline subscription error:', (error as Error).message);
+    logger.error('Kline subscription error:', (error as Error).message);
     return false;
   }
 }
@@ -76,16 +77,17 @@ export function subscribeToKlines(symbols: string[], interval: string = '5'): bo
 /**
  * Unsubscribes from Kline updates
  */
-export function unsubscribeFromKlines(symbols: string[], interval: string = '5'): boolean {
+export function unsubscribeFromKlines(symbols: string[],): boolean {
   if (!wsClient || !symbols.length) return false;
+  const interval = TRADING_CONFIG.KLINE_INTERVAL
 
   try {
     const topics = symbols.map(symbol => `kline.${interval}.${symbol}`);
     wsClient.unsubscribeV5(topics, 'spot');
-    console.log(`Unsubscribed from ${symbols.length} Kline streams`);
+    logger.info(`Unsubscribed from ${symbols.length} Kline streams`);
     return true;
   } catch (error) {
-    console.error('Kline unsubscription error:', (error as Error).message);
+    logger.error('Kline unsubscription error:', (error as Error).message);
     return false;
   }
 }
@@ -97,7 +99,7 @@ export function closeWebSocket(): void {
   if (wsClient) {
     wsClient.closeAll();
     wsClient = null;
-    console.log('WebSocket connection closed');
+    logger.info('WebSocket connection closed');
   }
 }
 

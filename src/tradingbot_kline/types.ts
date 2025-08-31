@@ -69,3 +69,18 @@ export interface WSConfig {
   reconnect: boolean;
   maxReconnects: number;
 }
+
+
+export interface MarketRegime {
+  type: 'bull' | 'bear' | 'ranging';
+  strength: number; // 0-100
+  volatility: number; // ATR-based measurement
+  trendStrength: number; // Based on MA slope
+}
+
+export interface AdaptiveConfig {
+  baseConfig: TradingConfig;
+  bullConfig: Partial<TradingConfig>;
+  bearConfig: Partial<TradingConfig>;
+  rangingConfig: Partial<TradingConfig>;
+}

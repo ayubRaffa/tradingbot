@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 7
+    },
+    "auditLog": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\.9fbf8f1dd4fe6001a8d11c461ea8840a83a44f27-audit.json",
+    "files": [
+        {
+            "date": 1756642141292,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-08-31.log",
+            "hash": "9c8a7e99acacb7036ed5c04e3575b8123d96652db8b3af6c6f15049d2ac7f67a"
+        }
+    ],
+    "hashType": "sha256"
+}

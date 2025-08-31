@@ -1,8 +1,33 @@
 /**
  * Technical indicators for breakout detection
  */
+import { getCurrentRegime } from './market-regime';
 
 import { TRADING_CONFIG } from './config';
+
+
+/**
+ * Calculates dynamic breakout threshold based on volatility
+ */
+export function calculateDynamicBreakoutThreshold(
+  currentPrice: number,
+  atr: number,
+  baseThreshold: number = 1.5
+): number {
+  const regime = getCurrentRegime();
+  const volatilityRatio = (atr / currentPrice) * 100;
+
+  // Higher volatility requires larger breakout thresholds
+  if (volatilityRatio > 3) {
+    return baseThreshold * 1.5;
+  } else if (volatilityRatio > 2) {
+    return baseThreshold * 1.25;
+  } else if (volatilityRatio < 1) {
+    return baseThreshold * 0.8;
+  }
+
+  return baseThreshold;
+}
 
 /**
  * Calculates Relative Strength Index (RSI)
@@ -26,7 +51,15 @@ export function calculateRSI(prices: number[], period: number = TRADING_CONFIG.R
   const rs = gains / losses;
   return 100 - (100 / (1 + rs));
 }
-
+/**
+ * Calculates dynamic multiplier based on volatility
+ */
+function calculateDynamicMultiplier(atrPercent: number): number {
+  if (atrPercent > 3) return 1.5;    // High volatility
+  if (atrPercent > 2) return 1.25;   // Medium-high volatility
+  if (atrPercent > 1) return 1.0;    // Medium volatility
+  return 0.8;                        // Low volatility
+}
 /**
  * Calculates Simple Moving Average (SMA)
  */
@@ -91,18 +124,50 @@ export function calculateBollingerBands(prices: number[], period: number, stdDev
 /**
  * Detects if price is breaking out of a range
  */
-export function detectBreakout(
+// export function detectBreakout(
+//   currentPrice: number,
+//   previousPrice: number,
+//   high: number,
+//   low: number,
+//   atr: number
+// ): { isBreakingOut: boolean; direction: 'up' | 'down' | 'none'; strength: number } {
+//   const priceChange = ((currentPrice - previousPrice) / previousPrice) * 100;
+//   const atrPercent = (atr / currentPrice) * 100;
+
+//   // Minimum price change relative to ATR
+//   const minChange = atrPercent * 1.5;
+
+//   if (Math.abs(priceChange) >= minChange) {
+//     if (priceChange > 0 && currentPrice >= high) {
+//       const strength = Math.min(100, (priceChange / minChange) * 50);
+//       return { isBreakingOut: true, direction: 'up', strength };
+//     }
+
+//     if (priceChange < 0 && currentPrice <= low) {
+//       const strength = Math.min(100, (Math.abs(priceChange) / minChange) * 50);
+//       return { isBreakingOut: true, direction: 'down', strength };
+//     }
+//   }
+
+//   return { isBreakingOut: false, direction: 'none', strength: 0 };
+// }
+/**
+ * Enhanced breakout detection with dynamic parameters
+ */
+export function detectBreakoutEnhanced(
   currentPrice: number,
   previousPrice: number,
   high: number,
   low: number,
-  atr: number
+  atr: number,
+  baseMultiplier: number = 1.5
 ): { isBreakingOut: boolean; direction: 'up' | 'down' | 'none'; strength: number } {
   const priceChange = ((currentPrice - previousPrice) / previousPrice) * 100;
   const atrPercent = (atr / currentPrice) * 100;
 
-  // Minimum price change relative to ATR
-  const minChange = atrPercent * 1.5;
+  // Dynamic multiplier based on volatility
+  const dynamicMultiplier = calculateDynamicMultiplier(atrPercent);
+  const minChange = atrPercent * baseMultiplier * dynamicMultiplier;
 
   if (Math.abs(priceChange) >= minChange) {
     if (priceChange > 0 && currentPrice >= high) {

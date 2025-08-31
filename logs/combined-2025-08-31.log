@@ -614,3 +614,835 @@
 2025-08-31 16:52:02 [WARN] WebSocket connection closed {
   "service": "kline-breakout-bot"
 }
+2025-08-31 17:01:43 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:01:43 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:01:43 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:01:45 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:01:47 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:01:47 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:01:49 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:01:49 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PUMPFUNUSDT,kline.15.1000PEPEUSDT,kline.15.DOGSUSDT,kline.15.10000SATSUSDT,kline.15.1000BONKUSDT,kline.15.MEMEUSDT,kline.15.BOMEUSDT,kline.15.SKLUSDT,kline.15.NOTUSDT,kline.15.TAUSDT,kline.15.HMSTRUSDT,kline.15.GALAUSDT,kline.15.XNYUSDT,kline.15.AGTUSDT,kline.15.DOGEUSDT,kline.15.SPELLUSDT,kline.15.PENGUUSDT,kline.15.10000WHYUSDT,kline.15.10000LADYSUSDT,kline.15.PYTHUSDT,kline.15.ZENTUSDT,kline.15.SHIB1000USDT,kline.15.ZBCNUSDT,kline.15.1000000BABYDOGEUSDT,kline.15.MEWUSDT,kline.15.LRCUSDT,kline.15.TOWNSUSDT,kline.15.POLUSDT,kline.15.ALUUSDT,kline.15.WLFIUSDT,kline.15.BLASTUSDT,kline.15.MITOUSDT,kline.15.CROUSDT,kline.15.1000BTTUSDT,kline.15.ZEREBROUSDT,kline.15.WUSDT,kline.15.ENAUSDT,kline.15.MYRIAUSDT,kline.15.DOLOUSDT,kline.15.JELLYJELLYUSDT,kline.15.DOGUSDT,kline.15.ZORAUSDT,kline.15.XEMUSDT,kline.15.1000CATUSDT,kline.15.CKBUSDT,kline.15.JASMYUSDT,kline.15.SLPUSDT,kline.15.EPTUSDT,kline.15.RFCUSDT,kline.15.FARTCOINUSDT"
+}
+2025-08-31 17:02:28 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:02:32 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:02:32 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:02:32 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:02:33 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:02:35 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:02:35 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:02:37 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:02:37 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.PUMPFUNUSDT,kline.1.1000PEPEUSDT,kline.1.DOGSUSDT,kline.1.10000SATSUSDT,kline.1.1000BONKUSDT,kline.1.MEMEUSDT,kline.1.BOMEUSDT,kline.1.SKLUSDT,kline.1.NOTUSDT,kline.1.TAUSDT,kline.1.HMSTRUSDT,kline.1.GALAUSDT,kline.1.XNYUSDT,kline.1.AGTUSDT,kline.1.DOGEUSDT,kline.1.SPELLUSDT,kline.1.PENGUUSDT,kline.1.10000WHYUSDT,kline.1.10000LADYSUSDT,kline.1.PYTHUSDT,kline.1.ZENTUSDT,kline.1.SHIB1000USDT,kline.1.ZBCNUSDT,kline.1.1000000BABYDOGEUSDT,kline.1.MEWUSDT,kline.1.LRCUSDT,kline.1.TOWNSUSDT,kline.1.POLUSDT,kline.1.ALUUSDT,kline.1.WLFIUSDT,kline.1.BLASTUSDT,kline.1.MITOUSDT,kline.1.CROUSDT,kline.1.1000BTTUSDT,kline.1.ZEREBROUSDT,kline.1.WUSDT,kline.1.ENAUSDT,kline.1.MYRIAUSDT,kline.1.DOLOUSDT,kline.1.JELLYJELLYUSDT,kline.1.DOGUSDT,kline.1.ZORAUSDT,kline.1.XEMUSDT,kline.1.1000CATUSDT,kline.1.CKBUSDT,kline.1.JASMYUSDT,kline.1.SLPUSDT,kline.1.EPTUSDT,kline.1.RFCUSDT,kline.1.FARTCOINUSDT"
+}
+2025-08-31 17:17:35 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:17:35 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:17:36 [INFO] Unsubscribed from 1 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:17:36 [INFO] Subscribed to 1 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:17:36 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:17:37 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.DENTUSDT"
+}
+2025-08-31 17:22:37 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:24:49 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:24:49 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:24:49 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:24:51 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:24:53 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:24:53 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:24:55 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:24:55 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.PUMPFUNUSDT,kline.1.1000PEPEUSDT,kline.1.DOGSUSDT,kline.1.10000SATSUSDT,kline.1.MEMEUSDT,kline.1.1000BONKUSDT,kline.1.BOMEUSDT,kline.1.SKLUSDT,kline.1.NOTUSDT,kline.1.TAUSDT,kline.1.HMSTRUSDT,kline.1.GALAUSDT,kline.1.XNYUSDT,kline.1.AGTUSDT,kline.1.DOGEUSDT,kline.1.SPELLUSDT,kline.1.PENGUUSDT,kline.1.10000WHYUSDT,kline.1.10000LADYSUSDT,kline.1.PYTHUSDT,kline.1.ZENTUSDT,kline.1.LRCUSDT,kline.1.SHIB1000USDT,kline.1.ZBCNUSDT,kline.1.1000000BABYDOGEUSDT,kline.1.MEWUSDT,kline.1.TOWNSUSDT,kline.1.POLUSDT,kline.1.ALUUSDT,kline.1.WLFIUSDT,kline.1.BLASTUSDT,kline.1.MITOUSDT,kline.1.CROUSDT,kline.1.ZEREBROUSDT,kline.1.1000BTTUSDT,kline.1.ENAUSDT,kline.1.WUSDT,kline.1.MYRIAUSDT,kline.1.DOLOUSDT,kline.1.ZORAUSDT,kline.1.JELLYJELLYUSDT,kline.1.DOGUSDT,kline.1.XEMUSDT,kline.1.1000CATUSDT,kline.1.CKBUSDT,kline.1.JASMYUSDT,kline.1.SLPUSDT,kline.1.EPTUSDT,kline.1.RFCUSDT,kline.1.DENTUSDT"
+}
+2025-08-31 17:24:56 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:25:46 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:25:47 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:25:47 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:25:48 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:25:50 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:25:50 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:25:51 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:25:51 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.PUMPFUNUSDT,kline.1.1000PEPEUSDT,kline.1.DOGSUSDT,kline.1.10000SATSUSDT,kline.1.MEMEUSDT,kline.1.1000BONKUSDT,kline.1.BOMEUSDT,kline.1.SKLUSDT,kline.1.NOTUSDT,kline.1.TAUSDT,kline.1.HMSTRUSDT,kline.1.GALAUSDT,kline.1.XNYUSDT,kline.1.AGTUSDT,kline.1.DOGEUSDT,kline.1.SPELLUSDT,kline.1.PENGUUSDT,kline.1.10000WHYUSDT,kline.1.10000LADYSUSDT,kline.1.PYTHUSDT,kline.1.ZENTUSDT,kline.1.LRCUSDT,kline.1.SHIB1000USDT,kline.1.ZBCNUSDT,kline.1.1000000BABYDOGEUSDT,kline.1.MEWUSDT,kline.1.POLUSDT,kline.1.TOWNSUSDT,kline.1.ALUUSDT,kline.1.WLFIUSDT,kline.1.BLASTUSDT,kline.1.MITOUSDT,kline.1.ZEREBROUSDT,kline.1.CROUSDT,kline.1.1000BTTUSDT,kline.1.ENAUSDT,kline.1.MYRIAUSDT,kline.1.WUSDT,kline.1.DOLOUSDT,kline.1.ZORAUSDT,kline.1.JELLYJELLYUSDT,kline.1.DOGUSDT,kline.1.XEMUSDT,kline.1.1000CATUSDT,kline.1.CKBUSDT,kline.1.JASMYUSDT,kline.1.SLPUSDT,kline.1.EPTUSDT,kline.1.RFCUSDT,kline.1.DENTUSDT"
+}
+2025-08-31 17:25:59 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:25:59 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:52 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:26:56 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:26:56 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:26:56 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:26:58 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:27:00 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:27:00 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:27:02 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:27:02 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.PUMPFUNUSDT,kline.1.1000PEPEUSDT,kline.1.DOGSUSDT,kline.1.10000SATSUSDT,kline.1.MEMEUSDT,kline.1.1000BONKUSDT,kline.1.BOMEUSDT,kline.1.SKLUSDT,kline.1.NOTUSDT,kline.1.TAUSDT,kline.1.HMSTRUSDT,kline.1.GALAUSDT,kline.1.XNYUSDT,kline.1.AGTUSDT,kline.1.DOGEUSDT,kline.1.SPELLUSDT,kline.1.PENGUUSDT,kline.1.10000WHYUSDT,kline.1.10000LADYSUSDT,kline.1.PYTHUSDT,kline.1.ZENTUSDT,kline.1.LRCUSDT,kline.1.SHIB1000USDT,kline.1.ZBCNUSDT,kline.1.1000000BABYDOGEUSDT,kline.1.MEWUSDT,kline.1.POLUSDT,kline.1.TOWNSUSDT,kline.1.ALUUSDT,kline.1.WLFIUSDT,kline.1.BLASTUSDT,kline.1.MITOUSDT,kline.1.ZEREBROUSDT,kline.1.1000BTTUSDT,kline.1.CROUSDT,kline.1.ENAUSDT,kline.1.MYRIAUSDT,kline.1.DOLOUSDT,kline.1.ZORAUSDT,kline.1.JELLYJELLYUSDT,kline.1.WUSDT,kline.1.DOGUSDT,kline.1.XEMUSDT,kline.1.1000CATUSDT,kline.1.CKBUSDT,kline.1.JASMYUSDT,kline.1.SLPUSDT,kline.1.EPTUSDT,kline.1.RFCUSDT,kline.1.DENTUSDT"
+}
+2025-08-31 17:29:52 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:33:00 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:33:00 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:33:00 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:33:02 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:33:04 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:33:04 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:33:05 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:33:05 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.PUMPFUNUSDT,kline.1.1000PEPEUSDT,kline.1.DOGSUSDT,kline.1.10000SATSUSDT,kline.1.MEMEUSDT,kline.1.1000BONKUSDT,kline.1.BOMEUSDT,kline.1.SKLUSDT,kline.1.NOTUSDT,kline.1.TAUSDT,kline.1.HMSTRUSDT,kline.1.GALAUSDT,kline.1.XNYUSDT,kline.1.AGTUSDT,kline.1.DOGEUSDT,kline.1.SPELLUSDT,kline.1.PENGUUSDT,kline.1.10000WHYUSDT,kline.1.10000LADYSUSDT,kline.1.PYTHUSDT,kline.1.ZENTUSDT,kline.1.LRCUSDT,kline.1.SHIB1000USDT,kline.1.ZBCNUSDT,kline.1.1000000BABYDOGEUSDT,kline.1.MEWUSDT,kline.1.POLUSDT,kline.1.TOWNSUSDT,kline.1.ALUUSDT,kline.1.WLFIUSDT,kline.1.MITOUSDT,kline.1.BLASTUSDT,kline.1.ZEREBROUSDT,kline.1.1000BTTUSDT,kline.1.CROUSDT,kline.1.ENAUSDT,kline.1.DOLOUSDT,kline.1.MYRIAUSDT,kline.1.ZORAUSDT,kline.1.JELLYJELLYUSDT,kline.1.XEMUSDT,kline.1.DOGUSDT,kline.1.WUSDT,kline.1.1000CATUSDT,kline.1.CKBUSDT,kline.1.SLPUSDT,kline.1.JASMYUSDT,kline.1.EPTUSDT,kline.1.RFCUSDT,kline.1.DENTUSDT"
+}
+2025-08-31 17:33:07 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:34:09 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:34:09 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:34:09 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:34:09 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:34:11 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:34:11 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:34:12 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:34:12 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.PUMPFUNUSDT,kline.1.1000PEPEUSDT,kline.1.DOGSUSDT,kline.1.10000SATSUSDT,kline.1.MEMEUSDT,kline.1.1000BONKUSDT,kline.1.BOMEUSDT,kline.1.SKLUSDT,kline.1.NOTUSDT,kline.1.TAUSDT,kline.1.HMSTRUSDT,kline.1.GALAUSDT,kline.1.XNYUSDT,kline.1.AGTUSDT,kline.1.DOGEUSDT,kline.1.SPELLUSDT,kline.1.PENGUUSDT,kline.1.10000WHYUSDT,kline.1.10000LADYSUSDT,kline.1.PYTHUSDT,kline.1.ZENTUSDT,kline.1.LRCUSDT,kline.1.SHIB1000USDT,kline.1.ZBCNUSDT,kline.1.1000000BABYDOGEUSDT,kline.1.MEWUSDT,kline.1.POLUSDT,kline.1.TOWNSUSDT,kline.1.ALUUSDT,kline.1.WLFIUSDT,kline.1.MITOUSDT,kline.1.BLASTUSDT,kline.1.ZEREBROUSDT,kline.1.1000BTTUSDT,kline.1.CROUSDT,kline.1.ENAUSDT,kline.1.DOLOUSDT,kline.1.MYRIAUSDT,kline.1.ZORAUSDT,kline.1.JELLYJELLYUSDT,kline.1.XEMUSDT,kline.1.DOGUSDT,kline.1.WUSDT,kline.1.CKBUSDT,kline.1.1000CATUSDT,kline.1.SLPUSDT,kline.1.JASMYUSDT,kline.1.EPTUSDT,kline.1.RFCUSDT,kline.1.DENTUSDT"
+}
+2025-08-31 17:34:29 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:37:59 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:37:59 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:37:59 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:38:01 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:38:03 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:38:03 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:38:03 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:38:04 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.PUMPFUNUSDT,kline.1.1000PEPEUSDT,kline.1.DOGSUSDT,kline.1.10000SATSUSDT,kline.1.MEMEUSDT,kline.1.1000BONKUSDT,kline.1.BOMEUSDT,kline.1.SKLUSDT,kline.1.NOTUSDT,kline.1.HMSTRUSDT,kline.1.TAUSDT,kline.1.GALAUSDT,kline.1.AGTUSDT,kline.1.XNYUSDT,kline.1.DOGEUSDT,kline.1.SPELLUSDT,kline.1.PENGUUSDT,kline.1.10000WHYUSDT,kline.1.10000LADYSUSDT,kline.1.PYTHUSDT,kline.1.LRCUSDT,kline.1.ZENTUSDT,kline.1.SHIB1000USDT,kline.1.ZBCNUSDT,kline.1.1000000BABYDOGEUSDT,kline.1.MEWUSDT,kline.1.POLUSDT,kline.1.TOWNSUSDT,kline.1.ALUUSDT,kline.1.WLFIUSDT,kline.1.MITOUSDT,kline.1.BLASTUSDT,kline.1.ZEREBROUSDT,kline.1.1000BTTUSDT,kline.1.CROUSDT,kline.1.ENAUSDT,kline.1.DOLOUSDT,kline.1.MYRIAUSDT,kline.1.ZORAUSDT,kline.1.JELLYJELLYUSDT,kline.1.XEMUSDT,kline.1.DOGUSDT,kline.1.WUSDT,kline.1.CKBUSDT,kline.1.1000CATUSDT,kline.1.SLPUSDT,kline.1.JASMYUSDT,kline.1.EPTUSDT,kline.1.RFCUSDT,kline.1.DENTUSDT"
+}
+2025-08-31 17:39:58 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:40:16 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:40:16 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:40:16 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:40:17 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:40:19 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:40:19 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:40:21 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:40:21 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PUMPFUNUSDT,kline.15.1000PEPEUSDT,kline.15.DOGSUSDT,kline.15.10000SATSUSDT,kline.15.MEMEUSDT,kline.15.1000BONKUSDT,kline.15.BOMEUSDT,kline.15.SKLUSDT,kline.15.HMSTRUSDT,kline.15.NOTUSDT,kline.15.TAUSDT,kline.15.GALAUSDT,kline.15.AGTUSDT,kline.15.XNYUSDT,kline.15.DOGEUSDT,kline.15.SPELLUSDT,kline.15.PENGUUSDT,kline.15.10000WHYUSDT,kline.15.10000LADYSUSDT,kline.15.LRCUSDT,kline.15.PYTHUSDT,kline.15.ZENTUSDT,kline.15.SHIB1000USDT,kline.15.ZBCNUSDT,kline.15.1000000BABYDOGEUSDT,kline.15.MEWUSDT,kline.15.POLUSDT,kline.15.TOWNSUSDT,kline.15.ALUUSDT,kline.15.WLFIUSDT,kline.15.MITOUSDT,kline.15.BLASTUSDT,kline.15.ZEREBROUSDT,kline.15.1000BTTUSDT,kline.15.CROUSDT,kline.15.ENAUSDT,kline.15.DOLOUSDT,kline.15.MYRIAUSDT,kline.15.ZORAUSDT,kline.15.JELLYJELLYUSDT,kline.15.XEMUSDT,kline.15.DOGUSDT,kline.15.WUSDT,kline.15.CKBUSDT,kline.15.1000CATUSDT,kline.15.SLPUSDT,kline.15.JASMYUSDT,kline.15.EPTUSDT,kline.15.RFCUSDT,kline.15.DENTUSDT"
+}
+2025-08-31 17:55:19 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:55:19 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 17:55:21 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:13 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:14 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:14 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:14 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:16 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:18 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:18 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:19 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:05:19 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.15.PUMPFUNUSDT,kline.15.1000PEPEUSDT,kline.15.DOGSUSDT,kline.15.10000SATSUSDT,kline.15.MEMEUSDT,kline.15.1000BONKUSDT,kline.15.BOMEUSDT,kline.15.SKLUSDT,kline.15.HMSTRUSDT,kline.15.TAUSDT,kline.15.NOTUSDT,kline.15.GALAUSDT,kline.15.AGTUSDT,kline.15.DOGEUSDT,kline.15.XNYUSDT,kline.15.SPELLUSDT,kline.15.PENGUUSDT,kline.15.10000WHYUSDT,kline.15.LRCUSDT,kline.15.ZENTUSDT,kline.15.10000LADYSUSDT,kline.15.PYTHUSDT,kline.15.SHIB1000USDT,kline.15.ZBCNUSDT,kline.15.1000000BABYDOGEUSDT,kline.15.MEWUSDT,kline.15.POLUSDT,kline.15.TOWNSUSDT,kline.15.WLFIUSDT,kline.15.ALUUSDT,kline.15.MITOUSDT,kline.15.BLASTUSDT,kline.15.ZEREBROUSDT,kline.15.1000BTTUSDT,kline.15.CROUSDT,kline.15.ENAUSDT,kline.15.DOLOUSDT,kline.15.JELLYJELLYUSDT,kline.15.ZORAUSDT,kline.15.DOGUSDT,kline.15.MYRIAUSDT,kline.15.XEMUSDT,kline.15.WUSDT,kline.15.CKBUSDT,kline.15.1000CATUSDT,kline.15.SLPUSDT,kline.15.JASMYUSDT,kline.15.RFCUSDT,kline.15.EPTUSDT,kline.15.VTHOUSDT"
+}
+2025-08-31 18:06:54 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:06:59 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:06:59 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:06:59 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:07:01 [INFO] ✅ Monitoring 50 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:07:03 [INFO] Subscribed to 50 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:07:03 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:07:03 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:07:03 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.PUMPFUNUSDT,kline.5.1000PEPEUSDT,kline.5.DOGSUSDT,kline.5.10000SATSUSDT,kline.5.MEMEUSDT,kline.5.1000BONKUSDT,kline.5.BOMEUSDT,kline.5.SKLUSDT,kline.5.HMSTRUSDT,kline.5.TAUSDT,kline.5.NOTUSDT,kline.5.GALAUSDT,kline.5.AGTUSDT,kline.5.DOGEUSDT,kline.5.XNYUSDT,kline.5.SPELLUSDT,kline.5.PENGUUSDT,kline.5.LRCUSDT,kline.5.10000WHYUSDT,kline.5.ZENTUSDT,kline.5.10000LADYSUSDT,kline.5.PYTHUSDT,kline.5.SHIB1000USDT,kline.5.ZBCNUSDT,kline.5.1000000BABYDOGEUSDT,kline.5.MEWUSDT,kline.5.POLUSDT,kline.5.TOWNSUSDT,kline.5.WLFIUSDT,kline.5.ALUUSDT,kline.5.MITOUSDT,kline.5.BLASTUSDT,kline.5.ZEREBROUSDT,kline.5.1000BTTUSDT,kline.5.CROUSDT,kline.5.ENAUSDT,kline.5.DOLOUSDT,kline.5.JELLYJELLYUSDT,kline.5.ZORAUSDT,kline.5.DOGUSDT,kline.5.XEMUSDT,kline.5.MYRIAUSDT,kline.5.WUSDT,kline.5.CKBUSDT,kline.5.SLPUSDT,kline.5.1000CATUSDT,kline.5.JASMYUSDT,kline.5.EPTUSDT,kline.5.RFCUSDT,kline.5.VTHOUSDT"
+}
+2025-08-31 18:11:50 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:11:55 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:11:55 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:11:55 [INFO] Fetching symbols with volume > $1,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:11:56 [INFO] ✅ Monitoring 100 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:11:58 [INFO] Subscribed to 100 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:11:58 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:11:59 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:12:00 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.PUMPFUNUSDT,kline.5.1000PEPEUSDT,kline.5.DOGSUSDT,kline.5.10000SATSUSDT,kline.5.MEMEUSDT,kline.5.1000BONKUSDT,kline.5.BOMEUSDT,kline.5.SKLUSDT,kline.5.HMSTRUSDT,kline.5.TAUSDT,kline.5.NOTUSDT,kline.5.GALAUSDT,kline.5.AGTUSDT,kline.5.DOGEUSDT,kline.5.XNYUSDT,kline.5.SPELLUSDT,kline.5.PENGUUSDT,kline.5.LRCUSDT,kline.5.10000WHYUSDT,kline.5.ZENTUSDT,kline.5.10000LADYSUSDT,kline.5.PYTHUSDT,kline.5.SHIB1000USDT,kline.5.ZBCNUSDT,kline.5.1000000BABYDOGEUSDT,kline.5.MEWUSDT,kline.5.POLUSDT,kline.5.TOWNSUSDT,kline.5.WLFIUSDT,kline.5.ALUUSDT,kline.5.MITOUSDT,kline.5.BLASTUSDT,kline.5.ZEREBROUSDT,kline.5.1000BTTUSDT,kline.5.CROUSDT,kline.5.ENAUSDT,kline.5.DOLOUSDT,kline.5.JELLYJELLYUSDT,kline.5.ZORAUSDT,kline.5.DOGUSDT,kline.5.XEMUSDT,kline.5.MYRIAUSDT,kline.5.WUSDT,kline.5.CKBUSDT,kline.5.SLPUSDT,kline.5.1000CATUSDT,kline.5.JASMYUSDT,kline.5.EPTUSDT,kline.5.VTHOUSDT,kline.5.RFCUSDT,kline.5.DENTUSDT,kline.5.FARTCOINUSDT,kline.5.SAPIENUSDT,kline.5.HOTUSDT,kline.5.BIOUSDT,kline.5.BEAMUSDT,kline.5.MAVUSDT,kline.5.DAMUSDT,kline.5.GMTUSDT,kline.5.DEGENUSDT,kline.5.LAUNCHCOINUSDT,kline.5.ADAUSDT,kline.5.BANANAS31USDT,kline.5.MUSDT,kline.5.A2ZUSDT,kline.5.IDEXUSDT,kline.5.VRUSDT,kline.5.WIFUSDT,kline.5.HBARUSDT,kline.5.XRPUSDT,kline.5.10000ELONUSDT,kline.5.SPKUSDT,kline.5.CAMPUSDT,kline.5.SWARMSUSDT,kline.5.ARBUSDT,kline.5.HUSDT,kline.5.AI16ZUSDT,kline.5.IOSTUSDT,kline.5.PEOPLEUSDT,kline.5.HUMAUSDT,kline.5.BTRUSDT,kline.5.ARCUSDT,kline.5.CFXUSDT,kline.5.ONEUSDT,kline.5.BRETTUSDT,kline.5.CHZUSDT,kline.5.PUMPFUNPERP,kline.5.ZILUSDT,kline.5.BIGTIMEUSDT,kline.5.SEIUSDT,kline.5.VETUSDT,kline.5.SCUSDT,kline.5.1000FLOKIUSDT,kline.5.ANKRUSDT,kline.5.HIPPOUSDT,kline.5.REZUSDT,kline.5.FLOWUSDT,kline.5.CELRUSDT,kline.5.1000RATSUSDT,kline.5.B3USDT"
+}
+2025-08-31 18:26:12 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:26:30 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:26:30 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:26:30 [INFO] Fetching symbols with volume > $50,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:26:32 [INFO] ✅ Monitoring 100 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:26:34 [INFO] Subscribed to 100 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:26:34 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:26:36 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:26:36 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.PUMPFUNUSDT,kline.5.1000PEPEUSDT,kline.5.DOGSUSDT,kline.5.10000SATSUSDT,kline.5.MEMEUSDT,kline.5.1000BONKUSDT,kline.5.BOMEUSDT,kline.5.SKLUSDT,kline.5.HMSTRUSDT,kline.5.TAUSDT,kline.5.NOTUSDT,kline.5.GALAUSDT,kline.5.DOGEUSDT,kline.5.AGTUSDT,kline.5.XNYUSDT,kline.5.SPELLUSDT,kline.5.PENGUUSDT,kline.5.LRCUSDT,kline.5.10000WHYUSDT,kline.5.10000LADYSUSDT,kline.5.ZENTUSDT,kline.5.PYTHUSDT,kline.5.SHIB1000USDT,kline.5.ZBCNUSDT,kline.5.1000000BABYDOGEUSDT,kline.5.MEWUSDT,kline.5.POLUSDT,kline.5.TOWNSUSDT,kline.5.WLFIUSDT,kline.5.ALUUSDT,kline.5.MITOUSDT,kline.5.BLASTUSDT,kline.5.ZEREBROUSDT,kline.5.1000BTTUSDT,kline.5.CROUSDT,kline.5.ENAUSDT,kline.5.DOLOUSDT,kline.5.JELLYJELLYUSDT,kline.5.ZORAUSDT,kline.5.XEMUSDT,kline.5.MYRIAUSDT,kline.5.DOGUSDT,kline.5.WUSDT,kline.5.CKBUSDT,kline.5.VTHOUSDT,kline.5.SLPUSDT,kline.5.JASMYUSDT,kline.5.EPTUSDT,kline.5.1000CATUSDT,kline.5.RFCUSDT,kline.5.DENTUSDT,kline.5.FARTCOINUSDT,kline.5.HOTUSDT,kline.5.SAPIENUSDT,kline.5.BIOUSDT,kline.5.BEAMUSDT,kline.5.MAVUSDT,kline.5.DAMUSDT,kline.5.GMTUSDT,kline.5.DEGENUSDT,kline.5.ADAUSDT,kline.5.LAUNCHCOINUSDT,kline.5.BANANAS31USDT,kline.5.IDEXUSDT,kline.5.A2ZUSDT,kline.5.MUSDT,kline.5.VRUSDT,kline.5.WIFUSDT,kline.5.HBARUSDT,kline.5.XRPUSDT,kline.5.10000ELONUSDT,kline.5.SPKUSDT,kline.5.SWARMSUSDT,kline.5.CAMPUSDT,kline.5.ARBUSDT,kline.5.HUSDT,kline.5.AI16ZUSDT,kline.5.HUMAUSDT,kline.5.PEOPLEUSDT,kline.5.IOSTUSDT,kline.5.BTRUSDT,kline.5.ARCUSDT,kline.5.ONEUSDT,kline.5.CFXUSDT,kline.5.BRETTUSDT,kline.5.CHZUSDT,kline.5.PUMPFUNPERP,kline.5.ZILUSDT,kline.5.BIGTIMEUSDT,kline.5.SEIUSDT,kline.5.VETUSDT,kline.5.1000FLOKIUSDT,kline.5.SCUSDT,kline.5.ANKRUSDT,kline.5.HIPPOUSDT,kline.5.FLOWUSDT,kline.5.1000RATSUSDT,kline.5.REZUSDT,kline.5.VELOUSDT,kline.5.CELRUSDT"
+}
+2025-08-31 18:27:05 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:27:06 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:27:06 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:27:07 [INFO] Fetching symbols with volume > $100,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:27:08 [INFO] ✅ Monitoring 80 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:27:09 [INFO] Subscribed to 80 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:27:10 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:27:11 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:27:12 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.PUMPFUNUSDT,kline.5.1000PEPEUSDT,kline.5.DOGSUSDT,kline.5.10000SATSUSDT,kline.5.MEMEUSDT,kline.5.1000BONKUSDT,kline.5.BOMEUSDT,kline.5.SKLUSDT,kline.5.HMSTRUSDT,kline.5.TAUSDT,kline.5.NOTUSDT,kline.5.GALAUSDT,kline.5.DOGEUSDT,kline.5.AGTUSDT,kline.5.XNYUSDT,kline.5.SPELLUSDT,kline.5.PENGUUSDT,kline.5.LRCUSDT,kline.5.10000WHYUSDT,kline.5.10000LADYSUSDT,kline.5.ZENTUSDT,kline.5.PYTHUSDT,kline.5.SHIB1000USDT,kline.5.ZBCNUSDT,kline.5.1000000BABYDOGEUSDT,kline.5.MEWUSDT,kline.5.POLUSDT,kline.5.TOWNSUSDT,kline.5.WLFIUSDT,kline.5.ALUUSDT,kline.5.MITOUSDT,kline.5.BLASTUSDT,kline.5.ZEREBROUSDT,kline.5.1000BTTUSDT,kline.5.CROUSDT,kline.5.ENAUSDT,kline.5.DOLOUSDT,kline.5.JELLYJELLYUSDT,kline.5.ZORAUSDT,kline.5.XEMUSDT,kline.5.MYRIAUSDT,kline.5.DOGUSDT,kline.5.WUSDT,kline.5.CKBUSDT,kline.5.VTHOUSDT,kline.5.SLPUSDT,kline.5.JASMYUSDT,kline.5.EPTUSDT,kline.5.1000CATUSDT,kline.5.RFCUSDT,kline.5.DENTUSDT,kline.5.FARTCOINUSDT,kline.5.HOTUSDT,kline.5.SAPIENUSDT,kline.5.BIOUSDT,kline.5.BEAMUSDT,kline.5.MAVUSDT,kline.5.DAMUSDT,kline.5.GMTUSDT,kline.5.DEGENUSDT,kline.5.ADAUSDT,kline.5.LAUNCHCOINUSDT,kline.5.BANANAS31USDT,kline.5.IDEXUSDT,kline.5.A2ZUSDT,kline.5.MUSDT,kline.5.VRUSDT,kline.5.WIFUSDT,kline.5.HBARUSDT,kline.5.XRPUSDT,kline.5.10000ELONUSDT,kline.5.SPKUSDT,kline.5.SWARMSUSDT,kline.5.CAMPUSDT,kline.5.ARBUSDT,kline.5.HUSDT,kline.5.AI16ZUSDT,kline.5.HUMAUSDT,kline.5.PEOPLEUSDT,kline.5.IOSTUSDT"
+}
+2025-08-31 18:42:10 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:10 [INFO] Fetching symbols with volume > $100,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:11 [INFO] ✅ Monitoring 80 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:52 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:53 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:53 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:53 [INFO] Fetching symbols with volume > $100,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:57 [INFO] ✅ Monitoring 21 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:59 [INFO] Subscribed to 21 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:42:59 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:00 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:00 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.TAUSDT,kline.5.DOGEUSDT,kline.5.PYTHUSDT,kline.5.POLUSDT,kline.5.WLFIUSDT,kline.5.MITOUSDT,kline.5.CROUSDT,kline.5.ENAUSDT,kline.5.DOLOUSDT,kline.5.FARTCOINUSDT,kline.5.ADAUSDT,kline.5.WIFUSDT,kline.5.XRPUSDT,kline.5.IPUSDT,kline.5.AXSUSDT,kline.5.SUIUSDT,kline.5.TRUMPUSDT,kline.5.SOLUSDT,kline.5.LINKUSDT,kline.5.ETHUSDT,kline.5.BTCUSDT"
+}
+2025-08-31 18:43:26 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:27 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:27 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:27 [INFO] Fetching symbols with volume > $50,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:28 [INFO] ✅ Monitoring 29 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:30 [INFO] Subscribed to 29 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:30 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:31 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:31 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.1000PEPEUSDT,kline.5.1000BONKUSDT,kline.5.SKLUSDT,kline.5.TAUSDT,kline.5.DOGEUSDT,kline.5.LRCUSDT,kline.5.PYTHUSDT,kline.5.POLUSDT,kline.5.WLFIUSDT,kline.5.MITOUSDT,kline.5.CROUSDT,kline.5.ENAUSDT,kline.5.DOLOUSDT,kline.5.FARTCOINUSDT,kline.5.ADAUSDT,kline.5.MUSDT,kline.5.WIFUSDT,kline.5.XRPUSDT,kline.5.ARBUSDT,kline.5.IPUSDT,kline.5.AXSUSDT,kline.5.SUIUSDT,kline.5.TRUMPUSDT,kline.5.SOLUSDT,kline.5.LINKUSDT,kline.5.HYPEUSDT,kline.5.ETHUSDT,kline.5.AAVEUSDT,kline.5.BTCUSDT"
+}
+2025-08-31 18:43:55 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:55 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:55 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:55 [INFO] Fetching symbols with volume > $10,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:57 [INFO] ✅ Monitoring 87 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:59 [INFO] Subscribed to 87 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:43:59 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:44:00 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:44:01 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.5.PUMPFUNUSDT,kline.5.1000PEPEUSDT,kline.5.1000BONKUSDT,kline.5.SKLUSDT,kline.5.TAUSDT,kline.5.GALAUSDT,kline.5.DOGEUSDT,kline.5.PENGUUSDT,kline.5.LRCUSDT,kline.5.PYTHUSDT,kline.5.POLUSDT,kline.5.TOWNSUSDT,kline.5.WLFIUSDT,kline.5.ALUUSDT,kline.5.MITOUSDT,kline.5.CROUSDT,kline.5.ENAUSDT,kline.5.DOLOUSDT,kline.5.ZORAUSDT,kline.5.WUSDT,kline.5.FARTCOINUSDT,kline.5.SAPIENUSDT,kline.5.BIOUSDT,kline.5.MAVUSDT,kline.5.ADAUSDT,kline.5.LAUNCHCOINUSDT,kline.5.MUSDT,kline.5.WIFUSDT,kline.5.HBARUSDT,kline.5.XRPUSDT,kline.5.ARBUSDT,kline.5.CAMPUSDT,kline.5.AI16ZUSDT,kline.5.CFXUSDT,kline.5.SEIUSDT,kline.5.FLOWUSDT,kline.5.SANDUSDT,kline.5.PROMPTUSDT,kline.5.XLMUSDT,kline.5.CUSDT,kline.5.TRXUSDT,kline.5.IPUSDT,kline.5.ONDOUSDT,kline.5.AXSUSDT,kline.5.SUIUSDT,kline.5.REDUSDT,kline.5.TREEUSDT,kline.5.OPUSDT,kline.5.CRVUSDT,kline.5.JUPUSDT,kline.5.WLDUSDT,kline.5.AEROUSDT,kline.5.XPLUSDT,kline.5.MNTUSDT,kline.5.LDOUSDT,kline.5.TRUMPUSDT,kline.5.VIRTUALUSDT,kline.5.API3USDT,kline.5.RLCUSDT,kline.5.QTUMUSDT,kline.5.NEARUSDT,kline.5.SOLUSDT,kline.5.DOTUSDT,kline.5.BERAUSDT,kline.5.LINKUSDT,kline.5.FORMUSDT,kline.5.TONUSDT,kline.5.APTUSDT,kline.5.NMRUSDT,kline.5.ATOMUSDT,kline.5.HYPEUSDT,kline.5.AVAXUSDT,kline.5.UNIUSDT,kline.5.LPTUSDT,kline.5.INJUSDT,kline.5.ETHUSDT,kline.5.KSMUSDT,kline.5.ENSUSDT,kline.5.ETCUSDT,kline.5.LTCUSDT,kline.5.AAVEUSDT,kline.5.TAOUSDT,kline.5.BCHUSDT,kline.5.BNBUSDT,kline.5.BTCUSDT,kline.5.ETHPERP,kline.5.BTCPERP"
+}
+2025-08-31 18:58:59 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:58:59 [INFO] Fetching symbols with volume > $10,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 18:59:01 [INFO] ✅ Monitoring 87 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:12:44 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:12:44 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:12:44 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:12:44 [INFO] Fetching symbols with volume > $10,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:12:46 [INFO] ✅ Monitoring 87 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:12:48 [INFO] Subscribed to 87 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:12:48 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:12:49 [INFO] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:13:47 [INFO] 🚀 Starting Kline Breakout Monitor...
+ {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:13:47 [INFO] 
+🔄 Refreshing symbol list... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:13:47 [INFO] Fetching symbols with volume > $10,000,000... {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:13:49 [INFO] ✅ Monitoring 87 symbols {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:13:51 [INFO] Subscribed to 87 Kline streams {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:13:51 [INFO] 
+✅ Monitoring started! Press Ctrl+C to stop. {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:13:53 [INFO] WebSocket connected to Bybit Kline stream {
+  "service": "kline-breakout-bot"
+}
+2025-08-31 19:13:53 [INFO] Subscribed to Kline stream {
+  "service": "kline-breakout-bot",
+  "requestId": "kline.1.PUMPFUNUSDT,kline.1.1000PEPEUSDT,kline.1.1000BONKUSDT,kline.1.SKLUSDT,kline.1.TAUSDT,kline.1.GALAUSDT,kline.1.DOGEUSDT,kline.1.PENGUUSDT,kline.1.LRCUSDT,kline.1.PYTHUSDT,kline.1.POLUSDT,kline.1.WLFIUSDT,kline.1.TOWNSUSDT,kline.1.MITOUSDT,kline.1.ALUUSDT,kline.1.DOLOUSDT,kline.1.CROUSDT,kline.1.ENAUSDT,kline.1.ZORAUSDT,kline.1.WUSDT,kline.1.FARTCOINUSDT,kline.1.SAPIENUSDT,kline.1.MAVUSDT,kline.1.BIOUSDT,kline.1.LAUNCHCOINUSDT,kline.1.ADAUSDT,kline.1.MUSDT,kline.1.WIFUSDT,kline.1.HBARUSDT,kline.1.XRPUSDT,kline.1.ARBUSDT,kline.1.CAMPUSDT,kline.1.AI16ZUSDT,kline.1.CFXUSDT,kline.1.SEIUSDT,kline.1.FLOWUSDT,kline.1.SANDUSDT,kline.1.CUSDT,kline.1.XLMUSDT,kline.1.PROMPTUSDT,kline.1.TRXUSDT,kline.1.IPUSDT,kline.1.ONDOUSDT,kline.1.AXSUSDT,kline.1.SUIUSDT,kline.1.TREEUSDT,kline.1.OPUSDT,kline.1.REDUSDT,kline.1.CRVUSDT,kline.1.JUPUSDT,kline.1.WLDUSDT,kline.1.AEROUSDT,kline.1.XPLUSDT,kline.1.MNTUSDT,kline.1.LDOUSDT,kline.1.TRUMPUSDT,kline.1.API3USDT,kline.1.VIRTUALUSDT,kline.1.RLCUSDT,kline.1.QTUMUSDT,kline.1.NEARUSDT,kline.1.SOLUSDT,kline.1.DOTUSDT,kline.1.BERAUSDT,kline.1.LINKUSDT,kline.1.FORMUSDT,kline.1.TONUSDT,kline.1.APTUSDT,kline.1.NMRUSDT,kline.1.ATOMUSDT,kline.1.HYPEUSDT,kline.1.AVAXUSDT,kline.1.UNIUSDT,kline.1.LPTUSDT,kline.1.INJUSDT,kline.1.ETHUSDT,kline.1.KSMUSDT,kline.1.ENSUSDT,kline.1.ETCUSDT,kline.1.LTCUSDT,kline.1.AAVEUSDT,kline.1.TAOUSDT,kline.1.BCHUSDT,kline.1.BNBUSDT,kline.1.BTCUSDT,kline.1.ETHPERP,kline.1.BTCPERP"
+}
+2025-08-31 19:24:31 [WARN] WebSocket connection closed {
+  "service": "kline-breakout-bot"
+}

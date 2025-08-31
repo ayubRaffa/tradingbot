@@ -1,0 +1,200 @@
+2025-08-31 17:25:59 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:25:59 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}
+2025-08-31 17:26:00 [ERROR] Error processing Kline data: Kline is not defined {
+  "service": "kline-breakout-bot",
+  "stack": "ReferenceError: Kline is not defined\n    at processKlineData (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\kline-processor.ts:63:43)\n    at handleKlineUpdate (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\src\\tradingbot_kline\\main.ts:51:23)\n    at emit (node:events:95:22)\n    at onWsMessage (C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\node_modules\\bybit-api\\lib\\util\\BaseWSClient.js:677:30)"
+}

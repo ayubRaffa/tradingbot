@@ -13,7 +13,7 @@ import {
 import logger from './logger';
 import { detectMarketRegime, getAdaptiveConfig } from './market-regime';
 
-
+export let breakoutAnalysed = 0;
 let adaptiveConfig: Partial<TradingConfig> = {};
 export let triggeredAlerts = 0;
 export let processedKlines = 0;
@@ -58,7 +58,6 @@ export function processKlineData(data: any): KlineData | null {
 
     const kline = data.data[0] || data.data;
 
-    // if(!kline.confirm) return null
 
     // Check if we should process this Kline
     if (!shouldProcessKline(symbol, parseInt(kline.timestamp) || Date.now())) {
@@ -138,8 +137,8 @@ export function updateVolumeHistory(symbol: string, volume: number): void {
   const history = volumeHistory.get(symbol)!;
   history.push(volume);
 
-  if (history.length > 100) {
-    volumeHistory.set(symbol, history.slice(-100));
+  if (history.length > 10) {
+    volumeHistory.set(symbol, history.slice(-10));
   }
 }
 
@@ -251,9 +250,10 @@ export function updateHighLowHistory(symbol: string, high: number, low: number):
  * Enhanced breakout detection with market regime adaptation
  */
 export function detectBreakoutSignal(symbol: string, klineData: KlineData): BreakoutSignal | null {
-  console.log("🚀 ~ detectBreakoutSignal ~ klineData:", klineData)
   // Only process confirmed (closed) candles
   if (!klineData.confirm) return null;
+
+  breakoutAnalysed++
 
   const prices = priceHistory.get(symbol) || [];
   const volumes = volumeHistory.get(symbol) || [];
@@ -274,6 +274,7 @@ export function detectBreakoutSignal(symbol: string, klineData: KlineData): Brea
 
   // Calculate volume spike
   const volumeSpike = calculateVolumeSpike(klineData.volume, volumes);
+  console.log("🚀 ~ detectBreakoutSignal ~ volumeSpike:", volumeSpike, symbol)
 
   // Detect price breakout with enhanced detection
   const previousPrice = prices.length >= 2 ? prices[prices.length - 2] : klineData.open;

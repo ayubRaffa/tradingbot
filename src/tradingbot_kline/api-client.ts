@@ -24,6 +24,7 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
 }
 export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerData[]> {
   const minVolume = TRADING_CONFIG.MINIMUM_VOLUME
+  console.log("🚀 ~ getHighVolumeSymbols ~ minVolume:", minVolume)
   try {
     logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
@@ -37,9 +38,9 @@ export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerDa
     }
 
     // Filter and process symbols based on volume
-    return response.result.list
+    const c = response.result.list
       .filter(ticker => {
-        const volume = parseFloat(ticker.volume24h || '0');
+        const volume = parseFloat(ticker.turnover24h || '0');
         return volume >= minVolume && ticker.lastPrice && ticker.price24hPcnt;
       })
       .map(ticker => ({
@@ -51,6 +52,7 @@ export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerDa
       }))
       .sort((a, b) => b.volume24h - a.volume24h) // Sort by volume descending
       .slice(0, limit);
+    return c
 
   } catch (error) {
     logger.error('Error fetching symbols:', (error as Error).message);
@@ -60,8 +62,10 @@ export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerDa
 /**
  * Subscribes to Kline updates for symbols
  */
-export function subscribeToKlines(symbols: string[], interval: string = '5'): boolean {
+export function subscribeToKlines(symbols: string[]): boolean {
   if (!wsClient || !symbols.length) return false;
+
+  const interval = TRADING_CONFIG.KLINE_INTERVAL
 
   try {
     const topics = symbols.map(symbol => `kline.${interval}.${symbol}`);

@@ -4,7 +4,7 @@
 
 import { TRADING_CONFIG } from './config';
 import { initializeKlineWebSocket, subscribeToKlines, unsubscribeFromKlines, closeWebSocket } from './api-client';
-import { processKlineData, detectBreakoutSignal, checkKlineAlert, createKlineAlert, cleanupKlineAlerts, processedKlines, detectedSignals, triggeredAlerts, klineAlerts, lowHistory, highHistory, priceHistory } from './kline-processor';
+import { processKlineData, detectBreakoutSignal, checkKlineAlert, createKlineAlert, cleanupKlineAlerts, processedKlines, detectedSignals, triggeredAlerts, klineAlerts, lowHistory, highHistory, priceHistory, breakoutAnalysed } from './kline-processor';
 import { getAlertHistory, triggerKlineAlert } from './alert-system';
 import { getHighVolumeSymbols } from './api-client'; // This function would need to be implemented
 import { clearConsole, formatNumber, sleep } from './utiles';
@@ -31,6 +31,7 @@ export function getPerformanceStats() {
     detectedSignals,
     triggeredAlerts,
     klinesPerMinute,
+    breakoutAnalysed,
     signalRate: signalRate + '%',
     alertRate: alertRate + '%'
   };
@@ -178,6 +179,7 @@ function displayStatus(): void {
   console.log(`🌡️  Market Regime: ${regime.type.toUpperCase()} (Strength: ${regime.strength.toFixed(0)}/100)`);
   console.log(`📊 Volatility: ${regime.volatility.toFixed(2)}%`);
   console.log(`📊 Processed: ${stats.processedKlines} klines (${stats.klinesPerMinute}/min)`);
+  console.log(`🚀 breakoutAnalysed: ${stats.breakoutAnalysed} Klines`);
   console.log(`🎯 Signals: ${stats.detectedSignals} (${stats.signalRate} of klines)`);
   console.log(`🔔 Alerts: ${stats.triggeredAlerts} (${stats.alertRate} of signals)`);
   console.log(`🚨 Active: ${activeAlerts} alerts in cooldown`);
@@ -224,7 +226,7 @@ async function refreshSymbolList(): Promise<void> {
   }
 
   if (symbolsToAdd.length > 0) {
-    subscribeToKlines(symbolsToAdd, TRADING_CONFIG.KLINE_INTERVAL);
+    subscribeToKlines(symbolsToAdd);
   }
 
   monitoredSymbols = newSymbols;
@@ -253,7 +255,7 @@ async function startMonitoring(): Promise<void> {
     await sleep(2000);
 
     // Subscribe to Kline streams
-    subscribeToKlines(monitoredSymbols, TRADING_CONFIG.KLINE_INTERVAL);
+    subscribeToKlines(monitoredSymbols);
 
     isMonitoring = true;
 

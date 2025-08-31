@@ -4,10 +4,13 @@
  */
 
 import { TRADING_CONFIG } from './config';
+import { priceHistory } from './data-processor';
 import { volumeAlerts } from './volume-detector';
 
+const pricesAfterSpike: Record<string, number[]> = null
+
 // In-memory storage for price history
-export const priceHistory = new Map<string, { price: number; timestamp: number }[]>();
+// export const priceHistory = new Map<string, { price: number; timestamp: number }[]>();
 const lastProcessedTime = new Map<string, number>();
 export const rsiAlerts = new Map<string, number>();
 /**
@@ -35,6 +38,7 @@ function getPriceBaseline(symbol: string, spikeTimestamp: number, windowMs: numb
   const sum = relevantPrices.reduce((total, entry) => total + entry.price, 0);
   return sum / relevantPrices.length;
 }
+// function updatePriceHistory
 export function updatePriceHistory(symbol: string, price: number, timestamp: number): void {
   // Implement sampling - only process at specified intervals
   const lastProcessed = lastProcessedTime.get(symbol) || 0;

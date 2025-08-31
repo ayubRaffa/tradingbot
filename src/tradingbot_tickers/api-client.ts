@@ -60,6 +60,7 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: an
 
   // Set up all provided event handlers
   Object.entries(eventHandlers).forEach(([event, handler]) => {
+
     wsClient?.on(event, handler);
   });
 

@@ -46,8 +46,8 @@ export const TRADING_CONFIG: TradingConfig = {
   // How often to update the display (5 seconds)
   DISPLAY_INTERVAL_MS: 5000,
 
-  // How long to keep price history data (10 minutes)
-  HISTORY_RETENTION_MS: 10 * 60 * 1000,
+  // How long to keep price history data (10 s)
+  HISTORY_RETENTION_MS: 10 * 1000,
 
   // Sample price data at this interval (1 second)
   PRICE_SAMPLE_INTERVAL: 1000,

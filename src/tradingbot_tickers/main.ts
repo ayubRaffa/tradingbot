@@ -10,11 +10,11 @@ import { checkVolumeSpike, cleanupVolumeAlerts, volumeAlerts } from './volume-de
 import { triggerVolumeAlert, triggerTradingAlert, cleanupAlerts } from './alert-system';
 import { calculatePositionSize, calculateStopLoss, calculateTakeProfit } from './risk-manager';
 import { generateConfidenceScore } from './alert-system';
-import { formatNumber, formatPercent, clearConsole, sleep } from './utils';
+import { formatNumber, formatPercent, clearConsole, sleep, displayAccountStatus, updateDisplay, isDuplicateOrder } from './utils';
 import { TickerData } from './types';
 // import { checkRSICondition, cleanupRSIAlerts } from './price-confirmer';
 import { triggerRSIAlert } from './alert-system';
-import { checkPriceBullishConfirmation, cleanupRSIAlerts, updatePriceHistory } from './price-confirmer';
+import { checkPriceBullishConfirmation, cleanupRSIAlerts, priceHistory, updatePriceHistory } from './price-confirmer';
 import { calculateRSI, getPriceArray } from './data-processor';
 import { DEFAULT_EXECUTION_CONFIG, loadExecutionConfig, validateConfig } from './executeTrade/config';
 import { executeTrade, getAccountBalance, getCurrentMode, initializeExecution, switchMode } from './executeTrade/switch';
@@ -34,14 +34,14 @@ if (configErrors.length > 0) {
 }
 
 // Application state
-let monitoredSymbols: TickerData[] = [];
-let isMonitoring: boolean = false;
-let displayInterval: NodeJS.Timeout | null = null;
-let refreshInterval: NodeJS.Timeout | null = null;
-let cleanupInterval: NodeJS.Timeout | null = null;
-let accountDisplay: NodeJS.Timeout | null = null;
+export let monitoredSymbols: TickerData[] = [];
+export let isMonitoring: boolean = false;
+export let displayInterval: NodeJS.Timeout | null = null;
+export let refreshInterval: NodeJS.Timeout | null = null;
+export let cleanupInterval: NodeJS.Timeout | null = null;
+export let accountDisplay: NodeJS.Timeout | null = null;
 
-let tradesOrder: TradeOrder[] = []
+export const tradesOrder: TradeOrder[] = []
 
 /**
  * Handles WebSocket update events from Bybit
@@ -84,6 +84,7 @@ function handleWebSocketUpdate(data: any): void {
       const alert = volumeAlerts.get(symbol)!;
 
       if (!alert.confirmed) {
+        priceHistory
         const isConfirmed = checkPriceBullishConfirmation(symbol, newPrice, timestamp);
 
         if (isConfirmed) {
@@ -144,80 +145,12 @@ const wsEventHandlers = {
  * Generates display content for the console
  * Shows active alerts, top symbols, and system status
  */
-function generateDisplayContent(): string {
-  let content = '\n' + '═'.repeat(70) + '\n';
-  content += '🎯 VOLUME-FIRST CRYPTO MOMENTUM MONITOR WITH RSI\n';
-  content += '═'.repeat(70) + '\n';
-  content += `⏰ ${new Date().toLocaleTimeString()} | ${monitoredSymbols.length} symbols\n`;
-  content += `📊 Min Volume: $${formatNumber(TRADING_CONFIG.MINIMUM_VOLUME)}\n`;
-  content += `🔔 Volume Spike: ${TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD}x average\n`;
-  content += `✅ Price Confirm: ${TRADING_CONFIG.PRICE_CONFIRMATION_THRESHOLD}% increase\n`;
-  content += `📈 RSI Overbought: >${TRADING_CONFIG.RSI_OVERBOUGHT} | Oversold: <${TRADING_CONFIG.RSI_OVERSOLD}\n`;
-  content += '═'.repeat(70) + '\n';
 
-  // Show active volume alerts
-  if (volumeAlerts.size > 0) {
-    content += '📢 ACTIVE VOLUME ALERTS:\n';
-    let alertCount = 0;
-
-    volumeAlerts.forEach((alert, symbol) => {
-      if (alertCount < 5) { // Show max 5 alerts
-        const status = alert.confirmed ? '✅ CONFIRMED' : '⏳ PENDING';
-        const priceInfo = alert.confirmed ? ` | Price: +${alert.priceIncrease?.toFixed(2)}%` : '';
-        content += `${symbol}: ${status} | Vol: ${alert.volumeRatio.toFixed(2)}x${priceInfo}\n`;
-        alertCount++;
-      }
-    });
-
-    content += '\n';
-  }
-
-  // Show top symbols by volume
-  const topSymbols = [...monitoredSymbols]
-    .sort((a, b) => b.volume24h - a.volume24h)
-    .slice(0, 5);
-
-  if (topSymbols.length > 0) {
-    content += '📈 TOP VOLUME SYMBOLS:\n';
-    topSymbols.forEach((coin, index) => {
-      content += `${index + 1}. ${coin.symbol.padEnd(10)} - $${formatNumber(coin.volume24h)}\n`;
-    });
-  }
-
-  return content;
-}
-// Add a function to display account status
-async function displayAccountStatus(): Promise<void> {
-  try {
-    const balance = await getAccountBalance();
-    const mode = getCurrentMode();
-
-    console.log(`\n=== ACCOUNT STATUS (${mode} MODE) ===`);
-    console.log(`Total Balance: $${balance.totalBalance.toFixed(2)}`);
-    console.log(`Available Balance: $${balance.availableBalance.toFixed(2)}`);
-
-    if (balance.positions.length > 0) {
-      console.log('\nPositions:');
-      balance.positions.forEach(position => {
-        console.log(`${position.symbol}: ${position.quantity} @ $${position.entryPrice.toFixed(2)}`);
-        console.log(`  Current Value: $${position.currentValue.toFixed(2)}`);
-        console.log(`  Unrealized P&L: $${position.unrealizedPnl.toFixed(2)}`);
-      });
-    }
-
-    console.log('======================\n');
-  } catch (error) {
-    console.error('Error getting account status:', error);
-  }
-}
 
 /**
  * Updates the console display with current system status
  */
-function updateDisplay(): void {
-  clearConsole();
-  console.log(generateDisplayContent());
-}
+
 
 /**
  * Refreshes the list of monitored symbols based on volume
@@ -269,26 +202,6 @@ function performCleanup(): void {
 // Time window (in milliseconds) to consider an order "recent" (e.g., 5 minutes)
 
 
-function isDuplicateOrder(symbol: string): boolean {
-  // Check for same order ID within the time window
-  const foundMatch = tradesOrder.find(e => e.symbol === symbol);
-  if (!foundMatch || foundMatch.status !== "filled") return false
-  if ((Date.now() - foundMatch.timestamp) < TRADING_CONFIG.ORDER_DUPLICATE_WINDOW) return true
-
-
-  // Optional: Add additional checks here (e.g., same symbol/type/price/amount)
-  // Example: Check for similar orders based on content within the time window
-  // const duplicate = Object.entries(activeOrders).find(([id, timestamp]) => {
-  //   return id !== order.id &&
-  //          (Date.now() - timestamp) < ORDER_DUPLICATE_WINDOW &&
-  //          // Add your custom similarity logic here
-  // });
-  // if (duplicate) return true;
-
-  return false;
-}
-
-
 
 // Modify the trading signal handler to use the execution module
 async function handleTradingSignal(symbol: string, signalData: {
@@ -299,8 +212,6 @@ async function handleTradingSignal(symbol: string, signalData: {
 
   try {
 
-
-    //todo handle order duplicate check logic
     // Check for duplicates before execution
     if (isDuplicateOrder(symbol)) {
       console.log(`Duplicate order ${symbol} rejected`);
@@ -327,7 +238,7 @@ async function handleTradingSignal(symbol: string, signalData: {
     if (result.success) {
 
       order.status = "filled"
-      order.timestamp = new Date().getTime()
+      order.timestamp = Date.now()
 
       console.log(`Order executed successfully: ${result.orderId}`);
       console.log(`Filled price: $${result.filledPrice}, Commission: $${result.commission}`);
@@ -337,7 +248,7 @@ async function handleTradingSignal(symbol: string, signalData: {
       console.log(`New balance: $${balance.totalBalance.toFixed(2)}`);
     } else {
       order.status = "failed"
-      order.timestamp = new Date().getTime()
+      order.timestamp = Date.now()
 
 
       console.error(`Order failed: ${result.message}`);
@@ -383,7 +294,6 @@ async function startMonitoring(): Promise<void> {
     displayInterval = setInterval(updateDisplay, TRADING_CONFIG.DISPLAY_INTERVAL_MS);
     refreshInterval = setInterval(refreshSymbolList, TRADING_CONFIG.REFRESH_INTERVAL_MS);
     cleanupInterval = setInterval(performCleanup, TRADING_CONFIG.REFRESH_INTERVAL_MS);
-    accountDisplay = setInterval(performCleanup, TRADING_CONFIG.REFRESH_INTERVAL_MS);
     accountDisplay = setInterval(displayAccountStatus, 5 * 60 * 1000); // Every 5 minutes
 
     // Display initial account status

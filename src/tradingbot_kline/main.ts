@@ -3,7 +3,7 @@
 */
 
 import { TRADING_CONFIG } from './config';
-import { initializeKlineWebSocket, subscribeToKlines, unsubscribeFromKlines, closeWebSocket } from './api-client';
+import { initializeKlineWebSocket, subscribeToKlines, unsubscribeFromKlines, closeWebSocket, getVolumesFromClient } from './api-client';
 import { processKlineData, detectBreakoutSignal, checkKlineAlert, createKlineAlert, cleanupKlineAlerts, processedKlines, detectedSignals, triggeredAlerts, klineAlerts, lowHistory, highHistory, priceHistory, breakoutAnalysed } from './kline-processor';
 import { getAlertHistory, triggerKlineAlert } from './alert-system';
 import { getHighVolumeSymbols } from './api-client'; // This function would need to be implemented
@@ -12,6 +12,7 @@ import readline from 'readline';
 import logger from './logger';
 import { checkCircuitBreaker } from './circuit-breaker';
 import { detectMarketRegime, getCurrentRegime } from './market-regime';
+import { startDetectionTestCLI } from './backtest/detection-cli';
 // import { formatNumber, clearConsole, sleep } from './utils';
 
 /**
@@ -38,7 +39,7 @@ export function getPerformanceStats() {
 }
 
 
-let monitoredSymbols: string[] = [];
+export let monitoredSymbols: string[] = [];
 let isMonitoring: boolean = false;
 
 /**
@@ -63,7 +64,7 @@ function handleKlineUpdate(data: any): void {
     if (checkKlineAlert(klineData.symbol, signal, Date.now())) {
       // Determine breakout type
       let breakoutType: 'volume' | 'price' | 'combined' = 'price';
-      if (signal.volumeRatio > TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD * 1.5) {
+      if (signal.volumeRatio > TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD) {
         breakoutType = signal.priceChange > TRADING_CONFIG.PRICE_BREAKOUT_THRESHOLD ?
           'combined' : 'volume';
       }
@@ -245,10 +246,11 @@ async function startMonitoring(): Promise<void> {
 
     // Get initial symbols
     await refreshSymbolList();
-
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols to monitor');
     }
+
+    await getVolumesFromClient(monitoredSymbols)
 
     // Initialize WebSocket connection
     initializeKlineWebSocket(wsEventHandlers);
@@ -364,6 +366,9 @@ async function startMonitoring(): Promise<void> {
 // }
 // Update the CLI setup in main.ts
 function setupCLI(): void {
+
+
+
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout
@@ -386,7 +391,9 @@ function setupCLI(): void {
         console.log('  refresh - Refresh symbol list');
         console.log('  exit - Stop the bot');
         break;
-
+      case "detect":
+        startDetectionTestCLI();
+        break;
       case 'status':
         displayStatus();
         break;
@@ -453,3 +460,4 @@ function setupCLI(): void {
 }
 // Start the application
 startMonitoring().catch(logger.error);
+// getVolumesFromClient(["BTCUSDT"])

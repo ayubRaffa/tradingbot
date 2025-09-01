@@ -6,6 +6,9 @@ import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { TRADING_CONFIG, WS_CONFIG } from './config';
 import { TickerData } from './types';
 import logger from './logger';
+import { updateVolumeHistory, volumeHistory } from './kline-processor';
+import { sleep } from './utiles';
+import { monitoredSymbols } from './main';
 
 let wsClient: WebsocketClient | null = null;
 
@@ -17,6 +20,7 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
 
   // Set up event handlers
   Object.entries(eventHandlers).forEach(([event, handler]) => {
+    //@ts-ignore
     wsClient?.on(event, handler);
   });
 
@@ -31,6 +35,7 @@ export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerDa
     const restClient = new RestClientV5();
     const response = await restClient.getTickers({
       category: 'linear',
+
     });
 
     if (response.retCode !== 0) {
@@ -59,6 +64,39 @@ export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerDa
     return [];
   }
 }
+
+
+
+export async function getVolumesFromClient(symbols: string[]) {
+  logger.info(`Fetching volume from client > $${Symbol}...`);
+
+  try {
+    symbols.map(async symbol => {
+      const restClient = new RestClientV5();
+      const response = await restClient.getKline({
+        symbol,
+        category: "spot",
+        limit: 2,
+        interval: TRADING_CONFIG.KLINE_INTERVAL
+      })
+
+      if (response.retCode !== 0 || !response.result.list.length) {
+        monitoredSymbols.filter(s => s !== symbol)
+        // throw new Error(`API Error: ${response.retMsg}`);
+      } else {
+        updateVolumeHistory(symbol, parseInt(response.result.list[1][5]))
+      }
+
+      await sleep(250)
+    })
+
+
+  } catch (error) {
+    logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
+
+  }
+}
+
 /**
  * Subscribes to Kline updates for symbols
  */

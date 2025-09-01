@@ -22,7 +22,9 @@ export async function getHighVolumeSymbols(limit: number = 30, minVolume: number
     const restClient = new RestClientV5();
     const response = await restClient.getTickers({
       category: 'spot',
+
     });
+
 
     if (response.retCode !== 0) {
       throw new Error(`API Error: ${response.retMsg}`);
@@ -49,6 +51,8 @@ export async function getHighVolumeSymbols(limit: number = 30, minVolume: number
     return [];
   }
 }
+
+
 
 /**
  * Initializes WebSocket connection with event handlers

@@ -25,7 +25,7 @@ import { TradingConfig, WSConfig } from './types';
 //   RSI_OVERSOLD: 30
 // };
 export const TRADING_CONFIG: TradingConfig = {
-  MINIMUM_VOLUME: 10_000_000, // Increased to $1M turnover to ensure high liquidity
+  MINIMUM_VOLUME: 500_000, // Increased to $1M turnover to ensure high liquidity
   VOLUME_SPIKE_THRESHOLD: 3.0, // Higher threshold to reduce false volume spikes
   PRICE_BREAKOUT_THRESHOLD: 1.0, // Used as a filter; 1% min price change (if applied)
   TIME_WINDOW_MS: 5 * 60 * 1000, // 5 minutes aligns with Kline interval
@@ -34,13 +34,13 @@ export const TRADING_CONFIG: TradingConfig = {
   PORTFOLIO_SIZE: 10000, // Adjust based on your capital
   RISK_PERCENT: 1.5, // Slightly reduced risk for better drawdown control
   RSI_PERIOD: 14, // Standard period
-  MA_SHORT_PERIOD: 5,// 20, // Standard short-term MA
-  MA_LONG_PERIOD: 25,// 50, // Standard long-term MA
+  MA_SHORT_PERIOD: 20, // Standard short-term MA
+  MA_LONG_PERIOD: 50, // Standard long-term MA
   VOLUME_AVERAGE_PERIOD: 5,// 20, // 20 periods for volume average
-  MAX_MONITORED_SYMBOLS: 100, // Reduced to focus on top symbols
+  MAX_MONITORED_SYMBOLS: 500, // Reduced to focus on top symbols
   REFRESH_INTERVAL_MS: 15 * 60 * 1000, // 15 minutes to reduce API calls
   DISPLAY_INTERVAL_MS: 5000, // 5 seconds for display
-  KLINE_INTERVAL: '1', // Use 15-minute Klines for fewer false breakouts
+  KLINE_INTERVAL: '15', // Use 15-minute Klines for fewer false breakouts
   RSI_OVERBOUGHT: 75, // Higher to avoid early exits in trends
   RSI_OVERSOLD: 25, // Lower to avoid early entries in downtrends
 

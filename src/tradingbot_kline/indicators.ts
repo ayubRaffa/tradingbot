@@ -4,6 +4,7 @@
 import { getCurrentRegime } from './market-regime';
 
 import { TRADING_CONFIG } from './config';
+import { updateVolumeHistory } from './kline-processor';
 
 
 /**
@@ -55,10 +56,10 @@ export function calculateRSI(prices: number[], period: number = TRADING_CONFIG.R
  * Calculates dynamic multiplier based on volatility
  */
 function calculateDynamicMultiplier(atrPercent: number): number {
-  if (atrPercent > 3) return 1.5;    // High volatility
-  if (atrPercent > 2) return 1.25;   // Medium-high volatility
-  if (atrPercent > 1) return 1.0;    // Medium volatility
-  return 0.8;                        // Low volatility
+  if (atrPercent > 3) return 3.5 // 1.5;    // High volatility
+  if (atrPercent > 2) return 2// 1.25;   // Medium-high volatility
+  if (atrPercent > 1) return 1.5 // 1.0;    // Medium volatility
+  return 1;// .8                        // Low volatility
 }
 /**
  * Calculates Simple Moving Average (SMA)
@@ -188,8 +189,12 @@ export function detectBreakoutEnhanced(
  * Calculates volume spike ratio
  */
 export function calculateVolumeSpike(currentVolume: number, volumeHistory: number[]): number {
-  if (volumeHistory.length < TRADING_CONFIG.VOLUME_AVERAGE_PERIOD) return 1;
+  console.log("🚀 ~ calculateVolumeSpike ~ currentVolume:", currentVolume)
+  // if (volumeHistory.length < TRADING_CONFIG.VOLUME_AVERAGE_PERIOD) return 1;
 
   const averageVolume = volumeHistory.reduce((sum, vol) => sum + vol, 0) / volumeHistory.length;
+  console.log("🚀 ~ calculateVolumeSpike ~ averageVolume:", averageVolume)
+
+
   return currentVolume / averageVolume;
 }

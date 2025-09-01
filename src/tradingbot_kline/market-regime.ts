@@ -71,8 +71,8 @@ export function getAdaptiveConfig(regime: MarketRegime): Partial<TradingConfig> 
     case 'ranging':
     default:
       return {
-        MIN_CONFIDENCE_SCORE: 30,// 70
-        PRICE_BREAKOUT_THRESHOLD: 1.1,//1.5
+        MIN_CONFIDENCE_SCORE:  70,
+        PRICE_BREAKOUT_THRESHOLD:1.5,
         VOLUME_SPIKE_THRESHOLD: 3.5, // Higher volume threshold in ranging markets
         RISK_PERCENT: 0.5 // Much lower risk in high volatility
       };

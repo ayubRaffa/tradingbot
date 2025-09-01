@@ -59,7 +59,7 @@ export interface TradingConfig {
   MAX_MONITORED_SYMBOLS: number;
   REFRESH_INTERVAL_MS: number;
   DISPLAY_INTERVAL_MS: number;
-  KLINE_INTERVAL: string;
+  KLINE_INTERVAL: "15" | "5" | "1";
   RSI_OVERBOUGHT: number;
   RSI_OVERSOLD: number;
 }

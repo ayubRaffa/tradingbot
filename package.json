@@ -9,6 +9,7 @@
     "dotenv": "^17.2.1",
     "google-auth-library": "^10.3.0",
     "googleapis": "^158.0.0",
+    "inquirer": "^12.9.4",
     "nodemailer": "^7.0.5",
     "technicalindicators": "^3.1.0",
     "typescript": "^5.9.2",

@@ -42,7 +42,7 @@ export async function testBreakoutDetection(
     // Update history for indicators
     // updateKlineHistory(symbol, kline);
     updatePriceHistory(symbol, kline.close);
-    updateVolumeHistory(symbol, kline.volume);
+    updateVolumeHistory(symbol, [kline.volume]);
     updateHighLowHistory(symbol, kline.high, kline.low);
 
     // Detect market regime

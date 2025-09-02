@@ -115,13 +115,13 @@ export function updatePriceHistory(symbol: string, price: number): void {
 /**
  * Updates volume history for a symbol
  */
-export function updateVolumeHistory(symbol: string, volume: number): void {
+export function updateVolumeHistory(symbol: string, volume: number[]): void {
   if (!volumeHistory.has(symbol)) {
     volumeHistory.set(symbol, []);
   }
 
   const history = volumeHistory.get(symbol)!;
-  history.push(volume);
+  history.push(...volume);
 
   if (history.length > 10) {
     volumeHistory.set(symbol, history.slice(-10));
@@ -165,6 +165,32 @@ export function detectBreakoutSignal(symbol: string, klineData: KlineData): Brea
   const highs = highHistory.get(symbol) || [];
   const lows = lowHistory.get(symbol) || [];
 
+
+  // Calculate volume spike
+  const volumeSpike = calculateVolumeSpike(klineData.volume, volumes);
+  updateVolumeHistory(symbol, [klineData.volume])
+
+  if (volumeSpike < 10) return null
+
+  console.log("🚀 ~ detectBreakoutSignal ~ volumeSpike:", volumeSpike, symbol)
+
+
+  const priceChange = (klineData.close - klineData.open) / klineData.open * 100
+
+  if (priceChange < 4) return null //todo 4%
+
+  detectedSignals++;
+  return {
+    symbol,
+    timestamp: klineData.timestamp,
+    price: priceChange,
+    volume: klineData.volume,
+    volumeRatio: volumeSpike,
+    priceChange: ((klineData.close - klineData.open) / klineData.open) * 100,
+    indicatorStrength: 0,
+    confidence: 0,
+  };
+
   if (prices.length < TRADING_CONFIG.MA_LONG_PERIOD) return null;
 
   // Detect market regime and update adaptive config
@@ -177,9 +203,7 @@ export function detectBreakoutSignal(symbol: string, klineData: KlineData): Brea
   const longMA = calculateSMA(prices, TRADING_CONFIG.MA_LONG_PERIOD);
   const atr = calculateATR(highs, lows, prices, TRADING_CONFIG.MA_SHORT_PERIOD);
 
-  // Calculate volume spike
-  const volumeSpike = calculateVolumeSpike(klineData.volume, volumes);
-  updateVolumeHistory(symbol, klineData.volume)
+
 
 
   // Detect price breakout with enhanced detection

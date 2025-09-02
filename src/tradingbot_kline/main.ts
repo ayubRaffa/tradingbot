@@ -40,6 +40,7 @@ export function getPerformanceStats() {
 
 
 export let monitoredSymbols: string[] = [];
+export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 let isMonitoring: boolean = false;
 
 /**
@@ -59,19 +60,22 @@ function handleKlineUpdate(data: any): void {
     // Detect breakout signals
     const signal = detectBreakoutSignal(klineData.symbol, klineData);
     if (!signal) return;
+    console.log("🚀 ~ handleKlineUpdate ~ signal:", signal)
 
     // Check if we should trigger an alert
-    if (checkKlineAlert(klineData.symbol, signal, Date.now())) {
-      // Determine breakout type
-      let breakoutType: 'volume' | 'price' | 'combined' = 'price';
-      if (signal.volumeRatio > TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD) {
-        breakoutType = signal.priceChange > TRADING_CONFIG.PRICE_BREAKOUT_THRESHOLD ?
-          'combined' : 'volume';
-      }
+    // if (checkKlineAlert(klineData.symbol, signal, Date.now())) {
+    //   // Determine breakout type
+    //   let breakoutType: 'volume' | 'price' | 'combined' = 'price';
+    //   if (signal.volumeRatio > TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD) {
+    //     breakoutType = signal.priceChange > TRADING_CONFIG.PRICE_BREAKOUT_THRESHOLD ?
+    //       'combined' : 'volume';
+    //   }
 
-      createKlineAlert(klineData.symbol, signal, breakoutType);
-      triggerKlineAlert(signal, breakoutType);
-    }
+    //   createKlineAlert(klineData.symbol, signal, breakoutType);
+    //   triggerKlineAlert(signal, breakoutType);
+    // }
+    createKlineAlert(klineData.symbol, signal, "volume");
+    triggerKlineAlert(signal, "volume");
 
   } catch (error) {
     logger.error('Error processing Kline update:', error);
@@ -251,7 +255,7 @@ async function startMonitoring(): Promise<void> {
     }
 
     await getVolumesFromClient(monitoredSymbols)
-
+    console.log('first')
     // Initialize WebSocket connection
     initializeKlineWebSocket(wsEventHandlers);
     await sleep(2000);

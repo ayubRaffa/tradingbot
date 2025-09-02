@@ -8,7 +8,7 @@ import { TickerData } from './types';
 import logger from './logger';
 import { updateVolumeHistory, volumeHistory } from './kline-processor';
 import { sleep } from './utiles';
-import { monitoredSymbols } from './main';
+import { monitoredSymbols, updateMonitoredSymbol } from './main';
 
 let wsClient: WebsocketClient | null = null;
 
@@ -28,7 +28,6 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
 }
 export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerData[]> {
   const minVolume = TRADING_CONFIG.MINIMUM_VOLUME
-  console.log("🚀 ~ getHighVolumeSymbols ~ minVolume:", minVolume)
   try {
     logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
@@ -71,24 +70,31 @@ export async function getVolumesFromClient(symbols: string[]) {
   logger.info(`Fetching volume from client > $${Symbol}...`);
 
   try {
-    symbols.map(async symbol => {
+
+    for await (const symbol of symbols) {
       const restClient = new RestClientV5();
       const response = await restClient.getKline({
         symbol,
         category: "spot",
-        limit: 2,
+        limit: 6,
         interval: TRADING_CONFIG.KLINE_INTERVAL
       })
 
-      if (response.retCode !== 0 || !response.result.list.length) {
-        monitoredSymbols.filter(s => s !== symbol)
+      if (response.retCode !== 0 || !response.result.list?.length) {
+        updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
         // throw new Error(`API Error: ${response.retMsg}`);
       } else {
-        updateVolumeHistory(symbol, parseInt(response.result.list[1][5]))
+        const v = response.result.list.slice(1).map(e => parseInt(e[5]))
+        updateVolumeHistory(symbol, v)
       }
 
-      await sleep(250)
-    })
+
+      // await sleep(50)
+    }
+
+    // symbols.map(async (symbol) => {
+
+    // })
 
 
   } catch (error) {
@@ -107,7 +113,7 @@ export function subscribeToKlines(symbols: string[]): boolean {
 
   try {
     const topics = symbols.map(symbol => `kline.${interval}.${symbol}`);
-    wsClient.subscribeV5(topics, 'linear');
+    wsClient.subscribeV5(topics, 'spot');
     logger.info(`Subscribed to ${symbols.length} Kline streams`);
     return true;
   } catch (error) {

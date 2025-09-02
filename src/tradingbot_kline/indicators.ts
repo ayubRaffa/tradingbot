@@ -189,11 +189,9 @@ export function detectBreakoutEnhanced(
  * Calculates volume spike ratio
  */
 export function calculateVolumeSpike(currentVolume: number, volumeHistory: number[]): number {
-  console.log("🚀 ~ calculateVolumeSpike ~ currentVolume:", currentVolume)
   // if (volumeHistory.length < TRADING_CONFIG.VOLUME_AVERAGE_PERIOD) return 1;
 
   const averageVolume = volumeHistory.reduce((sum, vol) => sum + vol, 0) / volumeHistory.length;
-  console.log("🚀 ~ calculateVolumeSpike ~ averageVolume:", averageVolume)
 
 
   return currentVolume / averageVolume;

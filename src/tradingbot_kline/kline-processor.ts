@@ -128,6 +128,7 @@ export function updateVolumeHistory(symbol: string, volume: number[]): void {
   }
 }
 
+
 /**
  * Updates high/low history for a symbol
  */
@@ -170,14 +171,17 @@ export function detectBreakoutSignal(symbol: string, klineData: KlineData): Brea
   const volumeSpike = calculateVolumeSpike(klineData.volume, volumes);
   updateVolumeHistory(symbol, [klineData.volume])
 
-  if (volumeSpike < 10) return null
+  if (volumeSpike < 10) {
+    updateVolumeHistory(symbol, [klineData.volume])
+    return null
+  }
 
   console.log("🚀 ~ detectBreakoutSignal ~ volumeSpike:", volumeSpike, symbol)
 
 
   const priceChange = (klineData.close - klineData.open) / klineData.open * 100
 
-  if (priceChange < 4) return null //todo 4%
+  if (priceChange < 1) return null //todo 4%
 
   detectedSignals++;
   return {

@@ -62,6 +62,7 @@ export interface TradingConfig {
   KLINE_INTERVAL: "15" | "5" | "1";
   RSI_OVERBOUGHT: number;
   RSI_OVERSOLD: number;
+  CONFIRM_WINDOW_MS: number
 }
 
 export interface WSConfig {

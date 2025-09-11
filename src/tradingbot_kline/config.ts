@@ -38,11 +38,12 @@ export const TRADING_CONFIG: TradingConfig = {
   MA_LONG_PERIOD: 50, // Standard long-term MA
   VOLUME_AVERAGE_PERIOD: 5,// 20, // 20 periods for volume average
   MAX_MONITORED_SYMBOLS: 500, // Reduced to focus on top symbols
-  REFRESH_INTERVAL_MS: 15 * 60 * 1000, // 15 minutes to reduce API calls
+  REFRESH_INTERVAL_MS: 60 * 60 * 1000, // 60 minutes to reduce API calls
   DISPLAY_INTERVAL_MS: 5000, // 5 seconds for display
   KLINE_INTERVAL: '5', // Use 15-minute Klines for fewer false breakouts
   RSI_OVERBOUGHT: 75, // Higher to avoid early exits in trends
   RSI_OVERSOLD: 25, // Lower to avoid early entries in downtrends
+  CONFIRM_WINDOW_MS: 10 * 1000,
 
 };
 

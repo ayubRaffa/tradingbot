@@ -2,6 +2,8 @@
  * Type definitions for Kline-based trading bot
  */
 
+import { TradingConfig } from "tradingbot_tickers/types";
+
 export interface KlineData {
   symbol: string;
   interval: string;
@@ -23,6 +25,7 @@ export interface BreakoutSignal {
   volumeRatio: number;
   priceChange: number;
   indicatorStrength: number;
+  atrPercent: number;
   confidence: number;
 }
 
@@ -43,27 +46,28 @@ export interface TickerData {
   volume24h: number;
   turnover24h: number;
 }
-export interface TradingConfig {
-  MINIMUM_VOLUME: number;
-  VOLUME_SPIKE_THRESHOLD: number;
-  PRICE_BREAKOUT_THRESHOLD: number;
-  TIME_WINDOW_MS: number;
-  ALERT_COOLDOWN_MS: number;
-  MIN_CONFIDENCE_SCORE: number;
-  PORTFOLIO_SIZE: number;
-  RISK_PERCENT: number;
-  RSI_PERIOD: number;
-  MA_SHORT_PERIOD: number;
-  MA_LONG_PERIOD: number;
-  VOLUME_AVERAGE_PERIOD: number;
-  MAX_MONITORED_SYMBOLS: number;
-  REFRESH_INTERVAL_MS: number;
-  DISPLAY_INTERVAL_MS: number;
-  KLINE_INTERVAL: "15" | "5" | "1";
-  RSI_OVERBOUGHT: number;
-  RSI_OVERSOLD: number;
-  CONFIRM_WINDOW_MS: number
-}
+// export interface TradingConfig {
+//   MINIMUM_VOLUME: number;
+//   VOLUME_SPIKE_THRESHOLD: number;
+//   PRICE_BREAKOUT_THRESHOLD: number;
+//   TIME_WINDOW_MS: number;
+//   ALERT_COOLDOWN_MS: number;
+//   MIN_CONFIDENCE_SCORE: number;
+//   PORTFOLIO_SIZE: number;
+//   RISK_PERCENT: number;
+//   RSI_PERIOD: number;
+//   MA_SHORT_PERIOD: number;
+//   MA_LONG_PERIOD: number;
+//   VOLUME_AVERAGE_PERIOD: number;
+//   MAX_MONITORED_SYMBOLS: number;
+//   REFRESH_INTERVAL_MS: number;
+//   DISPLAY_INTERVAL_MS: number;
+//   KLINE_INTERVAL: "15" | "5" | "1";
+//   RSI_OVERBOUGHT: number;
+//   RSI_OVERSOLD: number;
+//   CONFIRM_WINDOW_MS: number
+//   CHANNEL_LOOKBACK: number
+// }
 
 export interface WSConfig {
   testnet: boolean;
@@ -79,9 +83,23 @@ export interface MarketRegime {
   trendStrength: number; // Based on MA slope
 }
 
-export interface AdaptiveConfig {
-  baseConfig: TradingConfig;
-  bullConfig: Partial<TradingConfig>;
-  bearConfig: Partial<TradingConfig>;
-  rangingConfig: Partial<TradingConfig>;
-}
+// export interface AdaptiveConfig {
+//   baseConfig: TradingConfig;
+//   bullConfig: Partial<TradingConfig>;
+//   bearConfig: Partial<TradingConfig>;
+//   rangingConfig: Partial<TradingConfig>;
+// }
+
+export interface BandSignal {
+  type: "above" | "below" | "inside" | "reentry";
+  strength: "none" | "weak" | "strong";
+  candle: KlineData;
+  band: BollingerBand;
+};
+
+export interface BollingerBand {
+  timestamp: number;
+  sma: number;
+  upper: number;
+  lower: number;
+};

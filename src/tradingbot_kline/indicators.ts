@@ -4,7 +4,9 @@
 import { getCurrentRegime } from './market-regime';
 
 import { TRADING_CONFIG } from './config';
-import { updateVolumeHistory } from './kline-processor';
+import { BandSignal, BollingerBand, KlineData } from './types';
+import { traderBoy } from './alerts/telegram';
+import logger from './logger';
 
 
 /**
@@ -90,8 +92,16 @@ export function calculateEMA(prices: number[], period: number): number {
 /**
  * Calculates Average True Range (ATR)
  */
-export function calculateATR(highs: number[], lows: number[], closes: number[], period: number): number {
-  if (highs.length < period || lows.length < period || closes.length < period) return 0;
+export function calculateATR(kline: KlineData[], period = 10): number {
+
+  const closes = kline.map(k => (k.close))
+  const highs = kline.map(k => (k.high))
+  const lows = kline.map(k => (k.low))
+  // const opens = kline.map(k => (k.open))
+
+  if (highs.length < period || lows.length < period || closes.length < period) {
+    logger.error("missing data")
+  };
 
   const trueRanges: number[] = [];
 
@@ -108,19 +118,109 @@ export function calculateATR(highs: number[], lows: number[], closes: number[], 
 /**
  * Calculates Bollinger Bands
  */
-export function calculateBollingerBands(prices: number[], period: number, stdDevMultiplier: number = 2) {
-  if (prices.length < period) return { upper: 0, middle: 0, lower: 0 };
 
-  const middle = calculateSMA(prices, period);
-  const variance = prices.slice(-period).reduce((sum, price) => sum + Math.pow(price - middle, 2), 0) / period;
+
+
+
+function computeBollingerBands(
+  candles: KlineData[],
+  period = 20,
+  stdDevMultiplier = 2
+): BollingerBand[] {
+  const results: BollingerBand[] = [];
+
+  for (let i = period - 1; i < candles.length; i++) {
+    const slice = candles.slice(i - period + 1, i + 1);
+    const closes = slice.map(c => c.close);
+
+    // mean
+    const sma = closes.reduce((a, b) => a + b, 0) / period;
+
+    // variance -> std dev
+    const variance =
+      closes.reduce((sum, c) => sum + Math.pow(c - sma, 2), 0) / period;
+    const stdDev = Math.sqrt(variance);
+
+    results.push({
+      timestamp: candles[i].timestamp,
+      sma,
+      upper: sma + stdDevMultiplier * stdDev,
+      lower: sma - stdDevMultiplier * stdDev,
+    });
+  }
+
+  return results;
+}
+
+
+
+
+function computeLatestBollingerBand(
+  candles: KlineData[],
+  period = 20,
+  stdDevMultiplier = 2
+): BollingerBand | null {
+  if (candles.length < period) return null;
+
+  const slice = candles.slice(-period);
+  const closes = slice.map(c => c.close);
+
+  const sma = closes.reduce((a, b) => a + b, 0) / period;
+
+  const variance =
+    closes.reduce((sum, c) => sum + Math.pow(c - sma, 2), 0) / period;
   const stdDev = Math.sqrt(variance);
 
   return {
-    upper: middle + stdDev * stdDevMultiplier,
-    middle,
-    lower: middle - stdDev * stdDevMultiplier
+    timestamp: candles[candles.length - 1].timestamp,
+    sma,
+    upper: sma + stdDevMultiplier * stdDev,
+    lower: sma - stdDevMultiplier * stdDev,
   };
 }
+
+export function checkBollingerBreak(candles: KlineData[]): BandSignal | null {
+  if (candles.length < 21) return null; // need previous candle for re-entry
+  const band = computeLatestBollingerBand(candles);
+  if (!band) return null;
+
+  const candle = candles[candles.length - 1];
+  const prevCandle = candles[candles.length - 2];
+
+  const { close, high, low } = candle;
+
+  // --- Re-entry detection ---
+  if (
+    prevCandle.close > band.upper && // was above
+    close <= band.upper
+  ) {
+    return { type: "reentry", strength: "strong", candle, band };
+  }
+  if (
+    prevCandle.close < band.lower && // was below
+    close >= band.lower
+  ) {
+    return { type: "reentry", strength: "strong", candle, band };
+  }
+
+  // --- Standard checks ---
+  if (close < band.lower) {
+    return { type: "below", strength: "strong", candle, band };
+  }
+  if (close > band.upper) {
+    return { type: "above", strength: "strong", candle, band };
+  }
+  if (low < band.lower) {
+    return { type: "below", strength: "weak", candle, band };
+  }
+  if (high > band.upper) {
+    return { type: "above", strength: "weak", candle, band };
+  }
+
+  return { type: "inside", strength: "none", candle, band };
+}
+
+
 
 /**
  * Detects if price is breaking out of a range

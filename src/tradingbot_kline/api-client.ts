@@ -4,10 +4,11 @@
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { TRADING_CONFIG, WS_CONFIG } from './config';
-import { TickerData } from './types';
+import { KlineData, TickerData } from './types';
 import logger from './logger';
-import { updateVolumeHistory } from './kline-processor';
+// import { updateVolumeHistory } from './kline-processor';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
+import { updateKlinesHistory } from './kline-processor';
 
 let wsClient: WebsocketClient | null = null;
 
@@ -27,7 +28,7 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
 
   return wsClient;
 }
-export async function getHighVolumeSymbols(limit: number = 30): Promise<TickerData[]> {
+export async function getHighVolumeSymbols(limit): Promise<TickerData[]> {
   const minVolume = TRADING_CONFIG.MINIMUM_VOLUME
   try {
     logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
@@ -79,19 +80,39 @@ export async function fetchPrevVols(symbols: string[]) {
       const response = await restClient.getKline({
         symbol,
         category: "spot",
-        limit: 6,
+        limit: 15,
         interval: TRADING_CONFIG.KLINE_INTERVAL
       })
 
-    const includeNuls = response.result.list.slice(1).find(e=>e[5] === "0")
-    console.log("🚀 ~ fetchPrevVols ~ includeNuls:", includeNuls)
+      // const includeNuls = response.result.list.slice(1).find(e => e[5] === "0")
 
-      if (response.retCode !== 0 || !response.result.list?.length || includeNuls) {
+
+      if (response.retCode !== 0
+        || !response.result.list.length
+        || response.result.list.filter(k => k[5] == '0').length > response.result.list.length / 2) {
+        console.log('symbol', symbol)
         updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
         // throw new Error(`API Error: ${response.retMsg}`);
       } else {
-        const v = response.result.list.slice(1).map(e => parseInt(e[5]))
-        updateVolumeHistory(symbol, v)
+
+        // console.log('symbol', symbol)
+        updateKlinesHistory(symbol,
+          response.result.list.map(k => {
+            return {
+              symbol,
+              interval: TRADING_CONFIG.KLINE_INTERVAL,
+              timestamp: parseFloat(k[0]),
+              open: parseFloat(k[1]),
+              high: parseFloat(k[2]),
+              low: parseFloat(k[3]),
+              close: parseFloat(k[4]),
+              volume: parseFloat(k[5]),
+              turnover: parseFloat(k[6]),
+              confirm: true,
+            }
+          })
+        )
+
       }
 
       // await sleep(50)
@@ -108,6 +129,19 @@ export async function fetchPrevVols(symbols: string[]) {
   }
 }
 
+export function subscribeToTickers(symbols: string[]): boolean {
+  if (!wsClient || !symbols.length) return false;
+
+  try {
+    const topics = symbols.map(symbol => `tickers.${symbol}`);
+    wsClient.subscribeV5(topics, 'spot');
+    console.log(`Subscribed to ${symbols.length} symbols`);
+    return true;
+  } catch (error) {
+    console.error('Subscription error:', (error as Error).message);
+    return false;
+  }
+}
 /**
  * Subscribes to Kline updates for symbols
  */
@@ -166,13 +200,15 @@ export function getWebSocketClient(): WebsocketClient | null {
   return wsClient;
 }
 
-export function subscribeToOrderBook(symbol: string) {
+export function subscribeToOrderBook(symbols: string[]) {
   if (!wsClient) return false;
+  const interval = TRADING_CONFIG.ORDERBOOK_INTERVAL
 
   try {
+    const topics = symbols.map(symbol => `orderbook.${interval}.${symbol}`);
 
-    wsClient.subscribeV5(`orderbook.50.${symbol}`, 'spot');
-    logger.info(`Subscribed to ${symbol} orderbook.50 stream`);
+    wsClient.subscribeV5(topics, 'spot');
+    logger.info(`Subscribed to symbols orderbook.${interval} stream`);
     return true;
   } catch (error) {
     logger.error('Kline subscription error:', (error as Error).message);
@@ -181,10 +217,11 @@ export function subscribeToOrderBook(symbol: string) {
 }
 export function unsubscribeToOrderBook(symbol: string) {
   if (!wsClient) return false;
+  const interval = TRADING_CONFIG.ORDERBOOK_INTERVAL
 
   try {
 
-    wsClient.unsubscribeV5(`orderbook.50.${symbol}`, 'spot');
+    wsClient.unsubscribeV5(`orderbook.${interval}.${symbol}`, 'spot');
     logger.info(` ${symbol} unSubscribed from  orderbook.50 stream`);
     return true;
   } catch (error) {

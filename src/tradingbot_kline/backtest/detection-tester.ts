@@ -3,7 +3,7 @@ import { DetectionResult, BacktestDetectionResult } from './types';
 import { fetchHistoricalKlines } from './historical-data';
 import {
   detectBreakoutSignal,
-  // updateKlineHistory,
+  updateKlinesHistory,
   updatePriceHistory,
   updateVolumeHistory,
   updateHighLowHistory,
@@ -40,7 +40,7 @@ export async function testBreakoutDetection(
     const kline = klines[i];
 
     // Update history for indicators
-    // updateKlineHistory(symbol, kline);
+    // updateklinesHistory(symbol, kline);
     updatePriceHistory(symbol, kline.close);
     updateVolumeHistory(symbol, [kline.volume]);
     updateHighLowHistory(symbol, kline.high, kline.low);

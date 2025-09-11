@@ -2,7 +2,7 @@
  * Configuration for Kline-based trading bot
  */
 
-import { TradingConfig, WSConfig } from './types';
+import { WSConfig } from './types';
 
 // export const TRADING_CONFIG: TradingConfig = {
 //   MINIMUM_VOLUME: 500000,
@@ -24,10 +24,10 @@ import { TradingConfig, WSConfig } from './types';
 //   RSI_OVERBOUGHT: 70,
 //   RSI_OVERSOLD: 30
 // };
-export const TRADING_CONFIG: TradingConfig = {
-  MINIMUM_VOLUME: 100_000, // Increased to $1M turnover to ensure high liquidity
-  VOLUME_SPIKE_THRESHOLD: 3.0, // Higher threshold to reduce false volume spikes
-  PRICE_BREAKOUT_THRESHOLD: 1.0, // Used as a filter; 1% min price change (if applied)
+export const TRADING_CONFIG = {
+  MINIMUM_VOLUME: 750_000, // Increased to $1M turnover to ensure high liquidity
+  VOLUME_SPIKE_THRESHOLD: 1.0, // Higher threshold to reduce false volume spikes
+  PRICE_BREAKOUT_THRESHOLD: 1.2, // Used as a filter; 1% min price change (if applied)
   TIME_WINDOW_MS: 5 * 60 * 1000, // 5 minutes aligns with Kline interval
   ALERT_COOLDOWN_MS: 5 * 60 * 1000, // Increased to 5 minutes to avoid over-trading
   MIN_CONFIDENCE_SCORE: 70, // Higher confidence required to filter weak signals
@@ -37,15 +37,18 @@ export const TRADING_CONFIG: TradingConfig = {
   MA_SHORT_PERIOD: 20, // Standard short-term MA
   MA_LONG_PERIOD: 50, // Standard long-term MA
   VOLUME_AVERAGE_PERIOD: 5,// 20, // 20 periods for volume average
-  MAX_MONITORED_SYMBOLS: 500, // Reduced to focus on top symbols
-  REFRESH_INTERVAL_MS: 60 * 60 * 1000, // 60 minutes to reduce API calls
-  DISPLAY_INTERVAL_MS: 5000, // 5 seconds for display
+  MAX_MONITORED_SYMBOLS: 600, // Reduced to focus on top symbols
+  REFRESH_INTERVAL_MS: 240 * 60 * 1000, // 60 minutes to reduce API calls
+  DISPLAY_INTERVAL_MS: 60 * 1000, // 15 seconds for display
   KLINE_INTERVAL: '5', // Use 15-minute Klines for fewer false breakouts
+  ORDERBOOK_INTERVAL: '50', // Use 15-minute Klines for fewer false breakouts
   RSI_OVERBOUGHT: 75, // Higher to avoid early exits in trends
   RSI_OVERSOLD: 25, // Lower to avoid early entries in downtrends
   CONFIRM_WINDOW_MS: 10 * 1000,
 
-};
+  CHANNEL_LOOKBACK: 15,
+
+} as const
 
 export const WS_CONFIG: WSConfig = {
   testnet: false,

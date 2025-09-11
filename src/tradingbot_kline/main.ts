@@ -3,15 +3,15 @@
 */
 
 import { TRADING_CONFIG } from './config';
-import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, fetchPrevVols } from './api-client';
-import { cleanupKlineAlerts, processedKlines, detectedSignals, triggeredAlerts, klineAlerts, lowHistory, highHistory, priceHistory, breakoutAnalysed } from './kline-processor';
+import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, fetchPrevVols, subscribeToOrderBook, subscribeToTickers } from './api-client';
+import { cleanupKlineAlerts, processedKlines, detectedSignals, triggeredAlerts, klineAlerts, breakoutAnalysed } from './kline-processor';
 import { getAlertHistory } from './alert-system';
 import { getHighVolumeSymbols } from './api-client'; // This function would need to be implemented
 import { sleep } from './utiles';
 import logger from './logger';
 import { checkCircuitBreaker } from './circuit-breaker';
 import { detectMarketRegime, getCurrentRegime } from './market-regime';
-import { handleKlineUpdate, handleOrderBookUpdate, handlePublicTradeUpdate } from './handler';
+import { handleKlineUpdate, handleOrderBookUpdate, handlePublicTradeUpdate, handleTickers } from './Handler';
 // import { formatNumber, clearConsole, sleep } from './utils';
 
 /**
@@ -40,7 +40,7 @@ export function getPerformanceStats() {
 
 export let monitoredSymbols: string[] = [];
 export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
-let isMonitoring: boolean = false;
+// let isMonitoring: boolean = false;
 
 export let displayInterval: NodeJS.Timeout
 
@@ -50,22 +50,13 @@ export let displayInterval: NodeJS.Timeout
 const wsEventHandlers = {
   update: (data) => {
     if (!data.topic) { console.log('no topic'); return };
-
-    if (data.topic.startsWith("kline"))
-      handleKlineUpdate(data);
-    else if (data.topic.startsWith("publicTrade")) {
-      console.log("🚀 ~ data:", data)
-      handlePublicTradeUpdate(data);
-    }
-    else if (data.topic.startsWith("orderbook")) {
-      console.log("🚀 ~ data:", data)
-      handleOrderBookUpdate(data)
-    }
-
+    if (data.topic.startsWith("kline")) handleKlineUpdate(data);
+    // else if (data.topic.startsWith("publicTrade")) handlePublicTradeUpdate(data);
+    else if (data.topic.startsWith("tickers")) handleTickers(data);
+    // else if (data.topic.startsWith("orderbook")) handleOrderBookUpdate(data)
   },
   message: (message) => {
     console.log("🚀 ~ message:", message)
-
   },
   open: () => {
     logger.info('WebSocket connected to Bybit Kline stream');
@@ -90,20 +81,20 @@ const wsEventHandlers = {
 /**
  * Checks market regime periodically
  */
-function checkMarketRegime(): void {
-  for (const symbol of monitoredSymbols) {
-    const prices = priceHistory.get(symbol) || [];
-    const highs = highHistory.get(symbol) || [];
-    const lows = lowHistory.get(symbol) || [];
+// function checkMarketRegime(): void {
+//   for (const symbol of monitoredSymbols) {
+//     const prices = priceHistory.get(symbol) || [];
+//     const highs = highHistory.get(symbol) || [];
+//     const lows = lowHistory.get(symbol) || [];
 
-    if (prices.length >= 50) {
-      detectMarketRegime(prices, highs, lows);
-    }
-  }
+//     if (prices.length >= 50) {
+//       detectMarketRegime(prices, highs, lows);
+//     }
+//   }
 
-  const regime = getCurrentRegime();
-  logger.debug('Market regime check', { regime });
-}
+//   const regime = getCurrentRegime();
+//   logger.debug('Market regime check', { regime });
+// }
 
 
 // Update the displayStatus function to include regime information
@@ -113,8 +104,8 @@ function displayStatus(): void {
     Date.now() - alert.timestamp < TRADING_CONFIG.ALERT_COOLDOWN_MS
   ).length;
 
-  const regime = getCurrentRegime();
-  const circuitBreakerActive = checkCircuitBreaker();
+  // const regime = getCurrentRegime();
+  // const circuitBreakerActive = checkCircuitBreaker();
 
   // clearConsole();
   console.log('\n' + '═'.repeat(80));
@@ -122,14 +113,14 @@ function displayStatus(): void {
   console.log('═'.repeat(80));
   console.log(`⏰ ${new Date().toLocaleTimeString()} | Uptime: ${stats.uptime}`);
   console.log(`📈 Monitoring: ${monitoredSymbols.length} symbols`);
-  console.log(`🌡️  Market Regime: ${regime.type.toUpperCase()} (Strength: ${regime.strength.toFixed(0)}/100)`);
-  console.log(`📊 Volatility: ${regime.volatility.toFixed(2)}%`);
+  // console.log(`🌡️  Market Regime: ${regime.type.toUpperCase()} (Strength: ${regime.strength.toFixed(0)}/100)`);
+  // console.log(`📊 Volatility: ${regime.volatility.toFixed(2)}%`);
   console.log(`📊 Processed: ${stats.processedKlines} klines (${stats.klinesPerMinute}/min)`);
   console.log(`🚀 breakoutAnalysed: ${stats.breakoutAnalysed} Klines`);
   console.log(`🎯 Signals: ${stats.detectedSignals} (${stats.signalRate} of klines)`);
   console.log(`🔔 Alerts: ${stats.triggeredAlerts} (${stats.alertRate} of signals)`);
   console.log(`🚨 Active: ${activeAlerts} alerts in cooldown`);
-  console.log(`⚡ Circuit Breaker: ${circuitBreakerActive ? 'TRIGGERED' : 'OK'}`);
+  // console.log(`⚡ Circuit Breaker: ${circuitBreakerActive ? 'TRIGGERED' : 'OK'}`);
   console.log('═'.repeat(80));
 
   // Display recent alerts if any
@@ -183,16 +174,18 @@ async function startMonitoring(): Promise<void> {
     initializeKlineWebSocket(wsEventHandlers);
     await sleep(2000);
 
-    // Subscribe to Kline streams
+    // Subscribe to streams
     subscribeToKlines(monitoredSymbols);
+    // subscribeToTickers(monitoredSymbols);
+    // subscribeToOrderBook(monitoredSymbols);
 
-    isMonitoring = true;
+    // isMonitoring = true;
 
     // Set up periodic tasks
     displayInterval = setInterval(displayStatus, TRADING_CONFIG.DISPLAY_INTERVAL_MS);
     const refreshInterval = setInterval(refreshSymbolList, TRADING_CONFIG.REFRESH_INTERVAL_MS);
     const cleanupInterval = setInterval(cleanupKlineAlerts, TRADING_CONFIG.REFRESH_INTERVAL_MS);
-    const regimeCheckInterval = setInterval(checkMarketRegime, 60000); // Check regime every minute
+    // const regimeCheckInterval = setInterval(checkMarketRegime, 60000); // Check regime every minute
 
     logger.info('\n✅ Monitoring started! Press Ctrl+C to stop.');
 
@@ -201,9 +194,9 @@ async function startMonitoring(): Promise<void> {
       clearInterval(displayInterval);
       clearInterval(refreshInterval);
       clearInterval(cleanupInterval);
-      clearInterval(regimeCheckInterval);
+      // clearInterval(regimeCheckInterval);
 
-      isMonitoring = false;
+      // isMonitoring = false;
       closeWebSocket();
 
       console.log('\n🛑 Monitoring stopped');

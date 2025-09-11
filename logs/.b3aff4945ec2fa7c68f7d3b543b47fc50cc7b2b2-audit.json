@@ -6,24 +6,34 @@
     "auditLog": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\.b3aff4945ec2fa7c68f7d3b543b47fc50cc7b2b2-audit.json",
     "files": [
         {
-            "date": 1756642141298,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-08-31.log",
-            "hash": "320e382f4898a7f679965b67600cfb4d71ed6db12c22efa26ca0eb15219a647e"
+            "date": 1757090243695,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-05.log",
+            "hash": "bf09a6e49dacd75e2023b15528a5b7324cd6809d80b81de1b5f4fa703e92f637"
         },
         {
-            "date": 1756682805055,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-01.log",
-            "hash": "b4da27f5e04e8775bf334961694d74aedb738b3dab119573373240aa672a3e58"
+            "date": 1757259073931,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-07.log",
+            "hash": "8c2c7b2985d7b24c546d14b63422c9052d917d302955dd61168b359a1510bdf4"
         },
         {
-            "date": 1756767902611,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-02.log",
-            "hash": "cb50c3da86144ed3b78e4673dfabac80e39f40f81d875ea9e09516442fcaa46f"
+            "date": 1757315693388,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-08.log",
+            "hash": "07a727dca1747e2ff892bfbea210cf8500a96ccdbbf1fb21a9cde31116a6b6e2"
         },
         {
-            "date": 1756860986659,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-03.log",
-            "hash": "34b435c36ccdeba7970899aa96437248d0303dbd75ea8e65767f61ab14bcb3fb"
+            "date": 1757414350516,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-09.log",
+            "hash": "f2a5f0b48c21d01959781f41b6a747d7cb6acf89c0696611a7c47b65cb64fb7c"
+        },
+        {
+            "date": 1757492020153,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-10.log",
+            "hash": "3c14c9b7b1b974176d0683d1601ffa8618f86560b470a4c5773cecf56fefce0f"
+        },
+        {
+            "date": 1757576532226,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\combined-2025-09-11.log",
+            "hash": "14e7e923c91429b14bdaf562fb55f2c03bc430a61ea643386f2fb069f2269e2d"
         }
     ],
     "hashType": "sha256"

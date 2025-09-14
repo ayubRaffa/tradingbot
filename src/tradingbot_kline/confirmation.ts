@@ -3,36 +3,20 @@ import { subscribeToOrderBook, subscribeToPublicTrade, unsubscribeFromKlines, un
 import { TRADING_CONFIG } from "./config";
 import { breakOutSymbol } from "./Handler";
 import { klinesHistory } from "./kline-processor";
-import { KlineData } from "./types";
+import { KlineData, OrderBook, TradeBuffer } from "./types";
 import nodeMailer from "./alerts/mail";
 import logger from "./logger";
 import { sleep } from "./utiles";
 import { PublicTradeV5 } from "bybit-api";
 
 
-type OrderBook = {
-  bids: [number, number][]; // [price, size(base)]
-  asks: [number, number][];
-};
-/** Trading symbol to monitor (Bybit spot example) */
-const SYMBOL = "SOLUSDT";
 
-/** Bybit public spot WS (v5) */
-const WS_URL = "wss://stream.bybit.com/v5/public/spot";
-
-/* --- breakout detection params --- */
-
-/** Lookback window to compute channel breakout (number of closed candles) */
-const CHANNEL_LOOKBACK = 14;
-
-/** Normalized volume multiplier (current / avg) threshold */
-const VOL_MULTIPLIER = 3.0;
 
 /** ADX period for trend strength check */
 const ADX_PERIOD = 14;
 
 /** Supertrend parameters (ATR period and multiplier) */
-const ST_ATR_PERIOD = 12;
+const ST_ATR_PERIOD = 14;
 const ST_MULTIPLIER = 3;
 
 
@@ -54,7 +38,6 @@ const MIN_QUOTE_DEPTH = 100_000; // adjust by asset: $100k example
 
 export let OrderbookSnapshots = new Map<string, { bidQuote: number; askQuote: number }[]>();
 export let confirmTradeBuffer: { side: "Buy" | "Sell"; sizeBase: number; price: number; ts: number }[] = [];
-export let lastNMinuteTradeBuffer: { side: "Buy" | "Sell"; price: number; ts: number, size }[] = []
 
 
 /** Buffer of public trades (we keep a short rolling buffer used during confirmation) */
@@ -72,7 +55,7 @@ export function storeRecentTrade(side: "Buy" | "Sell", sizeBase: number, price: 
  * - returns array of ATR values (same index as candles, undefined for first entries until enough data)
  * - uses Wilder smoothing: first ATR is simple average of first 'period' TRs, then ATR(i) = (ATR(i-1)*(period-1) + TR(i))/period
  */
-function computeATR_Wilder(candlesArr: KlineData[], period = ST_ATR_PERIOD): (number | null)[] {
+export function computeATR_Wilder(candlesArr: KlineData[], period = ST_ATR_PERIOD): (number | null)[] {
   if (candlesArr.length < 2) return [];
   const TR: number[] = [];
   for (let i = 1; i < candlesArr.length; i++) {
@@ -145,9 +128,10 @@ function computeATR_Wilder(candlesArr: KlineData[], period = ST_ATR_PERIOD): (nu
 //   if (lastCandle.close < lowerBand) return "bearish";
 //   return "neutral";
 // }
-export function computeSuperTrendState(candlesArr: KlineData[], atrPeriod = ST_ATR_PERIOD, multiplier = ST_MULTIPLIER): "long" | "short" {
+export function computeSuperTrendState(candlesArr: KlineData[], atrPeriod = ST_ATR_PERIOD, multiplier = ST_MULTIPLIER) {
   const atrArr = computeATR_Wilder(candlesArr, atrPeriod);
-  if (candlesArr.length < atrPeriod + 2) return "short"; // insufficient data, default "short" conservative
+  const atr = atrArr[atrArr.length - 1]
+  if (candlesArr.length < atrPeriod + 2) return { trend: "short", atr }; // insufficient data, default "short" conservative
 
   let finalUpper: number | null = null;
   let finalLower: number | null = null;
@@ -201,7 +185,7 @@ export function computeSuperTrendState(candlesArr: KlineData[], atrPeriod = ST_A
     }
   }
 
-  return trendIsLong ? "long" : "short";
+  return { trend: trendIsLong ? "long" : "short", atr: atrArr[atrArr.length - 1] }
 }
 /**
  * safeAvg - compute average of numbers
@@ -305,17 +289,7 @@ export function computeOrderbookImbalance(ob: OrderBook, coinPrice: number, pct:
   const imb = total > 0 ? bidQ / total : 0.5;
   return { imb, bidQ, askQ };
 }
-/** compute normalized volume: current volume / average(prev N candles volumes) */
-export function normalizedVolumeRatio(n = 20): number {
-  // logger.error("breakOutSymbol.symbol is empty")
-  const candles = klinesHistory.get(breakOutSymbol.symbol)
 
-  if (candles.length < n + 1) return 0;
-  const latest = candles[candles.length - 1].volume;
-  const past = candles.slice(-n - 1, -1).map((c) => c.volume);
-  const avg = past.reduce((s, v) => s + v, 0) / past.length;
-  return avg > 0 ? latest / avg : 0;
-}
 /** channel high = highest 'high' among last N candles excluding current closed candle */
 export function channelHigh(n = TRADING_CONFIG.CHANNEL_LOOKBACK): number {
   // logger.error("breakOutSymbol.symbol is empty")
@@ -327,7 +301,7 @@ export function channelHigh(n = TRADING_CONFIG.CHANNEL_LOOKBACK): number {
 }
 
 
-export function publicTradeConf(TradeBuffer: typeof lastNMinuteTradeBuffer) {
+export function publicTradeConf(TradeBuffer: TradeBuffer[]) {
 
   let buyQuote = 0;
   let sellQuote = 0;
@@ -356,153 +330,3 @@ export function publicTradeConf(TradeBuffer: typeof lastNMinuteTradeBuffer) {
 
 }
 
-
-
-
-// function evaluateConfirmation(position = "first") {
-//   try {
-//     // compute trade-weighted buy ratio in the confirmTradeBuffer
-//     let buyQuote = 0;
-//     let sellQuote = 0;
-//     for (const t of confirmTradeBuffer) {
-//       const q = t.sizeBase * t.price;
-//       if (t.side === "Buy") buyQuote += q;
-//       else sellQuote += q;
-//     }
-//     const totalQuote = buyQuote + sellQuote;
-//     const buyRatio = totalQuote > 0 ? buyQuote / totalQuote : 0;
-
-//     // compute average of first/last OB snapshots (if exist) to reduce instant noise
-//     let avgBidQ = 0;
-//     let avgAskQ = 0;
-//     if (confirmFirstOrderbookSnapshot && confirmLastOrderbookSnapshot) {
-//       if (confirmLastOrderbookSnapshot && confirmLastOrderbookSnapshot) {
-//         avgBidQ = (confirmFirstOrderbookSnapshot.bidQuote + confirmLastOrderbookSnapshot.bidQuote) / 2;
-//         avgBidQ = (confirmLastOrderbookSnapshot.bidQuote + confirmLastOrderbookSnapshot.bidQuote) / 2;
-//         avgAskQ = (confirmFirstOrderbookSnapshot.askQuote + confirmLastOrderbookSnapshot.askQuote) / 2;
-//         avgAskQ = (confirmLastOrderbookSnapshot.askQuote + confirmLastOrderbookSnapshot.askQuote) / 2;
-//       } else if (confirmLastOrderbookSnapshot) {
-//         avgBidQ = confirmLastOrderbookSnapshot.bidQuote;
-//         avgAskQ = confirmLastOrderbookSnapshot.askQuote;
-//       } else if (confirmFirstOrderbookSnapshot) {
-//       } else if (confirmLastOrderbookSnapshot) {
-//         avgBidQ = confirmFirstOrderbookSnapshot.bidQuote;
-//         avgBidQ = confirmLastOrderbookSnapshot.bidQuote;
-//         avgAskQ = confirmFirstOrderbookSnapshot.askQuote;
-//         avgAskQ = confirmLastOrderbookSnapshot.askQuote;
-//       } else {
-//         // no OB data: treat as untrusted
-//         avgBidQ = 0;
-//         avgAskQ = 0;
-//       }
-
-//       const totalDepth = avgBidQ + avgAskQ;
-//       const imb = totalDepth > 0 ? avgBidQ / totalDepth : 0.5;
-
-//       console.log("=== Confirmation summary ===");
-//       console.log(`buyQuote=${buyQuote.toFixed(2)} sellQuote=${sellQuote.toFixed(2)} buyRatio=${(buyRatio * 100).toFixed(1)}%`);
-//       console.log(`avgBidQ=${avgBidQ.toFixed(0)} avgAskQ=${avgAskQ.toFixed(0)} imb=${imb.toFixed(3)} totalDepth=${totalDepth.toFixed(0)}`);
-//       console.log(`lastTradePrice=${lastTradePrice} breakoutClose=${breakOutSymbol.closePrice}`);
-
-//       // Decision logic: require decent depth, imbalance > threshold and tape buyRatio >= threshold
-//       const depthOK = totalDepth >= MIN_QUOTE_DEPTH;
-//       const imbOK = imb >= IMBALANCE_THRESHOLD;
-//       const tapeOK = buyRatio >= TAPE_BUY_RATIO;
-//       // Additional: price follow-through: lastTradePrice > breakoutClose (even small) - optional
-//       const priceFollow = lastTradePrice > breakOutSymbol.closePrice * 1.0002; // moved slightly above breakout (0.02%)
-
-//       let report: string = ''
-
-//       if (depthOK && imbOK && tapeOK && priceFollow) {
-//         report = ">>> Confirmed: entering MARKET LONG (mock)."
-//         console.log(report);
-//         //todo executeMockMarketOrder("Buy", 1); // NOTE: size=1 base unit as example; replace with position sizing
-//       } else {
-//         let r = ' '
-//         if (!depthOK) r += ' - reason: insufficient depth';
-//         if (!imbOK) r += ' - reason: imbalance not strong enough';
-//         if (!tapeOK) r += ' - reason: trade flow not biased to buys';
-//         if (!priceFollow) r += " - reason: no immediate price follow-through";
-//         report = `>>> Confirmation failed. No trade.
-//         `
-//         logger.info(report)
-//       }
-//       nodeMailer().then(mail => mail.sendBreakOutAlert(breakOutSymbol.symbol, `${position} : ${report}`))
-//     }
-//   } catch (err) {
-//     console.error("Error during confirmation evaluation:", err);
-//   } finally {
-//     // reset confirmation state
-//     confirming = false;
-//     confirmFirstOrderbookSnapshot = null;
-//     confirmLastOrderbookSnapshot = null;
-//     confirmLastOrderbookSnapshot = null;
-//     confirmTradeBuffer = [];
-
-
-//     //unsubscribe to orderbook and publicTrade for this symbol
-//     unsubscribeToOrderBook(breakOutSymbol.symbol)
-//     unsubscribeToPublicTrade(breakOutSymbol.symbol)
-
-//     breakOutSymbol.symbol = ''
-//     breakOutSymbol.timestamp = 0
-//     breakOutSymbol.closePrice = 0
-//     //todo    displayInterval.close()
-
-//   }
-// }
-
-// function finalizeDecision(symbol: string) {
-//   const total = buyVolWindow + sellVolWindow;
-//   const buyRatio = total > 0 ? buyVolWindow / total : 0;
-
-//   // orderbook deltas: negative Δasks => asks thinned (good for bulls), positive => asks stacked (bad)
-//   const deltaAsks = lastAskSum - firstAskSum;
-//   const deltaBids = lastBidSum - firstBidSum;
-//   const obImbalance =
-//     lastBidSum + lastAskSum > 0 ? lastBidSum / (lastBidSum + lastAskSum) : 0;
-
-//   // priceFollowThrough:
-//   // - We declare follow-through "true" if the last trade price moved above breakoutClose by a
-//   //   small fraction (here we use 50% of the PCT_BREAKOUT threshold) during the confirmation window.
-//   // - Purpose: ensure that even if tape & OB look ok, price actually reacted upward.
-
-//   const priceFollowThrough =
-//     lastTradePrice > breakoutClose * (1 + TRADING_CONFIG.PRICE_BREAKOUT_THRESHOLD * 0.5);
-
-//   const verdicts: string[] = [];
-
-//   // Verdict rules (expressed plainly):
-//   // - Continuation likely if:
-//   //    * buys dominate the tape (buyRatio > BUY_RATIO_STRONG)
-//   //    * asks decreased (deltaAsks < 0) => sell-side liquidity thinning
-//   //    * orderbook imbalance is bullish (more bids than asks)
-//   //    * AND price showed follow-through
-//   // - Collapse/stall risk if:
-//   //    * buys very weak (buyRatio < BUY_RATIO_WEAK) OR asks stacked (deltaAsks > 0)
-//   // - Otherwise Neutral / wait
-//   if (buyRatio > BUY_RATIO_STRONG && deltaAsks < 0 && obImbalance > IMBALANCE_BULLISH && priceFollowThrough) {
-//     verdicts.push("✅ Continuation likely");
-//   } else if (buyRatio < BUY_RATIO_WEAK || deltaAsks > 0) {
-//     verdicts.push("❌ Collapse/stall risk");
-//   } else {
-//     verdicts.push("🟡 Neutral / wait");
-//   }
-
-//   // Print a verbose, explicit summary so the trader (you) understands the raw metrics behind the verdict.
-//   console.log("\n========== CONFIRMATION SUMMARY ==========");
-//   console.log(`Symbol: ${symbol}  Interval: 5m`);
-//   console.log(`Breakout close: ${breakoutClose}`);
-//   console.log(`Last trade price: ${lastTradePrice}`);
-//   console.log(`Trade flow window: buy=${buyVolWindow.toFixed(6)} sell=${sellVolWindow.toFixed(6)} total=${total.toFixed(6)}`);
-//   console.log(`Buy ratio: ${(buyRatio * 100).toFixed(1)}%  (higher => buyers dominating)`);
-//   console.log(`Orderbook: firstAsks=${firstAskSum.toFixed(3)} lastAsks=${lastAskSum.toFixed(3)} Δasks=${deltaAsks.toFixed(3)} (neg=thinning)`);
-//   console.log(`           firstBids=${firstBidSum.toFixed(3)} lastBids=${lastBidSum.toFixed(3)} Δbids=${deltaBids.toFixed(3)} (pos=stacking)`);
-//   console.log(`Imbalance (bids/(bids+asks)): ${(obImbalance * 100).toFixed(1)}%  (higher => more bid-side liquidity)`);
-//   console.log(`Price follow-through: ${priceFollowThrough ? "yes (price moved higher)" : "no (price didn't follow)"} `);
-//   console.log(`Verdict: ${verdicts.join(" | ")}`);
-//   console.log("==========================================\n");
-
-//   // Reset window state (safety)
-//   resetWindow();
-// }

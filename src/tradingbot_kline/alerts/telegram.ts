@@ -2,6 +2,7 @@
 
 
 import TelegramBot from 'node-telegram-bot-api';
+import { CombinedSignal } from 'tradingbot_kline/types';
 
 
 const token = '8377823403:AAFHcWUCc2LucL1svMMwBC9fTIAOM4eJcNs';
@@ -9,6 +10,27 @@ const bot = new TelegramBot(token, { polling: true });
 const chatId = "8417338161"
 
 export function traderBoy() {
+  const bollingerAlert = ({ adx, atr, symbol, trend, isAtrSuffisant, bollingerSignal }:
+    {
+      symbol: string,
+      adx: string | number,
+      trend: string,
+      atr: string | number,
+      isAtrSuffisant: boolean,
+      bollingerSignal: CombinedSignal
+    }) => {
+    send(`
+      bollingerAlert !!!
+        symbole: ${symbol}
+        adx: ${adx}
+        trend: ${trend}
+        atr: ${atr}
+        isAtrSuffisant: ${isAtrSuffisant.valueOf()}
+        rsi: ${bollingerSignal.rsi}
+        wideEnough: ${bollingerSignal.wideEnough.valueOf()}
+        signal: ${bollingerSignal.finalSignal}
+        `)
+  }
   const spikeDetected = ({ adx, atr, symbol, trend, priceChange, buyRatio, buyersNum, imb, sellersNum }:
     {
       symbol: string,
@@ -62,7 +84,7 @@ export function traderBoy() {
       return null
     }
   }
-  return { spikeDetected, imbalance }
+  return { spikeDetected, imbalance, bollingerAlert, send }
 }
 
 // Send a message to a specific chat

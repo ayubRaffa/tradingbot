@@ -1,7 +1,7 @@
 /**
  * Technical indicators for breakout detection
  */
-import { getCurrentRegime } from './market-regime';
+
 
 import { TRADING_CONFIG } from './config';
 import { BandSignal, BollingerBand, KlineData } from './types';
@@ -9,50 +9,39 @@ import { traderBoy } from './alerts/telegram';
 import logger from './logger';
 
 
-/**
- * Calculates dynamic breakout threshold based on volatility
- */
-export function calculateDynamicBreakoutThreshold(
-  currentPrice: number,
-  atr: number,
-  baseThreshold: number = 1.5
-): number {
-  const regime = getCurrentRegime();
-  const volatilityRatio = (atr / currentPrice) * 100;
-
-  // Higher volatility requires larger breakout thresholds
-  if (volatilityRatio > 3) {
-    return baseThreshold * 1.5;
-  } else if (volatilityRatio > 2) {
-    return baseThreshold * 1.25;
-  } else if (volatilityRatio < 1) {
-    return baseThreshold * 0.8;
-  }
-
-  return baseThreshold;
+//volume spike
+// ---- Volume Spike ----
+export function checkVolumeSpike(candles: KlineData[], lookback = 20): boolean {
+  if (candles.length < lookback + 1) return false;
+  const slice = candles.slice(-lookback - 1, -1);
+  const avgVol = slice.reduce((a, b) => a + b.volume, 0) / lookback;
+  const lastVol = candles[candles.length - 1].volume;
+  return lastVol > avgVol * 1.2; // 50% above average = spike
 }
 
 /**
  * Calculates Relative Strength Index (RSI)
  */
-export function calculateRSI(prices: number[], period: number = TRADING_CONFIG.RSI_PERIOD): number {
-  if (prices.length < period + 1) return 50;
+// ---- RSI ----
+export function computeRSI(candles: KlineData[], N = 0, period): number | null {
+  const kline = candles.slice(0, candles.length - N)
+  if (kline.length < period + 1) return null;
 
   let gains = 0;
   let losses = 0;
 
-  for (let i = 1; i <= period; i++) {
-    const difference = prices[i] - prices[i - 1];
-    if (difference >= 0) {
-      gains += difference;
-    } else {
-      losses -= difference;
-    }
+  for (let i = kline.length - period; i < kline.length; i++) {
+    const change = candles[i].close - candles[i - 1].close;
+    if (change > 0) gains += change;
+    else losses -= change; // negative
   }
 
-  if (losses === 0) return 100;
-  const rs = gains / losses;
-  return 100 - (100 / (1 + rs));
+  const avgGain = gains / period;
+  const avgLoss = losses / period;
+
+  if (avgLoss === 0) return 100;
+  const rs = avgGain / avgLoss;
+  return 100 - 100 / (1 + rs);
 }
 /**
  * Calculates dynamic multiplier based on volatility
@@ -155,12 +144,16 @@ function computeBollingerBands(
 
 
 
-function computeLatestBollingerBand(
-  candles: KlineData[],
-  period = 20,
-  stdDevMultiplier = 2
+export function computeNLatestBollingerBand(
+  candles: KlineData[]
 ): BollingerBand | null {
-  if (candles.length < period) return null;
+  const period = TRADING_CONFIG.BOLLINGER_PERIOD
+  const stdDevMultiplier = 2
+  if (candles.length < period) {
+    console.log("🚀 ~ computeNLatestBollingerBand ~ candles.length:", candles.length)
+    console.log("🚀 ~ computeNLatestBollingerBand ~ period:", period)
+    return
+  };
 
   const slice = candles.slice(-period);
   const closes = slice.map(c => c.close);
@@ -179,111 +172,8 @@ function computeLatestBollingerBand(
   };
 }
 
-export function checkBollingerBreak(candles: KlineData[]): BandSignal | null {
-  if (candles.length < 21) return null; // need previous candle for re-entry
-  const band = computeLatestBollingerBand(candles);
-  if (!band) return null;
-
-  const candle = candles[candles.length - 1];
-  const prevCandle = candles[candles.length - 2];
-
-  const { close, high, low } = candle;
-
-  // --- Re-entry detection ---
-  if (
-    prevCandle.close > band.upper && // was above
-    close <= band.upper
-  ) {
-    return { type: "reentry", strength: "strong", candle, band };
-  }
-  if (
-    prevCandle.close < band.lower && // was below
-    close >= band.lower
-  ) {
-    return { type: "reentry", strength: "strong", candle, band };
-  }
-
-  // --- Standard checks ---
-  if (close < band.lower) {
-    return { type: "below", strength: "strong", candle, band };
-  }
-  if (close > band.upper) {
-    return { type: "above", strength: "strong", candle, band };
-  }
-  if (low < band.lower) {
-    return { type: "below", strength: "weak", candle, band };
-  }
-  if (high > band.upper) {
-    return { type: "above", strength: "weak", candle, band };
-  }
-
-  return { type: "inside", strength: "none", candle, band };
-}
 
 
-
-/**
- * Detects if price is breaking out of a range
- */
-// export function detectBreakout(
-//   currentPrice: number,
-//   previousPrice: number,
-//   high: number,
-//   low: number,
-//   atr: number
-// ): { isBreakingOut: boolean; direction: 'up' | 'down' | 'none'; strength: number } {
-//   const priceChange = ((currentPrice - previousPrice) / previousPrice) * 100;
-//   const atrPercent = (atr / currentPrice) * 100;
-
-//   // Minimum price change relative to ATR
-//   const minChange = atrPercent * 1.5;
-
-//   if (Math.abs(priceChange) >= minChange) {
-//     if (priceChange > 0 && currentPrice >= high) {
-//       const strength = Math.min(100, (priceChange / minChange) * 50);
-//       return { isBreakingOut: true, direction: 'up', strength };
-//     }
-
-//     if (priceChange < 0 && currentPrice <= low) {
-//       const strength = Math.min(100, (Math.abs(priceChange) / minChange) * 50);
-//       return { isBreakingOut: true, direction: 'down', strength };
-//     }
-//   }
-
-//   return { isBreakingOut: false, direction: 'none', strength: 0 };
-// }
-/**
- * Enhanced breakout detection with dynamic parameters
- */
-export function detectBreakoutEnhanced(
-  currentPrice: number,
-  previousPrice: number,
-  high: number,
-  low: number,
-  atr: number,
-  baseMultiplier: number = 1.5
-): { isBreakingOut: boolean; direction: 'up' | 'down' | 'none'; strength: number } {
-  const priceChange = ((currentPrice - previousPrice) / previousPrice) * 100;
-  const atrPercent = (atr / currentPrice) * 100;
-
-  // Dynamic multiplier based on volatility
-  const dynamicMultiplier = calculateDynamicMultiplier(atrPercent);
-  const minChange = atrPercent * baseMultiplier * dynamicMultiplier;
-
-  if (Math.abs(priceChange) >= minChange) {
-    if (priceChange > 0 && currentPrice >= high) {
-      const strength = Math.min(100, (priceChange / minChange) * 50);
-      return { isBreakingOut: true, direction: 'up', strength };
-    }
-
-    if (priceChange < 0 && currentPrice <= low) {
-      const strength = Math.min(100, (Math.abs(priceChange) / minChange) * 50);
-      return { isBreakingOut: true, direction: 'down', strength };
-    }
-  }
-
-  return { isBreakingOut: false, direction: 'none', strength: 0 };
-}
 
 /**
  * Calculates volume spike ratio

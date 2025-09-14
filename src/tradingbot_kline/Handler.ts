@@ -1,50 +1,29 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { OrderbookResponseV5 } from "bybit-api";
-import nodeMailer from "./alerts/mail";
 import { traderBoy } from "./alerts/telegram";
-import { subscribeToOrderBook, subscribeToPublicTrade, unsubscribeToOrderBook } from "./api-client";
-import { computeOrderbookImbalance, confirmTradeBuffer, lastNMinuteTradeBuffer, OrderbookSnapshots, publicTradeConf, storeRecentTrade } from "./confirmation";
-import { ADX_SuperTrendSpikeConfirmation, createKlineAlert, detectBreakoutSignal, processKlineData, updateKlinesHistory } from "./kline-processor";
+import { computeADX, computeOrderbookImbalance, computeSuperTrendState, publicTradeConf } from "./confirmation";
+import { detectBreakoutSignal, klinesHistory, processKlineData } from "./kline-processor";
 import logger from "./logger";
-import { displayInterval, monitoredSymbols } from "./main";
-import { WebsocketClient, RestClientV5 } from 'bybit-api';
+import { monitoredSymbols } from "./main";
+import { RestClientV5 } from 'bybit-api';
+import { getCombinedSignal } from "./bollingerband";
+import { KlineData, TradeBuffer } from "./types";
+import { restClient } from "./api-client";
+import { TRADING_CONFIG } from "./config";
 
 
-type OrderBookEntry = [string, string]; // [price, size]
 type TradeMsg = { T: number; v: string; p: string; S: "Buy" | "Sell"; L?: string; i?: string };
 
 const symbolsPrices = new Map<string, number>()
 
 
-// export let breakoutClose = 0;
-
-// Running accumulators that are active only during the confirmation window.
-// They measure executed trade volume where the aggressor was a buyer or a seller.
-export let buyVolWindow = 0;
-export let sellVolWindow = 0;
-
-// Orderbook-snapshot tracking to compute trend (first snapshot at window start, last snapshot at window end)
-export let firstAskSum = 0;
-export let firstBidSum = 0;
-export let lastAskSum = 0;
-export let lastBidSum = 0;
-export let haveFirstOB = false; // marks whether we captured the window's initial orderbook snapshot
+const minAtr = Math.pow(Number(TRADING_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
 // Latest executed trade price — used to check price follow-through relative to breakout close
 // export let lastTradePrice = 0;
 
 
 export let breakOutSymbol: { timestamp: number, symbol: string, closePrice: number } = { symbol: '', timestamp: 0, closePrice: 0 }
-
-export function resetWindow() {
-  buyVolWindow = 0;
-  sellVolWindow = 0;
-  haveFirstOB = false;
-  firstAskSum = 0;
-  firstBidSum = 0;
-  lastAskSum = 0;
-  lastBidSum = 0;
-}
 
 export function handleTickers(data: any) {
   const tickerData = Array.isArray(data.data) ? data.data[0] : data.data;
@@ -54,69 +33,73 @@ export function handleTickers(data: any) {
 
 
 export async function handleKlineUpdate(data: any) {
-  if (!data || !data.topic) return;
+  if (!data) return;
 
   try {
 
-    
-
     // Process Kline data
     const klineData = processKlineData(data);
-    // console.log("🚀 ~ handleKlineUpdate ~ klineData:", klineData)
     if (!klineData) return;
 
-    // Only process if we're monitoring this symbol
-    if (!monitoredSymbols.includes(klineData.symbol)) return;
+    const SymbolKlinesHistory = klinesHistory.get(klineData.symbol)
+
+    const adx = computeADX(SymbolKlinesHistory, TRADING_CONFIG.CHANNEL_LOOKBACK - 1);
+    const { atr, trend } = computeSuperTrendState(SymbolKlinesHistory);
+
+    const atrPercent = (atr / klineData.close) * 100
+
+    const isAtrSuffisant = atrPercent > minAtr
+
+
+    const bollingerSignal = getCombinedSignal(SymbolKlinesHistory);
+    console.log("🚀 ~ handleKlineUpdate ~ bollingerSignal:", bollingerSignal)
+
+
+
+    if (bollingerSignal) {
+      traderBoy().bollingerAlert({
+        symbol: klineData.symbol,
+        adx,
+        atr,
+        isAtrSuffisant,
+        trend,
+        bollingerSignal
+      })
+      return
+    }
+
+    if (adx < 20) return
+
 
     // Detect breakout signals
-    const signal = detectBreakoutSignal(klineData.symbol);
+    const VolumeBreakOutSignal = detectBreakoutSignal(klineData.symbol);
 
-    if (!signal) return;
-
-
-    breakOutSymbol = { symbol: signal.symbol, timestamp: signal.timestamp, closePrice: signal.price }
+    if (!VolumeBreakOutSignal) return;
 
 
+    breakOutSymbol = { symbol: VolumeBreakOutSignal.symbol, timestamp: VolumeBreakOutSignal.timestamp, closePrice: VolumeBreakOutSignal.price }
+
+
+    // adx ||= computeADX(SymbolKlinesHistory, TRADING_CONFIG.CHANNEL_LOOKBACK - 1);
+    // trend ||= computeSuperTrendState(SymbolKlinesHistory).trend;
 
     //first confirmation
-    const { adx, stState } = ADX_SuperTrendSpikeConfirmation(signal.symbol)
-
-
-
-    // nodeMailer().then(mail => mail.sendBreakOutAlert(signal.symbol, `
-    //   ,
-    //    adx : ${SpikeConfirmed?.adx}, stState : ${SpikeConfirmed?.stState},
-    //    priceChange:${signal.priceChange},
-    //    VolumeSpike:${signal.volumeRatio},
-    //    `))
-
-
-
-    // nodeMailer().then(mail => mail.sendBreakOutAlert(signal.symbol, "spike was confirmed by adx and supertrend"))
-
 
     console.log("→ Candidate breakout detected. Starting confirmation window...");
 
 
 
-    console.log(`subscribe to orderbook and publicTrade for ${signal.symbol}`);
-    // if (adx < 25) return null
-
-
-    const restClient = new RestClientV5();
-
 
     const [OrderBook, PublicTrade] = await Promise.all([
       restClient.getOrderbook({
-        symbol: signal.symbol,
+        symbol: VolumeBreakOutSignal.symbol,
         category: "spot",
-        limit: 250
-
+        limit: 150
       }),
       restClient.getPublicTradingHistory({
-        symbol: signal.symbol,
+        symbol: VolumeBreakOutSignal.symbol,
         category: "spot",
-        limit: 250
+        limit: 150
 
       })
     ])
@@ -133,10 +116,10 @@ export async function handleKlineUpdate(data: any) {
 
     traderBoy().spikeDetected({
       adx: adx,
-      atr: signal.atrPercent,
-      symbol: signal.symbol,
-      trend: stState,
-      priceChange: signal.priceChange,
+      atr: VolumeBreakOutSignal.atrPercent,
+      symbol: VolumeBreakOutSignal.symbol,
+      trend,
+      priceChange: VolumeBreakOutSignal.priceChange,
       buyersNum,
       buyRatio,
       sellersNum,
@@ -168,36 +151,29 @@ export async function handleKlineUpdate(data: any) {
   }
 }
 
-/** min trade size in base units to ignore dust */
-const MIN_TRADE_SIZE_BASE = 0.0001;
 export function handlePublicTradeUpdate(trades) {
   // const trades = msg.data as TradeMsg[] | TradeMsg;
   const arr = Array.isArray(trades) ? trades : [trades];
 
+
+  let lastNMinuteTradeBuffer: TradeBuffer[] = []
+
   for (const t of arr) {
 
-    // lastNMinuteTradeBuffer.set(t.S, [])
 
     const size = Number((t as any).size);
     const price = Number((t as any).price);
     const side = (t as any).side === "Buy" ? "Buy" : "Sell";
     const ts = Number((t as any).time || Date.now());
-    // lastTradePrice = price;
 
     // store into rolling buffer for momentum/trade ratio calculations
     if ( /* && sizeBase >= MIN_TRADE_SIZE_BASE */ isFinite(price)) {
-      //todo storeRecentTrade(side, sizeBase, price, ts);
-      const FiveMinutesAgo = Date.now() - (5 * 60 * 1000);
-      if (ts >= FiveMinutesAgo) {
-        console.count("third")
+      const OneMinutesAgo = Date.now() - (1 * 60 * 1000);
+      if (ts >= OneMinutesAgo) {
         lastNMinuteTradeBuffer.push({ price, side, ts, size })
       }
-      // if confirming, also buffer to confirmTradeBuffer
-      // if (confirming) {
-      //   confirmTradeBuffer.push({ side, sizeBase, price, ts });
-      // }
+
     }
-    // traderBoy().reportIssue(JSON.stringify(lastNMinuteTradeBuffer.get(t.S)))
   }
   return lastNMinuteTradeBuffer
   // const trades: TradeMsg[] = msg || [];
@@ -217,7 +193,7 @@ export function handlePublicTradeUpdate(trades) {
 /** how many top orderbook levels to use when summing depth */
 const IMB_TOP_LEVELS = 250;
 /** how far around mid price we consider for imbalance (±pct) */
-const IMB_PCT = 0.01; // ±5%
+const IMB_PCT = 0.01; // ±1%
 export function handleOrderBookUpdate(d: OrderbookResponseV5) {
   // const d: OrderbookResponseV5 = Array.isArray(msg.data) ? msg.data[0] : msg.data;
   if (d && d.a && d.b) {
@@ -252,15 +228,4 @@ export function handleOrderBookUpdate(d: OrderbookResponseV5) {
   //   lastAskSum = aSum;
   //   lastBidSum = bSum;
   // }
-}
-
-
-/**
- * sumDepth:
- * - Input: an array of orderbook levels like [["43210.5","0.95"], ...]
- * - Output: total size (number) summed across levels.
- * - Purpose: quick numeric measure of visible liquidity on a side (top N).
- */
-function sumDepth(levels: OrderBookEntry[]) {
-  return levels.reduce((acc, [, size]) => acc + Number(size), 0);
 }

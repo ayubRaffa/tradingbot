@@ -68,7 +68,10 @@ export interface TickerData {
 //   CONFIRM_WINDOW_MS: number
 //   CHANNEL_LOOKBACK: number
 // }
-
+export interface OrderBook {
+  bids: [number, number][]; // [price, size(base)]
+  asks: [number, number][];
+};
 export interface WSConfig {
   testnet: boolean;
   reconnect: boolean;
@@ -103,3 +106,16 @@ export interface BollingerBand {
   upper: number;
   lower: number;
 };
+
+
+export interface CombinedSignal {
+  bollinger: BollingerBand;
+  rsi: number;
+  volumeSpike: boolean;
+  finalSignal: "buy" | "sell" | "none";
+  wideEnough: boolean;
+};
+
+
+
+export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }

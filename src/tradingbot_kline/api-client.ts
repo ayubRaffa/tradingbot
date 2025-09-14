@@ -2,17 +2,17 @@
  * API client for Bybit Kline data
  */
 
-import { WebsocketClient, RestClientV5 } from 'bybit-api';
+import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
 import { TRADING_CONFIG, WS_CONFIG } from './config';
-import { KlineData, TickerData } from './types';
+import { TickerData } from './types';
 import logger from './logger';
-// import { updateVolumeHistory } from './kline-processor';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
-import { updateKlinesHistory } from './kline-processor';
+import { processKlineData, updateKlinesHistory } from './kline-processor';
+import { calculateATR } from './indicators';
 
 let wsClient: WebsocketClient | null = null;
 
-
+export const restClient = new RestClientV5();
 
 /**
  * Initializes WebSocket connection for Kline data
@@ -28,12 +28,13 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
 
   return wsClient;
 }
-export async function getHighVolumeSymbols(limit): Promise<TickerData[]> {
+export async function getSymbols(): Promise<TickerData[]> {
   const minVolume = TRADING_CONFIG.MINIMUM_VOLUME
+  const limit = TRADING_CONFIG.MAX_MONITORED_SYMBOLS
   try {
     logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
-    const restClient = new RestClientV5();
+
     const response = await restClient.getTickers({
       category: 'linear',
     });
@@ -70,57 +71,52 @@ export async function getHighVolumeSymbols(limit): Promise<TickerData[]> {
 
 
 
-export async function fetchPrevVols(symbols: string[]) {
-  logger.info(`Fetching volume from client > $${Symbol}...`);
+export async function GetKlineHistory() {
+
 
   try {
 
-    for await (const symbol of symbols) {
-      const restClient = new RestClientV5();
+    for await (const symbol of monitoredSymbols) {
+
       const response = await restClient.getKline({
         symbol,
         category: "spot",
-        limit: 15,
+        limit: TRADING_CONFIG.LIMIT_HISTORY,
         interval: TRADING_CONFIG.KLINE_INTERVAL
       })
 
-      // const includeNuls = response.result.list.slice(1).find(e => e[5] === "0")
+      const candlesList = response.result.list
 
 
       if (response.retCode !== 0
-        || !response.result.list.length
-        || response.result.list.filter(k => k[5] == '0').length > response.result.list.length / 2) {
-        console.log('symbol', symbol)
+        || !candlesList.length
+        || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2) {
         updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
         // throw new Error(`API Error: ${response.retMsg}`);
       } else {
+        console.log('symbol', symbol)
+        const klineData = (k: OHLCVKlineV5) => ({
+          symbol,
+          interval: TRADING_CONFIG.KLINE_INTERVAL,
+          timestamp: parseFloat(k[0]),
+          open: parseFloat(k[1]),
+          high: parseFloat(k[2]),
+          low: parseFloat(k[3]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5]),
+          turnover: parseFloat(k[6]),
+          confirm: true,
+        })
 
-        // console.log('symbol', symbol)
-        updateKlinesHistory(symbol,
-          response.result.list.map(k => {
-            return {
-              symbol,
-              interval: TRADING_CONFIG.KLINE_INTERVAL,
-              timestamp: parseFloat(k[0]),
-              open: parseFloat(k[1]),
-              high: parseFloat(k[2]),
-              low: parseFloat(k[3]),
-              close: parseFloat(k[4]),
-              volume: parseFloat(k[5]),
-              turnover: parseFloat(k[6]),
-              confirm: true,
-            }
-          })
-        )
+        const klines = candlesList.map(k => klineData(k)).reverse()
+
+        updateKlinesHistory(symbol, klines)
+
 
       }
 
-      // await sleep(50)
     }
 
-    // symbols.map(async (symbol) => {
-
-    // })
 
 
   } catch (error) {
@@ -175,7 +171,7 @@ export function unsubscribeFromKlines(symbols: string[] | "all",): boolean {
 
   try {
     const topics = (symbols as string[]).map(symbol => `kline.${interval}.${symbol}`);
-    // wsClient.unsubscribeV5(topics, 'spot');
+    wsClient.unsubscribeV5(topics, 'spot');
 
     // logger.info(`Unsubscribed from ${symbols.length} Kline streams`);
     return true;
@@ -196,9 +192,7 @@ export function closeWebSocket(): void {
   }
 }
 
-export function getWebSocketClient(): WebsocketClient | null {
-  return wsClient;
-}
+
 
 export function subscribeToOrderBook(symbols: string[]) {
   if (!wsClient) return false;

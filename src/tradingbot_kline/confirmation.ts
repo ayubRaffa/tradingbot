@@ -272,7 +272,7 @@ function sumDepthQuoteNumeric(levels: [number, number][], top: number): number {
   }, 0);
 }
 /** compute imbalance around mid-price within ±pct range using top levels (returns {imb, bidQ, askQ}) */
-export function computeOrderbookImbalance(ob: OrderBook, coinPrice: number, pct: number, top: number): { imb: number; bidQ: number; askQ: number } {
+export function computeOrderbookImbalance(ob: OrderBook, coinPrice: number, pct: number, top: number) {
   // if (!ob.bids.length || !ob.asks.length) return { imb: 0.5, bidQ: 0, askQ: 0 };
   // const bestBid = ob.bids[0][0];
   // const bestAsk = ob.asks[0][0];
@@ -287,7 +287,7 @@ export function computeOrderbookImbalance(ob: OrderBook, coinPrice: number, pct:
   const askQ = sumDepthQuoteNumeric(asksNear, top);
   const total = bidQ + askQ;
   const imb = total > 0 ? bidQ / total : 0.5;
-  return { imb, bidQ, askQ };
+  return { imb: imb.toFixed(1), bidQ: bidQ.toFixed(1), askQ: askQ.toFixed(1) };
 }
 
 /** channel high = highest 'high' among last N candles excluding current closed candle */

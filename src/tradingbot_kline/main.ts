@@ -4,14 +4,19 @@
 
 import { TRADING_CONFIG } from './config';
 import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, GetKlineHistory } from './api-client';
-import { cleanupKlineAlerts, processedKlines, detectedSignals, triggeredAlerts, klineAlerts, breakoutAnalysed } from './kline-processor';
+import { cleanupKlineAlerts, klinesHistory, Indicators, klineAlerts, detectedSignals, processedKlines, breakoutAnalyzed } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import { sleep } from './utiles';
 import logger from './logger';
-import { handleKlineUpdate, handleTickers } from './Handler';
+import { handleKlineUpdate, handleTickers, triggeredAlerts } from './Handler';
+import { bollingerEdge, getCombinedSignal } from './bollingerband';
+import { traderBoy } from './alerts/telegram';
 // import { formatNumber, clearConsole, sleep } from './utils';
 
 export let monitoredSymbols: string[] = [];
+
+
+export let displayInterval: NodeJS.Timeout
 
 
 /**
@@ -31,7 +36,7 @@ function getPerformanceStats() {
     detectedSignals,
     triggeredAlerts,
     klinesPerMinute,
-    breakoutAnalysed,
+    breakoutAnalyzed,
     signalRate: signalRate + '%',
     alertRate: alertRate + '%'
   };
@@ -41,7 +46,7 @@ function getPerformanceStats() {
 export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 // let isMonitoring: boolean = false;
 
-export let displayInterval: NodeJS.Timeout
+// export let displayInterval: NodeJS.Timeout
 
 /**
  * WebSocket event handlers
@@ -97,7 +102,7 @@ function displayStatus(): void {
   // console.log(`🌡️  Market Regime: ${regime.type.toUpperCase()} (Strength: ${regime.strength.toFixed(0)}/100)`);
   // console.log(`📊 Volatility: ${regime.volatility.toFixed(2)}%`);
   console.log(`📊 Processed: ${stats.processedKlines} klines (${stats.klinesPerMinute}/min)`);
-  console.log(`🚀 breakoutAnalysed: ${stats.breakoutAnalysed} Klines`);
+  console.log(`🚀 breakoutAnalysed: ${stats.breakoutAnalyzed} Klines`);
   console.log(`🎯 Signals: ${stats.detectedSignals} (${stats.signalRate} of klines)`);
   console.log(`🔔 Alerts: ${stats.triggeredAlerts} (${stats.alertRate} of signals)`);
   console.log(`🚨 Active: ${activeAlerts} alerts in cooldown`);
@@ -116,39 +121,41 @@ async function startMonitoring(): Promise<void> {
   try {
     logger.info('🚀 Starting Kline Breakout Monitor...\n');
 
-    // Setup command line interface
-    // setupCLI();
-
     // Get initial symbols
     await getSymbols();
-    // fetch history candles
-    await GetKlineHistory()
-
 
     console.log("🚀 ~ startMonitoring ~ monitoredSymbols:", monitoredSymbols)
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols to monitor');
     }
 
+    // fetch history candles
+    await GetKlineHistory(TRADING_CONFIG.KLINE_INTERVAL, TRADING_CONFIG.LIMIT_HISTORY)
+
+
+
+    monitor()
+
+
     // Initialize WebSocket connection
     initializeKlineWebSocket(wsEventHandlers);
-    await sleep(2000);
+    // await sleep(2000);
 
     // Subscribe to streams
     subscribeToKlines(monitoredSymbols);
 
 
-    // Set up periodic tasks
     displayInterval = setInterval(displayStatus, TRADING_CONFIG.DISPLAY_INTERVAL_MS);
-    const cleanupInterval = setInterval(cleanupKlineAlerts, TRADING_CONFIG.REFRESH_INTERVAL_MS);
+    // const cleanupInterval = setInterval(cleanupKlineAlerts, TRADING_CONFIG.REFRESH_INTERVAL_MS);
     // const regimeCheckInterval = setInterval(checkMarketRegime, 60000); // Check regime every minute
+
+
 
     logger.info('\n✅ Monitoring started! Press Ctrl+C to stop.');
 
     // Handle graceful shutdown
     process.on('SIGINT', async () => {
       clearInterval(displayInterval);
-      clearInterval(cleanupInterval);
       // clearInterval(regimeCheckInterval);
 
       // isMonitoring = false;
@@ -164,5 +171,26 @@ async function startMonitoring(): Promise<void> {
   }
 }
 
+async function monitor() {
+  // await bollingerEdge('15', TRADING_CONFIG.LIMIT_HISTORY)
+  // setInterval(async () => {
+  //   bollingerEdge('15', 1)
+  // }, 1000 * 60 * 15);
+  await bollingerEdge('60', TRADING_CONFIG.LIMIT_HISTORY)
+  setInterval(async () => {
+    bollingerEdge('60', 1)
+  }, 1000 * 60 * 60);
+  await bollingerEdge('240', TRADING_CONFIG.LIMIT_HISTORY)
+  setInterval(async () => {
+    bollingerEdge('240', 1)
+  }, 1000 * 60 * 60 * 4);
+  // await bollingerEdge('D', TRADING_CONFIG.LIMIT_HISTORY)
+  // setInterval(async () => {
+  //   bollingerEdge('D', 1)
+  // }, 1000 * 60 * 60 * 24);
+}
+
 // Start the application
 startMonitoring().catch(logger.error);
+
+

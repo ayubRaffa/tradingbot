@@ -9,6 +9,7 @@ import { traderBoy } from './alerts/telegram';
 import logger from './logger';
 
 
+
 //volume spike
 // ---- Volume Spike ----
 export function checkVolumeSpike(candles: KlineData[], lookback = 20): boolean {
@@ -144,7 +145,7 @@ function computeBollingerBands(
 
 
 
-export function computeNLatestBollingerBand(
+export function computeBollingerBand(
   candles: KlineData[]
 ): BollingerBand | null {
   const period = TRADING_CONFIG.BOLLINGER_PERIOD
@@ -181,8 +182,10 @@ export function computeNLatestBollingerBand(
 export function calculateVolumeSpike(currentVolume: number, volumeHistory: number[]): number {
   // if (volumeHistory.length < TRADING_CONFIG.VOLUME_AVERAGE_PERIOD) return 1;
 
-  const averageVolume = volumeHistory.reduce((sum, vol) => sum + vol, 0) / volumeHistory.length;
+  const biggestVolume = volumeHistory.sort()[volumeHistory.length - 1]
+
+  // const averageVolume = volumeHistory.reduce((sum, vol) => sum + vol, 0) / volumeHistory.length;
 
 
-  return currentVolume / averageVolume;
+  return currentVolume / biggestVolume;
 }

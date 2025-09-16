@@ -2,23 +2,23 @@
  * Processes Kline data and detects breakout signals
  */
 import { TRADING_CONFIG } from './config';
-import { KlineData, BreakoutSignal, KlineAlert } from './types';
+import { KlineData, BreakoutSignal, KlineAlert, BollingerBand, indicators } from './types';
 import {
   calculateATR,
   calculateVolumeSpike,
+  computeBollingerBand,
 } from './indicators';
 import logger from './logger';
 import { computeADX, computeSuperTrendState } from './confirmation';
 
 
-
-export let breakoutAnalysed = 0;
-export let triggeredAlerts = 0;
-export let processedKlines = 0;
-export let detectedSignals = 0;
-
+export let processedKlines = 0
+export let detectedSignals = 0
+export let breakoutAnalyzed = 0
 // Data storage
 export const klinesHistory = new Map<string, KlineData[]>();
+export const Indicators = new Map<string, indicators[]>()
+
 
 export const klineAlerts = new Map<string, KlineAlert>();
 
@@ -32,7 +32,8 @@ export function processKlineData(data: any): KlineData | null {
 
     const kline = data.data[0] || data.data;
 
-    processedKlines++;
+
+    processedKlines++
 
     // // Check if we should process this Kline
     // if (!shouldProcessKline(symbol, parseInt(kline.timestamp) || Date.now())) {
@@ -59,6 +60,7 @@ export function processKlineData(data: any): KlineData | null {
 
     // Update history
     updateKlinesHistory(symbol, [klineData]);
+    UpdateIndicatorsHistory(symbol);
 
 
 
@@ -79,9 +81,39 @@ export function updateKlinesHistory(symbol: string, klines: KlineData[]): void {
   const history = klinesHistory.get(symbol)!;
   history.push(...klines);
 
-  if (history.length > TRADING_CONFIG.LIMIT_HISTORY + 10) {
-    klinesHistory.set(symbol, history.slice(-TRADING_CONFIG.LIMIT_HISTORY));
+  if (history.length > 100) {
+    klinesHistory.set(symbol, history.slice(-80));
   }
+}
+
+export function UpdateIndicatorsHistory(symbol: string, N = 0) {
+  if (!Indicators.has(symbol)) {
+    Indicators.set(symbol, []);
+  }
+  const history = Indicators.get(symbol)
+
+  const candlesHistory = klinesHistory.get(symbol)
+
+  for (let i = N; i >= 0; i--) {
+    const klineArr = candlesHistory.slice(0, candlesHistory.length - i)
+    const band = computeBollingerBand(klineArr);
+    const adx = computeADX(klineArr, TRADING_CONFIG.CHANNEL_LOOKBACK - 1);
+    const { atr, trend } = computeSuperTrendState(klineArr);
+    const bbw = (band.upper - band.lower) / band.sma;
+    const wide = bbw < 0.05
+
+    history.push({
+      band,
+      atr,
+      trend,
+      adx,
+      bbw,
+    })
+  }
+  if (history.length > 100) {
+    Indicators.set(symbol, history.slice(-80));
+  }
+
 }
 
 export function detectBreakoutSignal(symbol: string): BreakoutSignal | null {
@@ -91,12 +123,13 @@ export function detectBreakoutSignal(symbol: string): BreakoutSignal | null {
 
   const lastClosed = klines[klines.length - 1]
 
-  const historicalKlines = klines.slice(0, -1)
+  const historicalKlines = klines.slice(0, -3)
+
+  breakoutAnalyzed++
 
 
   if (!lastClosed.confirm || !historicalKlines.length) return null;
 
-  breakoutAnalysed++
 
 
   const volumes = historicalKlines.map(k => k.volume) || [];
@@ -107,21 +140,21 @@ export function detectBreakoutSignal(symbol: string): BreakoutSignal | null {
 
   const volumeSpike = calculateVolumeSpike(lastClosed.volume, volumes);
 
-  if (volumes.sort()[volumes.length - 4] > lastClosed.volume) {
-    return null
-  }
+
+  if (volumeSpike < TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD) return
+
 
 
   //calcute atr for volatility
   const atr = calculateATR(historicalKlines)
   const atrPercent = (atr / lastClosed.close) * 100
 
-
   const priceChange = (lastClosed.close - lastClosed.open) / lastClosed.open * 100
 
-  if (priceChange < (TRADING_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent + 1)) return null
+  if (priceChange < (TRADING_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent) || priceChange < 0.75) return null
 
-  detectedSignals++;
+
+  detectedSignals++
 
 
   return {

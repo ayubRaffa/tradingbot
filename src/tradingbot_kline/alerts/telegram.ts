@@ -10,50 +10,56 @@ const bot = new TelegramBot(token, { polling: true });
 const chatId = "8417338161"
 
 export function traderBoy() {
-  const bollingerAlert = ({ adx, atr, symbol, trend, isAtrSuffisant, bollingerSignal }:
+  const bollingerAlert = ({ adxChange, atr, symbol, trend, isAtrSuffisant, bollingerSignal, lowerB }:
     {
       symbol: string,
-      adx: string | number,
+      adxChange: number | string,
       trend: string,
-      atr: string | number,
+      atr: number,
       isAtrSuffisant: boolean,
       bollingerSignal: CombinedSignal
+      lowerB: number | string
     }) => {
     send(`
       bollingerAlert !!!
         symbole: ${symbol}
-        adx: ${adx}
+        adxChange: ${adxChange}
         trend: ${trend}
-        atr: ${atr}
+        atr: ${atr.toFixed(2)}
         isAtrSuffisant: ${isAtrSuffisant.valueOf()}
-        rsi: ${bollingerSignal.rsi}
+        rsi: ${bollingerSignal.rsi.toFixed(2)}
         wideEnough: ${bollingerSignal.wideEnough.valueOf()}
         signal: ${bollingerSignal.finalSignal}
+        lowerB:${lowerB}
         `)
   }
-  const spikeDetected = ({ adx, atr, symbol, trend, priceChange, buyRatio, buyersNum, imb, sellersNum }:
+  const spikeDetected = ({ adx, atr, bbw, symbol, largeWick, priceChange, buyRatio, buyersNum, imb, sellersNum, finalDecision }:
     {
       symbol: string,
-      adx: string | number,
-      trend: string,
-      atr: string | number,
-      priceChange: string | number,
+      adx: number,
+      largeWick: boolean,
+      atr: number,
+      priceChange: number,
       buyRatio: string | number,
       buyersNum: string | number,
       sellersNum: string | number,
-      imb: string | number
+      imb: string | number,
+      finalDecision: "genuine" | "fake"
+      bbw: number
     }) => {
     send(`
       spike detected !!!
         symbole: ${symbol}
-        adx: ${adx}
-        trend: ${trend}
-        atr: ${atr}
-        priceChange: ${priceChange}
+        adx: ${adx.toFixed(3)}
+        largeWick: ${largeWick}
+        atr: ${atr.toFixed(3)}
+        bbw:${bbw.toFixed(3)}
+        priceChange: ${priceChange.toFixed(2)}
         buyRatio: ${buyRatio}
         buyersNum: ${buyersNum}
         sellersNum: ${sellersNum}
         imb: ${imb}
+        finalDecision:${finalDecision}
         `)
   }
   // link: bybit://spot/trade/${symbol}

@@ -7,12 +7,14 @@ import { TRADING_CONFIG, WS_CONFIG } from './config';
 import { TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
-import { processKlineData, updateKlinesHistory } from './kline-processor';
-import { calculateATR } from './indicators';
+import { Indicators, UpdateIndicatorsHistory, updateKlinesHistory } from './kline-processor';
+import { isNoisyMarket } from './regime';
 
 let wsClient: WebsocketClient | null = null;
 
-export const restClient = new RestClientV5();
+export const restClient = new RestClientV5({
+  // testnet: true
+});
 
 /**
  * Initializes WebSocket connection for Kline data
@@ -71,18 +73,18 @@ export async function getSymbols(): Promise<TickerData[]> {
 
 
 
-export async function GetKlineHistory() {
-
+export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", limit: number) {
 
   try {
 
     for await (const symbol of monitoredSymbols) {
+      if (["USDT", "USDC", "BUSDT", "PYUSD", "GUSD", "FDUSD", "TUSD"].includes(symbol)) continue
 
       const response = await restClient.getKline({
         symbol,
         category: "spot",
-        limit: TRADING_CONFIG.LIMIT_HISTORY,
-        interval: TRADING_CONFIG.KLINE_INTERVAL
+        limit,
+        interval
       })
 
       const candlesList = response.result.list
@@ -90,11 +92,12 @@ export async function GetKlineHistory() {
 
       if (response.retCode !== 0
         || !candlesList.length
-        || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2) {
+        || candlesList.length < 41
+        || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2
+      ) {
         updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
         // throw new Error(`API Error: ${response.retMsg}`);
       } else {
-        console.log('symbol', symbol)
         const klineData = (k: OHLCVKlineV5) => ({
           symbol,
           interval: TRADING_CONFIG.KLINE_INTERVAL,
@@ -108,16 +111,25 @@ export async function GetKlineHistory() {
           confirm: true,
         })
 
+        const key = parseInt(interval) < 60 ? symbol : `${symbol}.${interval}`
+
+
         const klines = candlesList.map(k => klineData(k)).reverse()
 
-        updateKlinesHistory(symbol, klines)
+        if (!isNoisyMarket(klines)) {
+          updateKlinesHistory(key, klines)
+          UpdateIndicatorsHistory(key, Math.min(limit, 10))
+          console.log("🚀 ~ GetKlineHistory ~ key:", key)
+        } else {
+          updateMonitoredSymbol(monitoredSymbols.filter(s => s !== key))
 
+        }
 
       }
 
     }
 
-
+    console.count("first")
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)

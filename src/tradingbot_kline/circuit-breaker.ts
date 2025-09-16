@@ -35,7 +35,7 @@ export function checkCircuitBreaker(): boolean {
 
   // Check circuit breaker conditions
   const maxDailyLoss = TRADING_CONFIG.PORTFOLIO_SIZE * 0.05; // 5% maximum daily loss
-  const maxConsecutiveLosses = 5;
+  const maxConsecutiveLosses = 15;
   const maxDailyTrades = 20;
 
   if (circuitState.dailyLoss >= maxDailyLoss) {

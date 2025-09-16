@@ -1,23 +1,24 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { OrderbookResponseV5 } from "bybit-api";
 import { traderBoy } from "./alerts/telegram";
-import { computeADX, computeOrderbookImbalance, computeSuperTrendState, publicTradeConf } from "./confirmation";
-import { detectBreakoutSignal, klinesHistory, processKlineData } from "./kline-processor";
+import { computeOrderbookImbalance, publicTradeConf } from "./confirmation";
+import { detectBreakoutSignal, Indicators, processKlineData } from "./kline-processor";
 import logger from "./logger";
-import { monitoredSymbols } from "./main";
-import { RestClientV5 } from 'bybit-api';
-import { getCombinedSignal } from "./bollingerband";
-import { KlineData, TradeBuffer } from "./types";
+import { TradeBuffer } from "./types";
 import { restClient } from "./api-client";
 import { TRADING_CONFIG } from "./config";
 
 
+
+
+export let triggeredAlerts = 0
+
 type TradeMsg = { T: number; v: string; p: string; S: "Buy" | "Sell"; L?: string; i?: string };
 
-const symbolsPrices = new Map<string, number>()
+// const symbolsPrices = new Map<string, number>()
 
 
-const minAtr = Math.pow(Number(TRADING_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
+export const minAtr = Math.pow(Number(TRADING_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
 // Latest executed trade price — used to check price follow-through relative to breakout close
 // export let lastTradePrice = 0;
@@ -25,11 +26,13 @@ const minAtr = Math.pow(Number(TRADING_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
 export let breakOutSymbol: { timestamp: number, symbol: string, closePrice: number } = { symbol: '', timestamp: 0, closePrice: 0 }
 
-export function handleTickers(data: any) {
-  const tickerData = Array.isArray(data.data) ? data.data[0] : data.data;
-  if (!tickerData || !tickerData.symbol) return;
-  symbolsPrices.set(tickerData.symbol, Number(tickerData.lastPrice))
-}
+let investedSymbols:string[] = []
+
+// export function handleTickers(data: any) {
+//   const tickerData = Array.isArray(data.data) ? data.data[0] : data.data;
+//   if (!tickerData || !tickerData.symbol) return;
+//   symbolsPrices.set(tickerData.symbol, Number(tickerData.lastPrice))
+// }
 
 
 export async function handleKlineUpdate(data: any) {
@@ -41,40 +44,49 @@ export async function handleKlineUpdate(data: any) {
     const klineData = processKlineData(data);
     if (!klineData) return;
 
-    const SymbolKlinesHistory = klinesHistory.get(klineData.symbol)
+    // const SymbolKlinesHistory = klinesHistory.get(klineData.symbol)
+    const SymbolIndicatorsHistory = Indicators.get(klineData.symbol)
 
-    const adx = computeADX(SymbolKlinesHistory, TRADING_CONFIG.CHANNEL_LOOKBACK - 1);
-    const { atr, trend } = computeSuperTrendState(SymbolKlinesHistory);
 
-    const atrPercent = (atr / klineData.close) * 100
+    // const bollingerSignal = getCombinedSignal(SymbolKlinesHistory, SymbolIndicatorsHistory);
+
+
+
+
+    const [lastHistory, beforeLastHistory, thirdHistory] = SymbolIndicatorsHistory.slice().reverse()
+
+    const atrPercent = (lastHistory.atr / klineData.close) * 100
 
     const isAtrSuffisant = atrPercent > minAtr
 
-
-    const bollingerSignal = getCombinedSignal(SymbolKlinesHistory);
-    console.log("🚀 ~ handleKlineUpdate ~ bollingerSignal:", bollingerSignal)
+    const adxChange = lastHistory.adx - thirdHistory.adx
 
 
 
-    if (bollingerSignal) {
-      traderBoy().bollingerAlert({
-        symbol: klineData.symbol,
-        adx,
-        atr,
-        isAtrSuffisant,
-        trend,
-        bollingerSignal
-      })
-      return
-    }
+    // if (bollingerSignal && isAtrSuffisant && bollingerSignal.rsi < TRADING_CONFIG.RSI_OVERSOLD) {
+    //   traderBoy().bollingerAlert({
+    //     symbol: klineData.symbol,
+    //     adxChange,
+    //     atr: atrPercent,
+    //     isAtrSuffisant,
+    //     trend: lastHistory.trend,
+    //     bollingerSignal,
+    //     lowerB: bollingerSignal.bollinger.lower
+    //   })
+    // }
 
-    if (adx < 20) return
+    // if (lastHistory.adx < 20) return
 
 
     // Detect breakout signals
     const VolumeBreakOutSignal = detectBreakoutSignal(klineData.symbol);
 
     if (!VolumeBreakOutSignal) return;
+
+
+    if (lastHistory.band.upper > VolumeBreakOutSignal.price) return
+
+    const largeWick = klineData.high / klineData.close >= 2
 
 
     breakOutSymbol = { symbol: VolumeBreakOutSignal.symbol, timestamp: VolumeBreakOutSignal.timestamp, closePrice: VolumeBreakOutSignal.price }
@@ -88,6 +100,7 @@ export async function handleKlineUpdate(data: any) {
     console.log("→ Candidate breakout detected. Starting confirmation window...");
 
 
+    triggeredAlerts++
 
 
     const [OrderBook, PublicTrade] = await Promise.all([
@@ -111,20 +124,32 @@ export async function handleKlineUpdate(data: any) {
     const { buyRatio, buyersNum, sellersNum } = publicTradeConf(lastTrades) || {}
 
 
+    const finalDecision = isAtrSuffisant
+      && !largeWick
+      && buyersNum > 15
+      && lastHistory.adx > 25
+      && thirdHistory.bbw < 0.05
+      ? 'genuine' : 'fake'
 
-    // traderBoy().imbalance(d.s, imb, bidQ, askQ)
 
     traderBoy().spikeDetected({
-      adx: adx,
+      adx: lastHistory.adx,
       atr: VolumeBreakOutSignal.atrPercent,
       symbol: VolumeBreakOutSignal.symbol,
-      trend,
+      largeWick,
+      bbw: thirdHistory.bbw,
       priceChange: VolumeBreakOutSignal.priceChange,
       buyersNum,
       buyRatio,
       sellersNum,
-      imb,
+      imb: `bidQ:${bidQ}, askQ:${askQ}, imb:${imb}`,
+      finalDecision
     })
+
+    if(finalDecision === "genuine"){
+
+      //td
+    }
     // // start confirmation window
     // if (!inConfirm)
     //   startConfirmation(signal.symbol)
@@ -191,7 +216,7 @@ export function handlePublicTradeUpdate(trades) {
 }
 
 /** how many top orderbook levels to use when summing depth */
-const IMB_TOP_LEVELS = 250;
+const IMB_TOP_LEVELS = 150;
 /** how far around mid price we consider for imbalance (±pct) */
 const IMB_PCT = 0.01; // ±1%
 export function handleOrderBookUpdate(d: OrderbookResponseV5) {

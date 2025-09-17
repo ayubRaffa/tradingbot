@@ -3,7 +3,7 @@
  */
 
 import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
-import { TRADING_CONFIG, WS_CONFIG } from './config';
+import { BOT_CONFIG, WS_CONFIG } from './config';
 import { TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
@@ -31,8 +31,8 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
   return wsClient;
 }
 export async function getSymbols(): Promise<TickerData[]> {
-  const minVolume = TRADING_CONFIG.MINIMUM_VOLUME
-  const limit = TRADING_CONFIG.MAX_MONITORED_SYMBOLS
+  const minVolume = BOT_CONFIG.MINIMUM_VOLUME
+  const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
   try {
     logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
@@ -100,7 +100,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
       } else {
         const klineData = (k: OHLCVKlineV5) => ({
           symbol,
-          interval: TRADING_CONFIG.KLINE_INTERVAL,
+          interval: BOT_CONFIG.KLINE_INTERVAL,
           timestamp: parseFloat(k[0]),
           open: parseFloat(k[1]),
           high: parseFloat(k[2]),
@@ -156,7 +156,7 @@ export function subscribeToTickers(symbols: string[]): boolean {
 export function subscribeToKlines(symbols: string[]): boolean {
   if (!wsClient || !symbols.length) return false;
 
-  const interval = TRADING_CONFIG.KLINE_INTERVAL
+  const interval = BOT_CONFIG.KLINE_INTERVAL
 
   try {
     const topics = symbols.map(symbol => `kline.${interval}.${symbol}`);
@@ -179,7 +179,7 @@ export function unsubscribeFromKlines(symbols: string[] | "all",): boolean {
     return true
   }
 
-  const interval = TRADING_CONFIG.KLINE_INTERVAL
+  const interval = BOT_CONFIG.KLINE_INTERVAL
 
   try {
     const topics = (symbols as string[]).map(symbol => `kline.${interval}.${symbol}`);
@@ -208,7 +208,7 @@ export function closeWebSocket(): void {
 
 export function subscribeToOrderBook(symbols: string[]) {
   if (!wsClient) return false;
-  const interval = TRADING_CONFIG.ORDERBOOK_INTERVAL
+  const interval = BOT_CONFIG.ORDERBOOK_INTERVAL
 
   try {
     const topics = symbols.map(symbol => `orderbook.${interval}.${symbol}`);
@@ -223,7 +223,7 @@ export function subscribeToOrderBook(symbols: string[]) {
 }
 export function unsubscribeToOrderBook(symbol: string) {
   if (!wsClient) return false;
-  const interval = TRADING_CONFIG.ORDERBOOK_INTERVAL
+  const interval = BOT_CONFIG.ORDERBOOK_INTERVAL
 
   try {
 

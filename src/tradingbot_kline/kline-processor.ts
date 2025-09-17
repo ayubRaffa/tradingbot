@@ -95,7 +95,7 @@ export function UpdateIndicatorsHistory(symbol: string, N = 0) {
   const candlesHistory = klinesHistory.get(symbol)
 
   for (let i = N; i >= 0; i--) {
-    const klineArr = candlesHistory.slice(0, candlesHistory.length - i)
+    const klineArr = [...candlesHistory].slice(0, candlesHistory.length - i)
     const band = computeBollingerBand(klineArr);
     const adx = computeADX(klineArr, TRADING_CONFIG.CHANNEL_LOOKBACK - 1);
     const { atr, trend } = computeSuperTrendState(klineArr);
@@ -123,7 +123,7 @@ export function detectBreakoutSignal(symbol: string): BreakoutSignal | null {
 
   const lastClosed = klines[klines.length - 1]
 
-  const historicalKlines = klines.slice(0, -3)
+  const historicalKlines = [...klines].slice(0, -3)
 
   breakoutAnalyzed++
 

@@ -1,5 +1,5 @@
 // Create src/circuit-breaker.ts
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import logger from './logger';
 
 interface CircuitBreakerState {
@@ -34,7 +34,7 @@ export function checkCircuitBreaker(): boolean {
   }
 
   // Check circuit breaker conditions
-  const maxDailyLoss = TRADING_CONFIG.PORTFOLIO_SIZE * 0.05; // 5% maximum daily loss
+  const maxDailyLoss = BOT_CONFIG.PORTFOLIO_SIZE * 0.05; // 5% maximum daily loss
   const maxConsecutiveLosses = 15;
   const maxDailyTrades = 20;
 

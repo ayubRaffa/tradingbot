@@ -6,7 +6,7 @@ import { detectBreakoutSignal, Indicators, processKlineData } from "./kline-proc
 import logger from "./logger";
 import { TradeBuffer } from "./types";
 import { restClient } from "./api-client";
-import { TRADING_CONFIG } from "./config";
+import { BOT_CONFIG } from "./config";
 
 
 
@@ -18,7 +18,7 @@ type TradeMsg = { T: number; v: string; p: string; S: "Buy" | "Sell"; L?: string
 // const symbolsPrices = new Map<string, number>()
 
 
-export const minAtr = Math.pow(Number(TRADING_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
+export const minAtr = Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
 // Latest executed trade price — used to check price follow-through relative to breakout close
 // export let lastTradePrice = 0;
@@ -26,7 +26,7 @@ export const minAtr = Math.pow(Number(TRADING_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
 export let breakOutSymbol: { timestamp: number, symbol: string, closePrice: number } = { symbol: '', timestamp: 0, closePrice: 0 }
 
-let investedSymbols:string[] = []
+let investedSymbols: string[] = []
 
 // export function handleTickers(data: any) {
 //   const tickerData = Array.isArray(data.data) ? data.data[0] : data.data;
@@ -53,7 +53,7 @@ export async function handleKlineUpdate(data: any) {
 
 
 
-    const [lastHistory, beforeLastHistory, thirdHistory] = SymbolIndicatorsHistory.slice().reverse()
+    const [lastHistory, beforeLastHistory, thirdHistory] = [...SymbolIndicatorsHistory].reverse()
 
     const atrPercent = (lastHistory.atr / klineData.close) * 100
 
@@ -63,7 +63,7 @@ export async function handleKlineUpdate(data: any) {
 
 
 
-    // if (bollingerSignal && isAtrSuffisant && bollingerSignal.rsi < TRADING_CONFIG.RSI_OVERSOLD) {
+    // if (bollingerSignal && isAtrSuffisant && bollingerSignal.rsi < BOT_CONFIG.RSI_OVERSOLD) {
     //   traderBoy().bollingerAlert({
     //     symbol: klineData.symbol,
     //     adxChange,
@@ -92,7 +92,7 @@ export async function handleKlineUpdate(data: any) {
     breakOutSymbol = { symbol: VolumeBreakOutSignal.symbol, timestamp: VolumeBreakOutSignal.timestamp, closePrice: VolumeBreakOutSignal.price }
 
 
-    // adx ||= computeADX(SymbolKlinesHistory, TRADING_CONFIG.CHANNEL_LOOKBACK - 1);
+    // adx ||= computeADX(SymbolKlinesHistory, BOT_CONFIG.CHANNEL_LOOKBACK - 1);
     // trend ||= computeSuperTrendState(SymbolKlinesHistory).trend;
 
     //first confirmation
@@ -146,7 +146,7 @@ export async function handleKlineUpdate(data: any) {
       finalDecision
     })
 
-    if(finalDecision === "genuine"){
+    if (finalDecision === "genuine") {
 
       //td
     }
@@ -160,8 +160,8 @@ export async function handleKlineUpdate(data: any) {
     // if (checkKlineAlert(klineData.symbol, signal, Date.now())) {
     //   // Determine breakout type
     //   let breakoutType: 'volume' | 'price' | 'combined' = 'price';
-    //   if (signal.volumeRatio > TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD) {
-    //     breakoutType = signal.priceChange > TRADING_CONFIG.PRICE_BREAKOUT_THRESHOLD ?
+    //   if (signal.volumeRatio > BOT_CONFIG.VOLUME_SPIKE_THRESHOLD) {
+    //     breakoutType = signal.priceChange > BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD ?
     //       'combined' : 'volume';
     //   }
 

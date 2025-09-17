@@ -5,7 +5,7 @@ import { readFileSync } from 'fs'
 import { google } from 'googleapis';
 import { OAuth2Client as OAuth2ClientType } from 'google-auth-library';
 import logger from 'tradingbot_kline/logger';
-import { TRADING_CONFIG } from 'tradingbot_kline/config';
+import { BOT_CONFIG } from 'tradingbot_kline/config';
 // import { log } from '../middleWare/Loggers.js';
 
 
@@ -63,7 +63,7 @@ export default async function nodeMailer() {
         subject: `${symbol} - ${subject}`, // Subject line
         text: `
         link: https://www.bybit.com/trade/${symbol}
-        interval: ${TRADING_CONFIG.KLINE_INTERVAL}
+        interval: ${BOT_CONFIG.KLINE_INTERVAL}
         `,
 
       });

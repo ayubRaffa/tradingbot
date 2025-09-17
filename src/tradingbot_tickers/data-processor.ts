@@ -1,4 +1,4 @@
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { PriceHistoryEntry, VolumeHistoryEntry } from './types';
 import { volumeAlerts } from './volume-detector';
 

@@ -3,7 +3,7 @@
  * Coordinates all modules and handles the main event loop
  */
 
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { getHighVolumeSymbols, initializeWebSocket, subscribeToSymbols, unsubscribeFromSymbols, closeWebSocket } from './api-client';
 import { checkVolumeSpike, cleanupVolumeAlerts, volumeAlerts } from './volume-detector';
 // import { updatePriceHistory, checkPriceConfirmation, getPriceArray } from './price-confirmer';
@@ -89,10 +89,10 @@ function handleWebSocketUpdate(data: any): void {
 
         if (isConfirmed) {
           // STAGE 3: Generate full trading alert after confirmation
-          const rsi = getPriceArray(symbol) ? calculateRSI(getPriceArray(symbol)!, TRADING_CONFIG.RSI_PERIOD) : null;
+          const rsi = getPriceArray(symbol) ? calculateRSI(getPriceArray(symbol)!, BOT_CONFIG.RSI_PERIOD) : null;
           const confidenceScore = generateConfidenceScore(alert.priceIncrease!, alert.volumeRatio, rsi);
 
-          if (confidenceScore >= TRADING_CONFIG.MIN_CONFIDENCE_SCORE) {
+          if (confidenceScore >= BOT_CONFIG.MIN_CONFIDENCE_SCORE) {
             (async () => {
               const availableBalance = (await getAccountBalance()).availableBalance
               const positionSize = calculatePositionSize(symbol, availableBalance, confidenceScore);
@@ -158,8 +158,8 @@ const wsEventHandlers = {
 async function refreshSymbolList(): Promise<void> {
   console.log('\n🔄 Refreshing symbol list based on volume...');
   const newSymbols = await getHighVolumeSymbols(
-    TRADING_CONFIG.MAX_MONITORED_SYMBOLS,
-    TRADING_CONFIG.MINIMUM_VOLUME
+    BOT_CONFIG.MAX_MONITORED_SYMBOLS,
+    BOT_CONFIG.MINIMUM_VOLUME
   );
 
   if (newSymbols.length > 0) {
@@ -291,9 +291,9 @@ async function startMonitoring(): Promise<void> {
     isMonitoring = true;
 
     // Set up periodic tasks
-    displayInterval = setInterval(updateDisplay, TRADING_CONFIG.DISPLAY_INTERVAL_MS);
-    refreshInterval = setInterval(refreshSymbolList, TRADING_CONFIG.REFRESH_INTERVAL_MS);
-    cleanupInterval = setInterval(performCleanup, TRADING_CONFIG.REFRESH_INTERVAL_MS);
+    displayInterval = setInterval(updateDisplay, BOT_CONFIG.DISPLAY_INTERVAL_MS);
+    refreshInterval = setInterval(refreshSymbolList, BOT_CONFIG.REFRESH_INTERVAL_MS);
+    cleanupInterval = setInterval(performCleanup, BOT_CONFIG.REFRESH_INTERVAL_MS);
     accountDisplay = setInterval(displayAccountStatus, 5 * 60 * 1000); // Every 5 minutes
 
     // Display initial account status

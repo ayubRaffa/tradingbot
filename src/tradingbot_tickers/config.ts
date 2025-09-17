@@ -6,7 +6,7 @@
 import { TradingConfig, WSConfig } from './types';
 
 // Trading strategy configuration
-export const TRADING_CONFIG: TradingConfig = {
+export const BOT_CONFIG: TradingConfig = {
   // Volume filter - only monitor coins with at least this 24h volume
   MINIMUM_VOLUME: 500000,
 

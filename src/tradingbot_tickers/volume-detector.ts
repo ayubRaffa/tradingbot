@@ -3,7 +3,7 @@
  * Responsible for identifying unusual volume spikes that may precede price movements
  */
 
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { VolumeSpikeEvent, VolumeAlert } from './types';
 
 // In-memory storage for volume data and alerts
@@ -27,7 +27,7 @@ export function calculateVolumeAverage(symbol: string, currentVolume: number): n
   history.push(currentVolume);
 
   // Keep only the most recent periods to limit memory usage
-  if (history.length > TRADING_CONFIG.VOLUME_AVERAGE_PERIOD) {
+  if (history.length > BOT_CONFIG.VOLUME_AVERAGE_PERIOD) {
     history.shift();
   }
 
@@ -52,7 +52,7 @@ export function checkVolumeSpike(symbol: string, currentVolume: number, timestam
   const volumeRatio = currentVolume / averageVolume;
 
   // Check if volume exceeds threshold
-  if (volumeRatio >= TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD) {
+  if (volumeRatio >= BOT_CONFIG.VOLUME_SPIKE_THRESHOLD) {
     const spikeEvent: VolumeSpikeEvent = {
       symbol,
       timestamp,
@@ -65,7 +65,7 @@ export function checkVolumeSpike(symbol: string, currentVolume: number, timestam
     // Check if we should create a new alert (respect cooldown period)
     const existingAlert = volumeAlerts.get(symbol);
     const shouldCreateAlert = !existingAlert ||
-      (timestamp - existingAlert.timestamp) > TRADING_CONFIG.ALERT_COOLDOWN_MS;
+      (timestamp - existingAlert.timestamp) > BOT_CONFIG.ALERT_COOLDOWN_MS;
 
     if (shouldCreateAlert) {
       volumeAlerts.set(symbol, {
@@ -88,7 +88,7 @@ export function checkVolumeSpike(symbol: string, currentVolume: number, timestam
  */
 export function cleanupVolumeAlerts(): void {
   const now = Date.now();
-  const maxAge = TRADING_CONFIG.TIME_WINDOW_MS * 2;
+  const maxAge = BOT_CONFIG.TIME_WINDOW_MS * 2;
 
   for (const [symbol, alert] of volumeAlerts.entries()) {
     if (now - alert.timestamp > maxAge) {
@@ -101,7 +101,7 @@ export function cleanupVolumeAlerts(): void {
  * Cleans up old volume history data to prevent memory leaks
  * @param retentionMs How long to keep history data in milliseconds
  */
-export function cleanupVolumeHistory(retentionMs: number = TRADING_CONFIG.HISTORY_RETENTION_MS): void {
+export function cleanupVolumeHistory(retentionMs: number = BOT_CONFIG.HISTORY_RETENTION_MS): void {
   // Note: This is a simplified implementation
   // In a production system, you might want to implement a more sophisticated
   // cleanup mechanism for the volume history

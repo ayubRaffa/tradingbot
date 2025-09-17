@@ -2,13 +2,13 @@
 * Main application file for Kline-based breakout detection
 */
 
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, GetKlineHistory } from './api-client';
 import { cleanupKlineAlerts, klinesHistory, Indicators, klineAlerts, detectedSignals, processedKlines, breakoutAnalyzed } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import { sleep } from './utiles';
 import logger from './logger';
-import { handleKlineUpdate, handleTickers, triggeredAlerts } from './Handler';
+import { handleKlineUpdate, triggeredAlerts } from './Handler';
 import { bollingerEdge, getCombinedSignal } from './bollingerband';
 import { traderBoy } from './alerts/telegram';
 // import { formatNumber, clearConsole, sleep } from './utils';
@@ -56,7 +56,7 @@ const wsEventHandlers = {
     if (!data.topic) { console.log('no topic'); return };
     if (data.topic.startsWith("kline")) handleKlineUpdate(data);
     // else if (data.topic.startsWith("publicTrade")) handlePublicTradeUpdate(data);
-    else if (data.topic.startsWith("tickers")) handleTickers(data);
+    // else if (data.topic.startsWith("tickers")) handleTickers(data);
     // else if (data.topic.startsWith("orderbook")) handleOrderBookUpdate(data)
   },
   message: (message) => {
@@ -87,7 +87,7 @@ const wsEventHandlers = {
 function displayStatus(): void {
   const stats = getPerformanceStats();
   const activeAlerts = Array.from(klineAlerts.values()).filter(alert =>
-    Date.now() - alert.timestamp < TRADING_CONFIG.ALERT_COOLDOWN_MS
+    Date.now() - alert.timestamp < BOT_CONFIG.ALERT_COOLDOWN_MS
   ).length;
 
   // const regime = getCurrentRegime();
@@ -130,7 +130,7 @@ async function startMonitoring(): Promise<void> {
     }
 
     // fetch history candles
-    await GetKlineHistory(TRADING_CONFIG.KLINE_INTERVAL, TRADING_CONFIG.LIMIT_HISTORY)
+    await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, BOT_CONFIG.LIMIT_HISTORY)
 
 
 
@@ -145,8 +145,8 @@ async function startMonitoring(): Promise<void> {
     subscribeToKlines(monitoredSymbols);
 
 
-    displayInterval = setInterval(displayStatus, TRADING_CONFIG.DISPLAY_INTERVAL_MS);
-    // const cleanupInterval = setInterval(cleanupKlineAlerts, TRADING_CONFIG.REFRESH_INTERVAL_MS);
+    displayInterval = setInterval(displayStatus, BOT_CONFIG.DISPLAY_INTERVAL_MS);
+    // const cleanupInterval = setInterval(cleanupKlineAlerts, BOT_CONFIG.REFRESH_INTERVAL_MS);
     // const regimeCheckInterval = setInterval(checkMarketRegime, 60000); // Check regime every minute
 
 
@@ -172,19 +172,19 @@ async function startMonitoring(): Promise<void> {
 }
 
 async function monitor() {
-  // await bollingerEdge('15', TRADING_CONFIG.LIMIT_HISTORY)
+  // await bollingerEdge('15', BOT_CONFIG.LIMIT_HISTORY)
   // setInterval(async () => {
   //   bollingerEdge('15', 1)
   // }, 1000 * 60 * 15);
-  await bollingerEdge('60', TRADING_CONFIG.LIMIT_HISTORY)
-  setInterval(async () => {
-    bollingerEdge('60', 1)
-  }, 1000 * 60 * 60);
-  await bollingerEdge('240', TRADING_CONFIG.LIMIT_HISTORY)
-  setInterval(async () => {
-    bollingerEdge('240', 1)
-  }, 1000 * 60 * 60 * 4);
-  // await bollingerEdge('D', TRADING_CONFIG.LIMIT_HISTORY)
+  // await bollingerEdge('60', BOT_CONFIG.LIMIT_HISTORY)
+  // setInterval(async () => {
+  //   bollingerEdge('60', 1)
+  // }, 1000 * 60 * 60);
+  // await bollingerEdge('240', BOT_CONFIG.LIMIT_HISTORY)
+  // setInterval(async () => {
+  //   bollingerEdge('240', 1)
+  // }, 1000 * 60 * 60 * 4);
+  // await bollingerEdge('D', BOT_CONFIG.LIMIT_HISTORY)
   // setInterval(async () => {
   //   bollingerEdge('D', 1)
   // }, 1000 * 60 * 60 * 24);

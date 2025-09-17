@@ -3,7 +3,7 @@
  * Handles both volume spike alerts and confirmed trading alerts
  */
 
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { TradingAlert, VolumeAlert } from './types';
 // import { calculatePositionSize, calculateStopLoss, calculateTakeProfit } from './risk-manager';
 
@@ -50,7 +50,7 @@ export function generateConfidenceScore(priceIncrease: number, volumeSpike: numb
  */
 export function shouldTriggerAlert(symbol: string, timestamp: number): boolean {
   const lastAlertTime = alertCooldown.get(symbol) || 0;
-  return (timestamp - lastAlertTime) > TRADING_CONFIG.ALERT_COOLDOWN_MS;
+  return (timestamp - lastAlertTime) > BOT_CONFIG.ALERT_COOLDOWN_MS;
 }
 
 /**
@@ -113,9 +113,9 @@ export function triggerTradingAlert(symbol: string, alertData: Omit<TradingAlert
   // Add RSI condition if applicable
   let rsiCondition: 'overbought' | 'oversold' | 'neutral' | undefined = 'neutral';
   if (alertData.rsi !== null) {
-    if (alertData.rsi > TRADING_CONFIG.RSI_OVERBOUGHT) {
+    if (alertData.rsi > BOT_CONFIG.RSI_OVERBOUGHT) {
       rsiCondition = 'overbought';
-    } else if (alertData.rsi < TRADING_CONFIG.RSI_OVERSOLD) {
+    } else if (alertData.rsi < BOT_CONFIG.RSI_OVERSOLD) {
       rsiCondition = 'oversold';
     }
   }

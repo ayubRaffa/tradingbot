@@ -2,7 +2,7 @@
  * Utility functions for formatting, display, and other common tasks
  */
 
-import { TRADING_CONFIG } from "./config";
+import { BOT_CONFIG } from "./config";
 import { getAccountBalance, getCurrentMode } from "./executeTrade/switch";
 import { monitoredSymbols, tradesOrder } from "./main";
 import { volumeAlerts } from "./volume-detector";
@@ -74,10 +74,10 @@ export function generateDisplayContent(): string {
   content += '🎯 VOLUME-FIRST CRYPTO MOMENTUM MONITOR WITH RSI\n';
   content += '═'.repeat(70) + '\n';
   content += `⏰ ${new Date().toLocaleTimeString()} | ${monitoredSymbols.length} symbols\n`;
-  content += `📊 Min Volume: $${formatNumber(TRADING_CONFIG.MINIMUM_VOLUME)}\n`;
-  content += `🔔 Volume Spike: ${TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD}x average\n`;
-  content += `✅ Price Confirm: ${TRADING_CONFIG.PRICE_CONFIRMATION_THRESHOLD}% increase\n`;
-  content += `📈 RSI Overbought: >${TRADING_CONFIG.RSI_OVERBOUGHT} | Oversold: <${TRADING_CONFIG.RSI_OVERSOLD}\n`;
+  content += `📊 Min Volume: $${formatNumber(BOT_CONFIG.MINIMUM_VOLUME)}\n`;
+  content += `🔔 Volume Spike: ${BOT_CONFIG.VOLUME_SPIKE_THRESHOLD}x average\n`;
+  content += `✅ Price Confirm: ${BOT_CONFIG.PRICE_CONFIRMATION_THRESHOLD}% increase\n`;
+  content += `📈 RSI Overbought: >${BOT_CONFIG.RSI_OVERBOUGHT} | Oversold: <${BOT_CONFIG.RSI_OVERSOLD}\n`;
   content += '═'.repeat(70) + '\n';
 
   // Show active volume alerts
@@ -164,7 +164,7 @@ export function isDuplicateOrder(symbol: string): boolean {
   // Check for same order ID within the time window
   const foundMatch = tradesOrder.find(e => e.symbol === symbol);
   if (!foundMatch || foundMatch.status !== "filled") return false
-  if ((Date.now() - foundMatch.timestamp) < TRADING_CONFIG.ORDER_DUPLICATE_WINDOW) return true
+  if ((Date.now() - foundMatch.timestamp) < BOT_CONFIG.ORDER_DUPLICATE_WINDOW) return true
 
 
   // Optional: Add additional checks here (e.g., same symbol/type/price/amount)

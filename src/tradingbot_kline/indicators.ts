@@ -3,7 +3,7 @@
  */
 
 
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { BandSignal, BollingerBand, KlineData } from './types';
 import { traderBoy } from './alerts/telegram';
 import logger from './logger';
@@ -148,7 +148,7 @@ function computeBollingerBands(
 export function computeBollingerBand(
   candles: KlineData[]
 ): BollingerBand | null {
-  const period = TRADING_CONFIG.BOLLINGER_PERIOD
+  const period = BOT_CONFIG.BOLLINGER_PERIOD
   const stdDevMultiplier = 2
   if (candles.length < period) {
     console.log("🚀 ~ computeNLatestBollingerBand ~ candles.length:", candles.length)
@@ -180,7 +180,7 @@ export function computeBollingerBand(
  * Calculates volume spike ratio
  */
 export function calculateVolumeSpike(currentVolume: number, volumeHistory: number[]): number {
-  // if (volumeHistory.length < TRADING_CONFIG.VOLUME_AVERAGE_PERIOD) return 1;
+  // if (volumeHistory.length < BOT_CONFIG.VOLUME_AVERAGE_PERIOD) return 1;
 
   const biggestVolume = volumeHistory.sort()[volumeHistory.length - 1]
 

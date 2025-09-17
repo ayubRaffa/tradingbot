@@ -1,6 +1,6 @@
 // import { bollingerbands, } from "technicalindicators";
 import { traderBoy } from "./alerts/telegram";
-import { TRADING_CONFIG } from "./config";
+import { BOT_CONFIG } from "./config";
 import { checkVolumeSpike, computeRSI } from "./indicators";
 import { CombinedSignal, indicators, KlineData } from "./types";
 import { Indicators, klinesHistory } from "./kline-processor";
@@ -21,11 +21,11 @@ export async function bollingerEdge(interval: '60' | '15' | '240' | 'D', limit: 
 
     const bollingerSignal = getCombinedSignal(SymbolKlinesHistory, SymbolIndicatorsHistory);
 
-    const [lastHistory, beforeLastHistory, thirdHistory] = SymbolIndicatorsHistory.slice().reverse()
+    const [lastHistory, beforeLastHistory, thirdHistory] = [...SymbolIndicatorsHistory].reverse()
 
     const atrPercent = (lastHistory.atr / SymbolKlinesHistory[SymbolKlinesHistory.length - 1].close) * 100
 
-    const isAtrSuffisant = atrPercent > Math.pow(Number(TRADING_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
+    const isAtrSuffisant = atrPercent > Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
     const adxChange = lastHistory.adx - thirdHistory.adx
 
@@ -51,7 +51,7 @@ export function getCombinedSignal(candles: KlineData[], indicators: indicators[]
     const closedCandle = candles[candles.length - 1];
     if (closedCandle.close <= closedCandle.open) return
 
-    const [lastCandleIndicator, beforeLastCandleIndicator, thirdCandleIndicator] = indicators.slice().reverse()
+    const [lastCandleIndicator, beforeLastCandleIndicator, thirdCandleIndicator] = [...indicators].reverse()
 
     // const lastBand = computeNLatestBollingerBand(candles.slice(0, candles.length - 1));
     const beforeLastClosePrice = candles[candles.length - 2].close;
@@ -75,8 +75,8 @@ export function getCombinedSignal(candles: KlineData[], indicators: indicators[]
     // if (closedCandle.close <= lastCandleIndicator.band.lower || closedCandle.close < closedCandle.open) return;
 
 
-    // const rsi = computeRSI(candles, 0, TRADING_CONFIG.RSI_PERIOD);
-    const LastRsi = computeRSI(candles, 1, TRADING_CONFIG.RSI_PERIOD);
+    // const rsi = computeRSI(candles, 0, BOT_CONFIG.RSI_PERIOD);
+    const LastRsi = computeRSI(candles, 1, BOT_CONFIG.RSI_PERIOD);
     const volSpike = checkVolumeSpike(candles);
     // if (!band || rsi === null) return null;
 
@@ -87,7 +87,7 @@ export function getCombinedSignal(candles: KlineData[], indicators: indicators[]
 
 
     // Example conditions:
-    if ((LastRsi < TRADING_CONFIG.RSI_OVERSOLD) && volSpike) {
+    if ((LastRsi < BOT_CONFIG.RSI_OVERSOLD) && volSpike) {
       final = "buy"; // oversold reversal
     }
 

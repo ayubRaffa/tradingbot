@@ -1,6 +1,6 @@
 import { Kline } from "tradingbot_tickers/backtest/types";
 import { subscribeToOrderBook, subscribeToPublicTrade, unsubscribeFromKlines, unsubscribeToOrderBook, unsubscribeToPublicTrade } from "./api-client";
-import { TRADING_CONFIG } from "./config";
+import { BOT_CONFIG } from "./config";
 import { breakOutSymbol } from "./Handler";
 import { klinesHistory } from "./kline-processor";
 import { KlineData, OrderBook, TradeBuffer } from "./types";
@@ -291,7 +291,7 @@ export function computeOrderbookImbalance(ob: OrderBook, coinPrice: number, pct:
 }
 
 /** channel high = highest 'high' among last N candles excluding current closed candle */
-export function channelHigh(n = TRADING_CONFIG.CHANNEL_LOOKBACK): number {
+export function channelHigh(n = BOT_CONFIG.CHANNEL_LOOKBACK): number {
   // logger.error("breakOutSymbol.symbol is empty")
   const candles = klinesHistory.get(breakOutSymbol.symbol)
 

@@ -3,7 +3,7 @@
  * Validates volume spikes by checking for subsequent price movement
  */
 
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { priceHistory } from './data-processor';
 import { volumeAlerts } from './volume-detector';
 
@@ -42,7 +42,7 @@ function getPriceBaseline(symbol: string, spikeTimestamp: number, windowMs: numb
 export function updatePriceHistory(symbol: string, price: number, timestamp: number): void {
   // Implement sampling - only process at specified intervals
   const lastProcessed = lastProcessedTime.get(symbol) || 0;
-  if (timestamp - lastProcessed < TRADING_CONFIG.PRICE_SAMPLE_INTERVAL) {
+  if (timestamp - lastProcessed < BOT_CONFIG.PRICE_SAMPLE_INTERVAL) {
     return;
   }
   lastProcessedTime.set(symbol, timestamp);
@@ -56,7 +56,7 @@ export function updatePriceHistory(symbol: string, price: number, timestamp: num
   history.push({ price, timestamp });
 
   // Clean up old data to prevent memory issues
-  const retentionTime = timestamp - TRADING_CONFIG.HISTORY_RETENTION_MS;
+  const retentionTime = timestamp - BOT_CONFIG.HISTORY_RETENTION_MS;
   let i = 0;
   while (i < history.length && history[i].timestamp < retentionTime) {
     i++;
@@ -87,9 +87,9 @@ export function checkPriceBullishConfirmation(symbol: string, currentPrice: numb
 
   // Check if we're within the confirmation time window
   const timeSinceSpike = timestamp - alert.timestamp;
-  const isWithinTimeWindow = timeSinceSpike <= TRADING_CONFIG.TIME_WINDOW_MS;
+  const isWithinTimeWindow = timeSinceSpike <= BOT_CONFIG.TIME_WINDOW_MS;
 
-  if (priceIncrease >= TRADING_CONFIG.PRICE_CONFIRMATION_THRESHOLD && isWithinTimeWindow) {
+  if (priceIncrease >= BOT_CONFIG.PRICE_CONFIRMATION_THRESHOLD && isWithinTimeWindow) {
     alert.confirmed = true;
     alert.confirmationTime = timestamp;
     alert.priceIncrease = priceIncrease;
@@ -125,19 +125,19 @@ export function checkRSICondition(
   currentPrice: number,
   timestamp: number
 ): 'overbought' | 'oversold' | null {
-  if (!TRADING_CONFIG.RSI_ALERT_ENABLED) return null;
+  if (!BOT_CONFIG.RSI_ALERT_ENABLED) return null;
 
   const lastAlertTime = rsiAlerts.get(symbol) || 0;
-  const isCooldownOver = (timestamp - lastAlertTime) > TRADING_CONFIG.RSI_ALERT_COOLDOWN_MS;
+  const isCooldownOver = (timestamp - lastAlertTime) > BOT_CONFIG.RSI_ALERT_COOLDOWN_MS;
 
   if (!isCooldownOver) return null;
 
-  if (rsi > TRADING_CONFIG.RSI_OVERBOUGHT) {
+  if (rsi > BOT_CONFIG.RSI_OVERBOUGHT) {
     rsiAlerts.set(symbol, timestamp);
     return 'overbought';
   }
 
-  if (rsi < TRADING_CONFIG.RSI_OVERSOLD) {
+  if (rsi < BOT_CONFIG.RSI_OVERSOLD) {
     rsiAlerts.set(symbol, timestamp);
     return 'oversold';
   }
@@ -150,7 +150,7 @@ export function checkRSICondition(
  */
 export function cleanupRSIAlerts(): void {
   const now = Date.now();
-  const maxAge = TRADING_CONFIG.RSI_ALERT_COOLDOWN_MS * 2;
+  const maxAge = BOT_CONFIG.RSI_ALERT_COOLDOWN_MS * 2;
 
   for (const [symbol, alertTime] of rsiAlerts.entries()) {
     if (now - alertTime > maxAge) {

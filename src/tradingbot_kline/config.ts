@@ -4,7 +4,7 @@
 
 import { WSConfig } from './types';
 
-// export const TRADING_CONFIG: TradingConfig = {
+// export const BOT_CONFIG: TradingConfig = {
 //   MINIMUM_VOLUME: 500000,
 //   VOLUME_SPIKE_THRESHOLD: 1.5,
 //   PRICE_BREAKOUT_THRESHOLD: 1.5,
@@ -24,19 +24,19 @@ import { WSConfig } from './types';
 //   RSI_OVERBOUGHT: 70,
 //   RSI_OVERSOLD: 30
 // };
-export const TRADING_CONFIG = {
+export const BOT_CONFIG = {
   MINIMUM_VOLUME: 750_000, // Increased to $1M turnover to ensure high liquidity
   VOLUME_SPIKE_THRESHOLD: 3.0, // Higher threshold to reduce false volume spikes
   PRICE_BREAKOUT_THRESHOLD: 2, // Used as a filter; 1% min price change (if applied)
   TIME_WINDOW_MS: 5 * 60 * 1000, // 5 minutes aligns with Kline interval
   ALERT_COOLDOWN_MS: 5 * 60 * 1000, // Increased to 5 minutes to avoid over-trading
   MIN_CONFIDENCE_SCORE: 70, // Higher confidence required to filter weak signals
-  PORTFOLIO_SIZE: 10000, // Adjust based on your capital
   RISK_PERCENT: 1.5, // Slightly reduced risk for better drawdown control
   RSI_PERIOD: 12, // Standard period
   MA_SHORT_PERIOD: 20, // Standard short-term MA
   MA_LONG_PERIOD: 50, // Standard long-term MA
   BOLLINGER_PERIOD: 30,
+  INITIAL_BALLANCE: 1000,
   VOLUME_AVERAGE_PERIOD: 5,// 20, // 20 periods for volume average
   MAX_MONITORED_SYMBOLS: 600, // Reduced to focus on top symbols
   REFRESH_INTERVAL_MS: 240 * 60 * 1000, // 60 minutes to reduce API calls

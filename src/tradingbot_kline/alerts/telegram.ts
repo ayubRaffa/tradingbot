@@ -33,10 +33,11 @@ export function traderBoy() {
         lowerB:${lowerB}
         `)
   }
-  const spikeDetected = ({ adx, atr, bbw, symbol, largeWick, priceChange, buyRatio, buyersNum, imb, sellersNum, finalDecision }:
+  const spikeDetected = ({ adx, trend, atr, bbw, symbol, largeWick, priceChange, buyRatio, buyersNum, imb, sellersNum, finalDecision }:
     {
       symbol: string,
       adx: number,
+      trend: "long" | "short"
       largeWick: boolean,
       atr: number,
       priceChange: number,
@@ -45,15 +46,16 @@ export function traderBoy() {
       sellersNum: string | number,
       imb: string | number,
       finalDecision: "genuine" | "fake"
-      bbw: number
+      bbw: number | string
     }) => {
     send(`
       spike detected !!!
         symbole: ${symbol}
         adx: ${adx.toFixed(3)}
+        trend: ${trend}
         largeWick: ${largeWick}
         atr: ${atr.toFixed(3)}
-        bbw:${bbw.toFixed(3)}
+        bbw:${bbw}
         priceChange: ${priceChange.toFixed(2)}
         buyRatio: ${buyRatio}
         buyersNum: ${buyersNum}

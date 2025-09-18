@@ -37,7 +37,7 @@ export const BOT_CONFIG = {
   MA_LONG_PERIOD: 50, // Standard long-term MA
   BOLLINGER_PERIOD: 30,
   INITIAL_BALLANCE: 1000,
-  VOLUME_AVERAGE_PERIOD: 5,// 20, // 20 periods for volume average
+  VOLUME_AVERAGE_PERIOD: 20,// periods for volume average
   MAX_MONITORED_SYMBOLS: 600, // Reduced to focus on top symbols
   REFRESH_INTERVAL_MS: 240 * 60 * 1000, // 60 minutes to reduce API calls
   DISPLAY_INTERVAL_MS: 60 * 1000, // 15 seconds for display
@@ -46,8 +46,12 @@ export const BOT_CONFIG = {
   RSI_OVERBOUGHT: 75, // Higher to avoid early exits in trends
   RSI_OVERSOLD: 30, // Lower to avoid early entries in downtrends
   CONFIRM_WINDOW_MS: 10 * 1000,
-  LIMIT_HISTORY: 41,
-  CHANNEL_LOOKBACK: 15,
+  LIMIT_HISTORY: 50,
+  /** ADX period for trend strength check */
+  ADX_PERIOD: 14,
+  /** Supertrend parameters (ATR period and multiplier) */
+  ST_ATR_PERIOD: 42,
+  ST_MULTIPLIER: 3
 } as const
 
 export const WS_CONFIG: WSConfig = {

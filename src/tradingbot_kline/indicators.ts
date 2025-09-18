@@ -82,7 +82,7 @@ export function calculateEMA(prices: number[], period: number): number {
 /**
  * Calculates Average True Range (ATR)
  */
-export function calculateATR(kline: KlineData[], period = 10): number {
+export function calculateATR(kline: KlineData[], period = 14): number {
 
   const closes = kline.map(k => (k.close))
   const highs = kline.map(k => (k.high))

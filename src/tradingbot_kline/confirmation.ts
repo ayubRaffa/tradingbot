@@ -1,35 +1,8 @@
-import { Kline } from "tradingbot_tickers/backtest/types";
-import { subscribeToOrderBook, subscribeToPublicTrade, unsubscribeFromKlines, unsubscribeToOrderBook, unsubscribeToPublicTrade } from "./api-client";
-import { BOT_CONFIG } from "./config";
-import { breakOutSymbol } from "./Handler";
-import { klinesHistory } from "./kline-processor";
-import { KlineData, OrderBook, TradeBuffer } from "./types";
-import nodeMailer from "./alerts/mail";
-import logger from "./logger";
-import { sleep } from "./utiles";
-import { PublicTradeV5 } from "bybit-api";
-
-
-
-
-/** ADX period for trend strength check */
-const ADX_PERIOD = 14;
-
-/** Supertrend parameters (ATR period and multiplier) */
-const ST_ATR_PERIOD = 14;
-const ST_MULTIPLIER = 3;
-
-
-
-
-
-//todo
-/** minimum total quote depth (bid+ask) in the checked window to trust the imbalance */
-const MIN_QUOTE_DEPTH = 100_000; // adjust by asset: $100k example
-
-
 
 /* ==== runtime config ==== */
+
+import { BOT_CONFIG } from "./config";
+import { KlineData, OrderBook, TradeBuffer } from "./types";
 
 
 /** Flags / buffers used when a confirmation window is in flight */
@@ -40,22 +13,13 @@ export let OrderbookSnapshots = new Map<string, { bidQuote: number; askQuote: nu
 export let confirmTradeBuffer: { side: "Buy" | "Sell"; sizeBase: number; price: number; ts: number }[] = [];
 
 
-/** Buffer of public trades (we keep a short rolling buffer used during confirmation) */
-let recentTrades: { side: "Buy" | "Sell"; sizeBase: number; price: number; ts: number }[] = [];
 
-/** push trade into rolling buffer and drop old items beyond a certain ms window */
-export function storeRecentTrade(side: "Buy" | "Sell", sizeBase: number, price: number, ts: number) {
-  recentTrades.push({ side, sizeBase, price, ts });
-  // keep only last 10s to be safe; other functions will filter shorter windows
-  const cutoff = Date.now() - 10_000;
-  while (recentTrades.length && recentTrades[0].ts < cutoff) recentTrades.shift();
-}
 /**
  * computeATR_Wilder:
  * - returns array of ATR values (same index as candles, undefined for first entries until enough data)
  * - uses Wilder smoothing: first ATR is simple average of first 'period' TRs, then ATR(i) = (ATR(i-1)*(period-1) + TR(i))/period
  */
-export function computeATR_Wilder(candlesArr: KlineData[], period = ST_ATR_PERIOD): (number | null)[] {
+function computeATR_Wilder(candlesArr: KlineData[], period = BOT_CONFIG.ST_ATR_PERIOD): (number | null)[] {
   if (candlesArr.length < 2) return [];
   const TR: number[] = [];
   for (let i = 1; i < candlesArr.length; i++) {
@@ -80,55 +44,9 @@ export function computeATR_Wilder(candlesArr: KlineData[], period = ST_ATR_PERIO
 }
 
 /**
- * computeSupertrendState:
- * - classical Supertrend algorithm (returns "long" | "short" for latest candle)
- * - steps (iterative):
- *   - compute ATR (Wilder)
- *   - compute basicUpper = (high+low)/2 + multiplier * ATR
- *   - compute basicLower = (high+low)/2 - multiplier * ATR
- *   - finalUpper = if basicUpper < prevFinalUpper or prevClose > prevFinalUpper then basicUpper else prevFinalUpper
- *   - finalLower = if basicLower > prevFinalLower or prevClose < prevFinalLower then basicLower else prevFinalLower
- *   - Supertrend = finalUpper or finalLower depending on price crossing
- */
-/**
  * Compute SuperTrend state for the latest candle
  */
-// export function computeSuperTrendState(
-//   candles: KlineData[],
-//   atrPeriod: number,
-//   multiplier: number
-// ): "bullish" | "bearish" | "neutral" {
-//   if (candles.length <= atrPeriod) {
-//     return "neutral"; // not enough data
-//   }
-
-//   // --- Step 1: ATR calculation (Wilder's smoothing recommended) ---
-//   const trValues: number[] = [];
-//   for (let i = 1; i < candles.length; i++) {
-//     const highLow = candles[i].high - candles[i].low;
-//     const highClose = Math.abs(candles[i].high - candles[i - 1].close);
-//     const lowClose = Math.abs(candles[i].low - candles[i - 1].close);
-//     trValues.push(Math.max(highLow, highClose, lowClose));
-//   }
-
-//   // Wilder's smoothing for ATR
-//   let atr = trValues.slice(0, atrPeriod).reduce((a, b) => a + b, 0) / atrPeriod;
-//   for (let i = atrPeriod; i < trValues.length; i++) {
-//     atr = (atr * (atrPeriod - 1) + trValues[i]) / atrPeriod;
-//   }
-
-//   // --- Step 2: Basic bands (current candle) ---
-//   const lastCandle = candles[candles.length - 1];
-//   const midPrice = (lastCandle.high + lastCandle.low) / 2;
-//   const upperBand = midPrice + multiplier * atr;
-//   const lowerBand = midPrice - multiplier * atr;
-
-//   // --- Step 3: SuperTrend signal ---
-//   if (lastCandle.close > upperBand) return "bullish";
-//   if (lastCandle.close < lowerBand) return "bearish";
-//   return "neutral";
-// }
-export function computeSuperTrendState(candlesArr: KlineData[], atrPeriod = ST_ATR_PERIOD, multiplier = ST_MULTIPLIER) {
+export function computeSuperTrendState(candlesArr: KlineData[], atrPeriod = BOT_CONFIG.ST_ATR_PERIOD, multiplier = BOT_CONFIG.ST_MULTIPLIER): { trend: "long" | "short", atr: number } {
   const atrArr = computeATR_Wilder(candlesArr, atrPeriod);
   const atr = atrArr[atrArr.length - 1]
   if (candlesArr.length < atrPeriod + 2) return { trend: "short", atr }; // insufficient data, default "short" conservative
@@ -206,7 +124,7 @@ let confirmTimer: ReturnType<typeof setTimeout> | null = null;
  * - Input: candles array with {high, low, close}, must be ordered oldest -> newest
  * - Implementation notes in comments below
  */
-export function computeADX(candlesArr: KlineData[], period = ADX_PERIOD): number {
+export function computeADX(candlesArr: KlineData[], period = BOT_CONFIG.ADX_PERIOD): number {
   const data = candlesArr.slice(); // copy
   if (data.length < period + 2) return 0; // not enough data
 
@@ -288,16 +206,6 @@ export function computeOrderbookImbalance(ob: OrderBook, coinPrice: number, pct:
   const total = bidQ + askQ;
   const imb = total > 0 ? bidQ / total : 0.5;
   return { imb: imb.toFixed(1), bidQ: bidQ.toFixed(1), askQ: askQ.toFixed(1) };
-}
-
-/** channel high = highest 'high' among last N candles excluding current closed candle */
-export function channelHigh(n = BOT_CONFIG.CHANNEL_LOOKBACK): number {
-  // logger.error("breakOutSymbol.symbol is empty")
-  const candles = klinesHistory.get(breakOutSymbol.symbol)
-
-  if (candles.length < n + 1) return -Infinity;
-  const arr = candles.slice(-n - 1, -1);
-  return Math.max(...arr.map((c) => c.high));
 }
 
 

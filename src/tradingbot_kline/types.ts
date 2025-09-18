@@ -117,6 +117,6 @@ export interface CombinedSignal {
 };
 
 
-export interface indicators { band: BollingerBand, adx: number, atr: number, trend: string, bbw:number }
+export interface indicators { band: BollingerBand, adx: number, atr: number, trend: "long" | "short", bbw: number }
 
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }

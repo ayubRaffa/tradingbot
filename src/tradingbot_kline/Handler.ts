@@ -2,11 +2,13 @@
 import { OrderbookResponseV5 } from "bybit-api";
 import { traderBoy } from "./alerts/telegram";
 import { computeOrderbookImbalance, publicTradeConf } from "./confirmation";
-import { detectBreakoutSignal, Indicators, processKlineData } from "./kline-processor";
+import { detectBreakoutSignal, Indicators, klinesHistory, processKlineData } from "./kline-processor";
 import logger from "./logger";
 import { TradeBuffer } from "./types";
 import { restClient } from "./api-client";
 import { BOT_CONFIG } from "./config";
+import { detectBarrier } from "./orderbook_barrierd";
+import { ExecuteTrade } from "./trades/order";
 
 
 
@@ -25,14 +27,6 @@ export const minAtr = Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
 
 export let breakOutSymbol: { timestamp: number, symbol: string, closePrice: number } = { symbol: '', timestamp: 0, closePrice: 0 }
-
-let investedSymbols: string[] = []
-
-// export function handleTickers(data: any) {
-//   const tickerData = Array.isArray(data.data) ? data.data[0] : data.data;
-//   if (!tickerData || !tickerData.symbol) return;
-//   symbolsPrices.set(tickerData.symbol, Number(tickerData.lastPrice))
-// }
 
 
 export async function handleKlineUpdate(data: any) {
@@ -59,7 +53,7 @@ export async function handleKlineUpdate(data: any) {
 
     const isAtrSuffisant = atrPercent > minAtr
 
-    const adxChange = lastHistory.adx - thirdHistory.adx
+    // const adxChange = lastHistory.adx - thirdHistory.adx
 
 
 
@@ -117,7 +111,7 @@ export async function handleKlineUpdate(data: any) {
       })
     ])
 
-    const { askQ, bidQ, imb } = handleOrderBookUpdate(OrderBook.result) || {}
+    const { hasBarrier, totalSize, windowPct, asksInWindowCount, bidsInWindowCount, direction, imbalance, minTotal, reason } = handleOrderBookUpdate(OrderBook.result) || {}
 
 
     const lastTrades = handlePublicTradeUpdate(PublicTrade.result.list)
@@ -127,49 +121,44 @@ export async function handleKlineUpdate(data: any) {
     const finalDecision = isAtrSuffisant
       && !largeWick
       && buyersNum > 15
+      && beforeLastHistory.trend === "long"
       && lastHistory.adx > 25
       && thirdHistory.bbw < 0.05
       ? 'genuine' : 'fake'
 
 
+      
     traderBoy().spikeDetected({
       adx: lastHistory.adx,
+      trend: beforeLastHistory.trend,
       atr: VolumeBreakOutSignal.atrPercent,
       symbol: VolumeBreakOutSignal.symbol,
       largeWick,
-      bbw: thirdHistory.bbw,
+      bbw: `last: ${lastHistory.bbw}, third: ${thirdHistory.bbw}`,
       priceChange: VolumeBreakOutSignal.priceChange,
       buyersNum,
       buyRatio,
       sellersNum,
-      imb: `bidQ:${bidQ}, askQ:${askQ}, imb:${imb}`,
+      imb: `
+$hasBarrier:${hasBarrier},
+ totalSize: ${totalSize},
+ windowPct: ${windowPct},
+ asksInWindowCount: ${asksInWindowCount},
+bidsInWindowCount: ${bidsInWindowCount},
+direction: ${direction},
+imbalance: ${imbalance},
+ minTotal: ${minTotal},
+reason: ${reason}
+
+      `,
       finalDecision
     })
 
     if (finalDecision === "genuine") {
-
-      //td
+      //todo placeOrder
+      ExecuteTrade(klineData)
     }
-    // // start confirmation window
-    // if (!inConfirm)
-    //   startConfirmation(signal.symbol)
 
-
-
-    // Check if we should trigger an alert
-    // if (checkKlineAlert(klineData.symbol, signal, Date.now())) {
-    //   // Determine breakout type
-    //   let breakoutType: 'volume' | 'price' | 'combined' = 'price';
-    //   if (signal.volumeRatio > BOT_CONFIG.VOLUME_SPIKE_THRESHOLD) {
-    //     breakoutType = signal.priceChange > BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD ?
-    //       'combined' : 'volume';
-    //   }
-
-    //   createKlineAlert(klineData.symbol, signal, breakoutType);
-    //   triggerKlineAlert(signal, breakoutType);
-    // }
-    // createKlineAlert(klineData.symbol, signal, "volume");
-    // triggerKlineAlert(signal, "volume");
 
   } catch (error) {
     logger.error('Error processing Kline update:', error);
@@ -201,22 +190,10 @@ export function handlePublicTradeUpdate(trades) {
     }
   }
   return lastNMinuteTradeBuffer
-  // const trades: TradeMsg[] = msg || [];
-  // for (const t of trades) {
-  // Update lastTradePrice so we can check price follow-through later
-  // lastTradePrice = Number(t.p);
-
-  //   // Only aggregate tape during the confirmation window (we don't need all-time accumulation)
-  //   if (inConfirm) {
-  //     const size = Number(t.v);
-  //     if (t.S === "Buy") buyVolWindow += size; // buyer aggression: market buys (demand)
-  //     else sellVolWindow += size;              // seller aggression: market sells (supply)
-  //   }
-  // }
 }
 
 /** how many top orderbook levels to use when summing depth */
-const IMB_TOP_LEVELS = 150;
+const IMB_TOP_LEVELS = 100;
 /** how far around mid price we consider for imbalance (±pct) */
 const IMB_PCT = 0.01; // ±1%
 export function handleOrderBookUpdate(d: OrderbookResponseV5) {
@@ -225,32 +202,33 @@ export function handleOrderBookUpdate(d: OrderbookResponseV5) {
     const lastPrice = breakOutSymbol.closePrice
     if (!lastPrice) return
     // convert strings to numbers and store
-    const asks = (d.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
-    const bids = (d.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+    // const asks = (d.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+    // const bids = (d.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
 
 
     // if confirming, update last snapshot for later assessment
-    return computeOrderbookImbalance({ bids, asks }, lastPrice, IMB_PCT, IMB_TOP_LEVELS);
 
+    // return computeOrderbookImbalance({ bids, asks }, lastPrice, IMB_PCT, IMB_TOP_LEVELS);
 
+    const asks = (d.a as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
+    const bids = (d.b as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
+    //
+    const orderbook = { bids, asks };
+    const midPrice = lastPrice;
+    const candles = klinesHistory.get(d.s)
+    const avgVol = candles.slice(-20).reduce((s, c) => s + c.volume, 0) / 20;
+
+    const res = detectBarrier(orderbook, candles, midPrice, avgVol, {
+      baseWindowPct: 1,
+      atrFactor: 1.5,
+      bbwFactor: 0.5,
+      requireStableOrders: true,
+      minOrderAgeMs: 1200,
+      imbalanceThreshold: 0.25, // 25% imbalance required to flag barrier
+      useWeightedImbalance: true,
+      minTotalSizeFactorOfAvgVol: 0.3,
+    })
+    return res
   }
-  // const d = msg;
-  // if (!d || !d.a || !d.b) return; // be defensive: require both sides to be present
 
-  // // Sum sizes for top N levels (e.g., top 50) to get a compact liquidity metric.
-  // const aSum = sumDepth(d.a as OrderBookEntry[]); // total visible asks
-  // const bSum = sumDepth(d.b as OrderBookEntry[]); // total visible bids
-
-  // // During the confirmation window we take the first snapshot (to compute delta) and keep updating the last snapshot
-  // if (inConfirm) {
-  //   if (!haveFirstOB) {
-  //     // capture the starting liquidity snapshot for the window
-  //     firstAskSum = aSum;
-  //     firstBidSum = bSum;
-  //     haveFirstOB = true;
-  //   }
-  //   // continually update the last snapshot so finalizeDecision can compute deltas
-  //   lastAskSum = aSum;
-  //   lastBidSum = bSum;
-  // }
 }

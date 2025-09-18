@@ -1,7 +1,7 @@
 /**
  * Processes Kline data and detects breakout signals
  */
-import { TRADING_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { KlineData, BreakoutSignal, KlineAlert, BollingerBand, indicators } from './types';
 import {
   calculateATR,
@@ -97,10 +97,9 @@ export function UpdateIndicatorsHistory(symbol: string, N = 0) {
   for (let i = N; i >= 0; i--) {
     const klineArr = [...candlesHistory].slice(0, candlesHistory.length - i)
     const band = computeBollingerBand(klineArr);
-    const adx = computeADX(klineArr, TRADING_CONFIG.CHANNEL_LOOKBACK - 1);
+    const adx = computeADX(klineArr);
     const { atr, trend } = computeSuperTrendState(klineArr);
     const bbw = (band.upper - band.lower) / band.sma;
-    const wide = bbw < 0.05
 
     history.push({
       band,
@@ -128,7 +127,7 @@ export function detectBreakoutSignal(symbol: string): BreakoutSignal | null {
   breakoutAnalyzed++
 
 
-  if (!lastClosed.confirm || !historicalKlines.length) return null;
+  // if (!lastClosed.confirm || !historicalKlines.length) return null;
 
 
 
@@ -141,7 +140,7 @@ export function detectBreakoutSignal(symbol: string): BreakoutSignal | null {
   const volumeSpike = calculateVolumeSpike(lastClosed.volume, volumes);
 
 
-  if (volumeSpike < TRADING_CONFIG.VOLUME_SPIKE_THRESHOLD) return
+  if (volumeSpike < BOT_CONFIG.VOLUME_SPIKE_THRESHOLD) return //todo make threshold dynamic
 
 
 
@@ -149,9 +148,9 @@ export function detectBreakoutSignal(symbol: string): BreakoutSignal | null {
   const atr = calculateATR(historicalKlines)
   const atrPercent = (atr / lastClosed.close) * 100
 
-  const priceChange = (lastClosed.close - lastClosed.open) / lastClosed.open * 100
+  const priceChange = (lastClosed.close - lastClosed.low) / lastClosed.low * 100
 
-  if (priceChange < (TRADING_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent) || priceChange < 0.75) return null
+  if (priceChange < (BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent) || priceChange < 1) return null
 
 
   detectedSignals++
@@ -177,7 +176,7 @@ export function detectBreakoutSignal(symbol: string): BreakoutSignal | null {
  */
 export function cleanupKlineAlerts(): void {
   const now = Date.now();
-  const maxAge = TRADING_CONFIG.TIME_WINDOW_MS * 2;
+  const maxAge = BOT_CONFIG.TIME_WINDOW_MS * 2;
 
   for (const [symbol, alert] of klineAlerts.entries()) {
     if (now - alert.timestamp > maxAge) {

@@ -44,12 +44,16 @@ export async function getSymbols(): Promise<TickerData[]> {
     if (response.retCode !== 0) {
       throw new Error(`API Error: ${response.retMsg}`);
     }
+    const stableCoins = ["USDT", "USDC", "BUSDT", "PYUSD", "GUSD", "FDUSD", "TUSD"]
 
     // Filter and process symbols based on volume
     const symbolData = response.result.list
       .filter(ticker => {
         const volume = parseFloat(ticker.turnover24h || '0');
-        return volume >= minVolume && ticker.lastPrice && ticker.price24hPcnt;
+        return volume >= minVolume
+          && ticker.lastPrice
+          && ticker.price24hPcnt
+          && !stableCoins.includes(ticker.symbol);
       })
       .map(ticker => ({
         symbol: ticker.symbol,
@@ -78,7 +82,6 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
   try {
 
     for await (const symbol of monitoredSymbols) {
-      if (["USDT", "USDC", "BUSDT", "PYUSD", "GUSD", "FDUSD", "TUSD"].includes(symbol)) continue
 
       const response = await restClient.getKline({
         symbol,

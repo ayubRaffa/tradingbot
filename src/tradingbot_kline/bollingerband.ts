@@ -3,9 +3,9 @@ import { traderBoy } from "./alerts/telegram";
 import { BOT_CONFIG } from "./config";
 import { checkVolumeSpike, computeRSI } from "./indicators";
 import { CombinedSignal, indicators, KlineData } from "./types";
-import { Indicators, klinesHistory } from "./kline-processor";
 import { GetKlineHistory } from "./api-client";
 import { monitoredSymbols } from "./main";
+import { CandleKline } from "./candles_Prossess";
 
 
 export async function bollingerEdge(interval: '60' | '15' | '240' | 'D', limit: number) {
@@ -15,8 +15,10 @@ export async function bollingerEdge(interval: '60' | '15' | '240' | 'D', limit: 
   monitoredSymbols.forEach(s => {
     const k = s + '.' + interval
 
-    const SymbolKlinesHistory = klinesHistory.get(k)
-    const SymbolIndicatorsHistory = Indicators.get(k)
+    const candles = CandleKline.get(k)
+    const SymbolKlinesHistory = candles.map(e => e.kline)
+    const SymbolIndicatorsHistory = candles.map(e => e.indicators)
+    k
     if (!SymbolIndicatorsHistory || !SymbolKlinesHistory) return;
 
     const bollingerSignal = getCombinedSignal(SymbolKlinesHistory, SymbolIndicatorsHistory);

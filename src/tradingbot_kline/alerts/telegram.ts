@@ -45,7 +45,7 @@ export function traderBoy() {
       buyersNum: string | number,
       sellersNum: string | number,
       imb: string | number,
-      finalDecision: "genuine" | "fake"
+      finalDecision: string
       bbw: number | string
     }) => {
     send(`

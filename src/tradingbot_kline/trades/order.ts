@@ -3,6 +3,7 @@ import { BOT_CONFIG } from "tradingbot_kline/config";
 import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, tickersTopic, walletTopic } from "./types";
 import { KlineData } from "tradingbot_kline/types";
+import { subscribeToTickers, tickSizes } from "tradingbot_kline/api-client";
 
 
 
@@ -26,22 +27,23 @@ interface values {
 
 
 
-const api = process.env.TRADING_MODE !== "LIVE"
+const api = process.env.TRADING_MODE === "LIVE"
   ? {
-    demoTrading: true,
-    key: process.env.BYBIT_DEMO_KEY,
-    secret: process.env.BYBIT_DEMO_SECRET
-  }
-  : {
     demoTrading: false,
     key: process.env.BYBIT_LIVE_KEY,
     secret: process.env.BYBIT_LIVE_SECRET
+  }
+  : {
+    demoTrading: true,
+    key: process.env.BYBIT_DEMO_KEY,
+    secret: process.env.BYBIT_DEMO_SECRET
   }
 
 const Options = {
   key: api.key,
   secret: api.secret,
-  demoTrading: api.demoTrading
+  demoTrading: api.demoTrading,
+  // enable_time_sync: false,
 }
 
 // export function handleTickers(data: any) {
@@ -57,29 +59,26 @@ let investedSymbols = new Map<string, values>()
 const updateInvestedS = (key: string, values: values) => {
   if (!investedSymbols.has(key)) investedSymbols.set(key, {})
   const d = investedSymbols.get(key)
-  Object.values(values).forEach(v => {
+  Object.keys(values).forEach(v => {
     d[v] = values[v]
   })
 }
 
-const client = new RestClientV5(Options)
 
-const wsClient = new WebsocketClient(Options)
-
-function handleTickers(data: any) {
-  const tickerData = Array.isArray(data.data) ? data.data[0] : data.data;
+export function handleTickers(res: tickersTopic) {
+  const tickerData = Array.isArray(res.data) ? res.data[0] : res.data;
   if (!tickerData || !tickerData.symbol) return;
 
   if (!investedSymbols.has(tickerData.symbol)) {
     logger.error("symbol not stored")
   }
 
-  const { symbol, lastPrice } = (tickerData as tickersTopic).data
+  const { symbol, lastPrice } = tickerData
 
   const { orderId, entryPosition, qty, entryPrice } = investedSymbols.get(tickerData.symbol)
 
   //take profit
-  if (+lastPrice > entryPrice * 1.4) {
+  if (+lastPrice > entryPrice * (1 + BOT_CONFIG.ON_TAKE_PROFIT)) {
     exitAll({
       symbol,
       qty,
@@ -88,6 +87,11 @@ function handleTickers(data: any) {
   }
   if (entryPosition?.ts > Date.now() + (1000 * 60 * 60)) {// passed 1h after entry
     //todo
+    exitAll({
+      symbol,
+      qty,
+    })
+    return
   }
 
 
@@ -109,24 +113,24 @@ function handleTickers(data: any) {
   }
 
 }
-function subscribePrivate() {
-  wsClient.subscribe(["order", "execution", "outboundAccountInfo", "executionReport", "position", "wallet", "tickers"], "v5Private")
-}
+
+const wsClient = new WebsocketClient(Options)
+
+
+wsClient.subscribe(["order", "execution", "outboundAccountInfo", "executionReport", "position", "wallet"], "v5Private")
 
 wsClient.on("update", (res: any) => {
-  if (res.topic !== "wallet") {
-    console.log("🚀 ~ res:", res)
-  }
   if (res.topic.includes("tickers")) {
     handleTickers(res)
   }
-  if (res.topic = "wallet") {
+  if (res.topic === "wallet") {
 
-    AvailableBalance = +(res as walletTopic).data[0].totalAvailableBalance
+    //todo AvailableBalance = +(res as walletTopic).data[0].totalAvailableBalance
   }
   //todo update investedSymbols
-  if (res.topic = "execution") {
+  if (res.topic === "execution") {
     const { symbol, execFee, execId, execQty, execTime, orderId, execValue, execPrice, side } = (res as executionTopic).data[0]
+    console.log("🚀 ~ res:", res)
     if (side === "Buy") {
       updateInvestedS(symbol, {
         orderId,
@@ -138,7 +142,7 @@ wsClient.on("update", (res: any) => {
     }
 
   }
-  if (res.topic = "order") {
+  if (res.topic === "order") {
     const { orderId, symbol, side, triggerPrice, orderStatus, cumExecQty } = (res as orderTopic).data[0]
     if (side === "Buy") {
       updateInvestedS(symbol, {
@@ -173,30 +177,38 @@ wsClient.on("update", (res: any) => {
 
 async function placeOrder(params: { symbol: string, closePrice: number, priceChange: number }) {
   const { active, entry, partialTake, risk, size, stop, priceChangePct } = decideEntry(params.closePrice, params.priceChange)
+  const roundedSize = roundPrice(size, tickSizes[params.symbol])
+  console.log("🚀 ~ placeOrder ~ tickSizes[params.symbol]:", tickSizes[params.symbol])
+  console.log("🚀 ~ placeOrder ~ roundedSize:", roundedSize)
+  const roundedEntry = roundPrice(entry, tickSizes[params.symbol])
+  console.log("🚀 ~ placeOrder ~ roundedEntry:", roundedEntry)
   updateInvestedS(params.symbol, {
     entryPosition: {
-      entry,
+      entry: roundedEntry,
       LastSL: stop,
-      size,
+      size: roundedSize,
       xPercent: priceChangePct,
       ts: Date.now()
     }
   })
   try {
+    const client = new RestClientV5(Options)
+
     const order = await client.submitOrder({
       category: "spot",
       orderType: 'Market',
       // price: entry.toString(),
       symbol: params.symbol,
       side: "Buy",
-      qty: size.toString(),
+      qty: roundedSize.toString(),
       triggerDirection: 1,
       timeInForce: "GTC",
-      triggerPrice: entry.toString()
+      orderFilter: "StopOrder",
+      triggerPrice: roundedEntry.toString()
     })
     console.log("🚀 ~ placeOrder ~ order:", order)
 
-    return order.result.orderId
+    // return order.result.orderId
   } catch (error) {
     console.log("🚀 ~ placeOrder ~ error:", error)
     return null
@@ -204,13 +216,15 @@ async function placeOrder(params: { symbol: string, closePrice: number, priceCha
 }
 
 async function placeStopLoss(params: { symbol: string, quantity: number, triggerPrice: number }) {
-  const order = await client.submitOrder({
+  const roundedQuantity = roundPrice(params.quantity, tickSizes[params.symbol])
+  const roundedTP = roundPrice(params.triggerPrice, tickSizes[params.symbol])
+  const order = await new RestClientV5(Options).submitOrder({
     category: "spot",
     symbol: params.symbol,
     orderType: 'Market',
     side: "Sell",
-    qty: params.quantity.toString(),
-    triggerPrice: params.triggerPrice.toString(),
+    qty: roundedQuantity.toString(),
+    triggerPrice: roundedTP.toString(),
     triggerDirection: 2,
     timeInForce: "GTC"
   })
@@ -218,12 +232,13 @@ async function placeStopLoss(params: { symbol: string, quantity: number, trigger
   return order.result.orderId
 }
 async function amendOrder(params: { symbol: string, orderId: string, nextSL: number }) {
+  const roundedSL = roundPrice(params.nextSL, tickSizes[params.symbol])
   try {
-    const order = await client.amendOrder({
+    const order = await new RestClientV5(Options).amendOrder({
       category: "spot",
       symbol: params.symbol,
       orderId: params.orderId,
-      triggerPrice: params.nextSL.toString(),
+      triggerPrice: roundedSL.toString(),
     })
     console.log("🚀 ~ placeOrder ~ order:", order.result)
     return order.result.orderId
@@ -235,7 +250,7 @@ async function amendOrder(params: { symbol: string, orderId: string, nextSL: num
 async function exitAll(params: { symbol: string, qty: number }) {
   logger.warn("kill-switch exit, selling all")
   try {
-    const order = await client.submitOrder({
+    const order = await new RestClientV5(Options).submitOrder({
       category: "spot",
       symbol: params.symbol,
       side: "Sell",
@@ -252,12 +267,14 @@ async function exitAll(params: { symbol: string, qty: number }) {
 }
 
 function decideEntry(currentPrice: number, priceChange: number) {
+  console.log("🚀 ~ decideEntry ~ priceChange:", priceChange)
+  console.log("🚀 ~ decideEntry ~ currentPrice:", currentPrice)
   const riskPct = BOT_CONFIG.RISK_PERCENT // qte willing to loss every trade
 
 
-  const entry = currentPrice + (currentPrice * 1.05)
+  const entry = currentPrice * 1.001
   console.log("🚀 ~ decideEntry ~ entry:", entry)
-  const priceChangePct = priceChange * currentPrice / 100
+  const priceChangePct = priceChange * 100 / currentPrice
   console.log("🚀 ~ decideEntry ~ priceChangePct:", priceChangePct)
   const stop = computeSteppedSL(entry, currentPrice, priceChangePct)
   console.log("🚀 ~ decideEntry ~ stop:", stop)
@@ -265,7 +282,7 @@ function decideEntry(currentPrice: number, priceChange: number) {
   console.log("🚀 ~ decideEntry ~ risk:", risk)
   const dollarRisk = AvailableBalance * riskPct / 100
   console.log("🚀 ~ decideEntry ~ dollarRisk:", dollarRisk)
-  const size = dollarRisk / risk
+  const size = Math.min(dollarRisk / risk, AvailableBalance)
   console.log("🚀 ~ decideEntry ~ size:", size)
 
   //todo size > liquidity in 0.5% order book  then size = li
@@ -287,7 +304,8 @@ function decideEntry(currentPrice: number, priceChange: number) {
 
 function computeSteppedSL(entryPrice: number, currentPrice: number, xPercent: number): number {
 
-  const x = xPercent / 100;
+  const x = Math.abs(Math.min(xPercent / 100, BOT_CONFIG.MAX_LOST_PER_TRADE));//max lost in a trade
+  console.log("🚀 ~ computeSteppedSL ~ x:", x)
 
   // Initial SL: entry - x%
   let sl = entryPrice * (1 - x);
@@ -305,7 +323,7 @@ function computeSteppedSL(entryPrice: number, currentPrice: number, xPercent: nu
     sl = entryPrice * (1 + steps * x);
   }
 
-  return sl;
+  return sl
 }
 
 // /** Buffer of public trades (we keep a short rolling buffer used during confirmation) */
@@ -319,7 +337,12 @@ function computeSteppedSL(entryPrice: number, currentPrice: number, xPercent: nu
 //   while (recentTrades.length && recentTrades[0].ts < cutoff) recentTrades.shift();
 // }
 
-
+// round price to tick size
+function roundPrice(price: number, tickSize: number): number {
+  const precision = Math.log10(1 / tickSize)
+  const multiplier = 1 / tickSize;
+  return Number((Math.floor(price * multiplier) / multiplier).toFixed(precision));
+}
 
 export async function ExecuteTrade(kline: KlineData) {
   const { close, open, turnover, symbol } = kline
@@ -327,13 +350,16 @@ export async function ExecuteTrade(kline: KlineData) {
     logger.warn(`${symbol} already invested in`)
     return
   }
-  subscribePrivate()
   const orderId = await placeOrder({
     symbol,
     closePrice: close,
     priceChange: close - open
   })
   if (orderId) {
-    wsClient.subscribeV5(`tickers.${symbol}`, "spot")
+    subscribeToTickers([symbol])
   }
+  // const i = investedSymbols.get(symbol)
+  // setInterval(() => {
+  //   console.log('i', i)
+  // }, 1000 * 10);
 }

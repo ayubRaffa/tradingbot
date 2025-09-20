@@ -7,10 +7,13 @@ import { BOT_CONFIG, WS_CONFIG } from './config';
 import { TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
-import { Indicators, UpdateIndicatorsHistory, updateKlinesHistory } from './kline-processor';
 import { isNoisyMarket } from './regime';
+import { updateHistory } from './candles_Prossess';
 
-let wsClient: WebsocketClient | null = null;
+export let tickSizes: Record<string, number>
+
+
+let wsClient = new WebsocketClient(WS_CONFIG);
 
 export const restClient = new RestClientV5({
   // testnet: true
@@ -20,7 +23,7 @@ export const restClient = new RestClientV5({
  * Initializes WebSocket connection for Kline data
  */
 export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...args: any[]) => void }): WebsocketClient {
-  wsClient = new WebsocketClient(WS_CONFIG);
+
 
   // Set up event handlers
   Object.entries(eventHandlers).forEach(([event, handler]) => {
@@ -32,7 +35,7 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
 }
 export async function getSymbols(): Promise<TickerData[]> {
   const minVolume = BOT_CONFIG.MINIMUM_VOLUME
-  const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
+  // const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
   try {
     logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
@@ -63,7 +66,7 @@ export async function getSymbols(): Promise<TickerData[]> {
         turnover24h: parseFloat(ticker.turnover24h || '0')
       }))
       .sort((a, b) => b.volume24h - a.volume24h) // Sort by volume descending
-      .slice(0, limit);
+      .slice(0, 7);
 
 
     updateMonitoredSymbol(symbolData.map(e => e.symbol))
@@ -74,6 +77,20 @@ export async function getSymbols(): Promise<TickerData[]> {
     return [];
   }
 }
+
+
+// load tick sizes once
+export async function loadTickSizes() {
+  const res = await restClient.getInstrumentsInfo({ category:"spot" });
+  const map: Record<string, number> = {};
+  for (const instrument of res.result.list) {
+    map[instrument.symbol] = parseFloat(instrument.priceFilter.tickSize);
+  }
+  tickSizes = map;
+  return !!map
+}
+
+
 
 
 
@@ -119,20 +136,22 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
 
         const klines = candlesList.map(k => klineData(k)).reverse()
 
-        if (!isNoisyMarket(klines)) {
-          updateKlinesHistory(key, klines)
-          UpdateIndicatorsHistory(key, Math.min(limit, 10))
-          console.log("🚀 ~ GetKlineHistory ~ key:", key)
-        } else {
-          updateMonitoredSymbol(monitoredSymbols.filter(s => s !== key))
+        // if (!isNoisyMarket(klines)) {
+        klines.forEach(kline => {
+          updateHistory(key, kline)
+        })
 
-        }
+        // }        else {
+        // updateMonitoredSymbol(monitoredSymbols.filter(s => s !== key))
+        // }
 
       }
 
     }
-
-    console.count("first")
+    if (monitoredSymbols.length > BOT_CONFIG.MAX_MONITORED_SYMBOLS) {
+      monitoredSymbols.length = BOT_CONFIG.MAX_MONITORED_SYMBOLS
+      updateMonitoredSymbol(monitoredSymbols)
+    }
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)

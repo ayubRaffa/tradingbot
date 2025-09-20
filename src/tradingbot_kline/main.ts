@@ -3,18 +3,14 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, GetKlineHistory } from './api-client';
-import { cleanupKlineAlerts, klinesHistory, Indicators, klineAlerts, detectedSignals, processedKlines, breakoutAnalyzed } from './kline-processor';
+import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, GetKlineHistory, loadTickSizes } from './api-client';
+import { detectedSignals, processedKlines, breakoutAnalyzed } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
-import { sleep } from './utiles';
 import logger from './logger';
 import { handleKlineUpdate, triggeredAlerts } from './Handler';
-import { bollingerEdge, getCombinedSignal } from './bollingerband';
-import { traderBoy } from './alerts/telegram';
-// import { formatNumber, clearConsole, sleep } from './utils';
-
+import { sleep } from './utiles';
+import { handleTickers } from './trades/order';
 export let monitoredSymbols: string[] = [];
-
 
 export let displayInterval: NodeJS.Timeout
 
@@ -56,7 +52,7 @@ const wsEventHandlers = {
     if (!data.topic) { console.log('no topic'); return };
     if (data.topic.startsWith("kline")) handleKlineUpdate(data);
     // else if (data.topic.startsWith("publicTrade")) handlePublicTradeUpdate(data);
-    // else if (data.topic.startsWith("tickers")) handleTickers(data);
+    else if (data.topic.startsWith("tickers")) handleTickers(data);
     // else if (data.topic.startsWith("orderbook")) handleOrderBookUpdate(data)
   },
   message: (message) => {
@@ -86,9 +82,9 @@ const wsEventHandlers = {
 // Update the displayStatus function to include regime information
 function displayStatus(): void {
   const stats = getPerformanceStats();
-  const activeAlerts = Array.from(klineAlerts.values()).filter(alert =>
-    Date.now() - alert.timestamp < BOT_CONFIG.ALERT_COOLDOWN_MS
-  ).length;
+  // const activeAlerts = Array.from(klineAlerts.values()).filter(alert =>
+  //   Date.now() - alert.timestamp < BOT_CONFIG.ALERT_COOLDOWN_MS
+  // ).length;
 
   // const regime = getCurrentRegime();
   // const circuitBreakerActive = checkCircuitBreaker();
@@ -105,7 +101,7 @@ function displayStatus(): void {
   console.log(`🚀 breakoutAnalysed: ${stats.breakoutAnalyzed} Klines`);
   console.log(`🎯 Signals: ${stats.detectedSignals} (${stats.signalRate} of klines)`);
   console.log(`🔔 Alerts: ${stats.triggeredAlerts} (${stats.alertRate} of signals)`);
-  console.log(`🚨 Active: ${activeAlerts} alerts in cooldown`);
+  // console.log(`🚨 Active: ${activeAlerts} alerts in cooldown`);
   // console.log(`⚡ Circuit Breaker: ${circuitBreakerActive ? 'TRIGGERED' : 'OK'}`);
   console.log('═'.repeat(80));
 
@@ -124,22 +120,28 @@ async function startMonitoring(): Promise<void> {
     // Get initial symbols
     await getSymbols();
 
+     await loadTickSizes();
+
+
     console.log("🚀 ~ startMonitoring ~ monitoredSymbols:", monitoredSymbols)
+
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols to monitor');
     }
-
     // fetch history candles
     await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, BOT_CONFIG.LIMIT_HISTORY)
 
 
+    if (monitoredSymbols.length === 0) {
+      throw new Error('No symbols met the criteria');
+    }
 
     monitor()
 
 
     // Initialize WebSocket connection
     initializeKlineWebSocket(wsEventHandlers);
-    // await sleep(2000);
+    await sleep(2000);
 
     // Subscribe to streams
     subscribeToKlines(monitoredSymbols);

@@ -1,14 +1,15 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { OrderbookResponseV5 } from "bybit-api";
 import { traderBoy } from "./alerts/telegram";
-import { computeOrderbookImbalance, publicTradeConf } from "./confirmation";
-import { detectBreakoutSignal, Indicators, klinesHistory, processKlineData } from "./kline-processor";
+import { detectBreakoutSignal, processKlineData } from "./kline-processor";
 import logger from "./logger";
 import { TradeBuffer } from "./types";
 import { restClient } from "./api-client";
 import { BOT_CONFIG } from "./config";
 import { detectBarrier } from "./orderbook_barrierd";
 import { ExecuteTrade } from "./trades/order";
+import { CandleKline } from "./candles_Prossess";
+import { publicTradeConf } from "./indicators";
 
 
 
@@ -35,26 +36,22 @@ export async function handleKlineUpdate(data: any) {
   try {
 
     // Process Kline data
-    const klineData = processKlineData(data);
-    if (!klineData) return;
-
-    // const SymbolKlinesHistory = klinesHistory.get(klineData.symbol)
-    const SymbolIndicatorsHistory = Indicators.get(klineData.symbol)
-
-
-    // const bollingerSignal = getCombinedSignal(SymbolKlinesHistory, SymbolIndicatorsHistory);
+    const symbol = processKlineData(data);
+    if (!symbol) return;
 
 
 
+    const candlesHistory = CandleKline.get(symbol)
 
-    const [lastHistory, beforeLastHistory, thirdHistory] = [...SymbolIndicatorsHistory].reverse()
+    const [lastHistory, secondHistory] = [...candlesHistory].reverse()
 
-    const atrPercent = (lastHistory.atr / klineData.close) * 100
+    const atrPercent = (lastHistory.indicators.atr / lastHistory.kline.close) * 100
 
-    const isAtrSuffisant = atrPercent > minAtr
+    // const isAtrSuffisant = atrPercent > minAtr
 
-    // const adxChange = lastHistory.adx - thirdHistory.adx
-
+    const widestBBWInHistory = [...candlesHistory].slice(0, candlesHistory.length - 2).map(e => e?.indicators?.bbw || 0).sort((a, b) => b - a)[0]
+    const currentBBW = lastHistory.indicators.bbw
+    const isBBWExtreme = currentBBW > widestBBWInHistory
 
 
     // if (bollingerSignal && isAtrSuffisant && bollingerSignal.rsi < BOT_CONFIG.RSI_OVERSOLD) {
@@ -69,29 +66,22 @@ export async function handleKlineUpdate(data: any) {
     //   })
     // }
 
-    // if (lastHistory.adx < 20) return
+    ExecuteTrade(lastHistory.kline)
+
 
 
     // Detect breakout signals
-    const VolumeBreakOutSignal = detectBreakoutSignal(klineData.symbol);
+    const VolumeBreakOutSignal = detectBreakoutSignal(lastHistory.kline.symbol, atrPercent);
 
     if (!VolumeBreakOutSignal) return;
 
 
-    if (lastHistory.band.upper > VolumeBreakOutSignal.price) return
+    if (lastHistory.indicators.band.upper > VolumeBreakOutSignal.price) return
 
-    const largeWick = klineData.high / klineData.close >= 2
+    const largeWick = lastHistory.kline.high / lastHistory.kline.close >= 3
 
 
     breakOutSymbol = { symbol: VolumeBreakOutSignal.symbol, timestamp: VolumeBreakOutSignal.timestamp, closePrice: VolumeBreakOutSignal.price }
-
-
-    // adx ||= computeADX(SymbolKlinesHistory, BOT_CONFIG.CHANNEL_LOOKBACK - 1);
-    // trend ||= computeSuperTrendState(SymbolKlinesHistory).trend;
-
-    //first confirmation
-
-    console.log("→ Candidate breakout detected. Starting confirmation window...");
 
 
     triggeredAlerts++
@@ -118,37 +108,55 @@ export async function handleKlineUpdate(data: any) {
     const { buyRatio, buyersNum, sellersNum } = publicTradeConf(lastTrades) || {}
 
 
-    const finalDecision = isAtrSuffisant
-      && !largeWick
-      && buyersNum > 15
-      && beforeLastHistory.trend === "long"
-      && lastHistory.adx > 25
-      && thirdHistory.bbw < 0.05
-      ? 'genuine' : 'fake'
+    // const finalDecision = isAtrSuffisant
+    //   && !largeWick
+    //   && buyersNum > 15
+    //   && secondHistory.indicators.trend === "long"
+    //   && lastHistory.indicators.adx > 25
+    //   && thirdHistory.indicators.bbw < 0.05
+    //   ? 'genuine' : 'fake'
+
+    const finalDecision = (function () {
+      let whyNotGenuine = ""
+      if (largeWick)
+        whyNotGenuine = whyNotGenuine + 'wick too large -'
+      if (buyersNum < 15)
+        whyNotGenuine = whyNotGenuine + 'very few buyers -'
+      if (lastHistory.indicators.adx < 25)
+        whyNotGenuine = whyNotGenuine + 'no trend'
+      if (secondHistory.indicators.adx > 20 && secondHistory.indicators.trend === "short")
+        whyNotGenuine = whyNotGenuine + 'trend is bearer -'
+      if (!isBBWExtreme)
+        whyNotGenuine = whyNotGenuine + 'band is not extremely wide -'
+      return whyNotGenuine || "genuine"
+    })()
 
 
-      
+
     traderBoy().spikeDetected({
-      adx: lastHistory.adx,
-      trend: beforeLastHistory.trend,
+      adx: lastHistory.indicators.adx,
+      trend: secondHistory.indicators.trend,
       atr: VolumeBreakOutSignal.atrPercent,
       symbol: VolumeBreakOutSignal.symbol,
       largeWick,
-      bbw: `last: ${lastHistory.bbw}, third: ${thirdHistory.bbw}`,
+      bbw: `
+        last: ${lastHistory.indicators.bbw},
+        widest: ${widestBBWInHistory}
+       `,
       priceChange: VolumeBreakOutSignal.priceChange,
       buyersNum,
       buyRatio,
       sellersNum,
       imb: `
-$hasBarrier:${hasBarrier},
- totalSize: ${totalSize},
- windowPct: ${windowPct},
- asksInWindowCount: ${asksInWindowCount},
-bidsInWindowCount: ${bidsInWindowCount},
-direction: ${direction},
-imbalance: ${imbalance},
- minTotal: ${minTotal},
-reason: ${reason}
+        $hasBarrier:${hasBarrier},
+        totalSize: ${totalSize},
+        windowPct: ${windowPct},
+        asksInWindowCount: ${asksInWindowCount},
+        bidsInWindowCount: ${bidsInWindowCount},
+        direction: ${direction},
+        imbalance: ${JSON.stringify(imbalance)},
+        inTotal: ${minTotal},
+        reason: ${reason}
 
       `,
       finalDecision
@@ -156,7 +164,7 @@ reason: ${reason}
 
     if (finalDecision === "genuine") {
       //todo placeOrder
-      ExecuteTrade(klineData)
+      ExecuteTrade(lastHistory.kline)
     }
 
 
@@ -215,7 +223,7 @@ export function handleOrderBookUpdate(d: OrderbookResponseV5) {
     //
     const orderbook = { bids, asks };
     const midPrice = lastPrice;
-    const candles = klinesHistory.get(d.s)
+    const candles = CandleKline.get(d.s).map(e => e.kline)
     const avgVol = candles.slice(-20).reduce((s, c) => s + c.volume, 0) / 20;
 
     const res = detectBarrier(orderbook, candles, midPrice, avgVol, {

@@ -2,7 +2,7 @@
  * Processes Kline data and detects breakout signals
  */
 import { BOT_CONFIG } from './config';
-import { KlineData, BreakoutSignal, KlineAlert } from './types';
+import { KlineData, BreakoutSignal } from './types';
 import {
   calculateATR,
   calculateVolumeSpike,
@@ -14,12 +14,7 @@ import { CandleKline, updateHistory } from './candles_Prossess';
 export let processedKlines = 0
 export let detectedSignals = 0
 export let breakoutAnalyzed = 0
-// Data storage
-// export const klinesHistory = new Map<string, KlineData[]>();
-// export const Indicators = new Map<string, indicators[]>()
 
-
-export const klineAlerts = new Map<string, KlineAlert>();
 
 export function processKlineData(data: any): string | null {
   if (!data || !data.topic || !data.data) return null;
@@ -70,47 +65,6 @@ export function processKlineData(data: any): string | null {
   }
 }
 
-// export function updateKlinesHistory(symbol: string, klines: KlineData[]): void {
-//   if (!klinesHistory.has(symbol)) {
-//     klinesHistory.set(symbol, []);
-//   }
-
-//   const history = klinesHistory.get(symbol)!;
-//   history.push(...klines);
-
-//   if (history.length > 100) {
-//     klinesHistory.set(symbol, history.slice(-80));
-//   }
-// }
-
-// export function UpdateIndicatorsHistory(symbol: string, N = 0) {
-//   if (!Indicators.has(symbol)) {
-//     Indicators.set(symbol, []);
-//   }
-//   const history = Indicators.get(symbol)
-
-//   const candlesHistory = klinesHistory.get(symbol)
-
-//   for (let i = N; i >= 0; i--) {
-//     const klineArr = [...candlesHistory].slice(0, candlesHistory.length - i)
-//     const band = computeBollingerBand(klineArr);
-//     const adx = computeADX(klineArr);
-//     const { atr, trend } = computeSuperTrendState(klineArr);
-//     const bbw = (band.upper - band.lower) / band.sma;
-
-//     history.push({
-//       band,
-//       atr,
-//       trend,
-//       adx,
-//       bbw,
-//     })
-//   }
-//   if (history.length > 100) {
-//     Indicators.set(symbol, history.slice(-80));
-//   }
-
-// }
 
 export function detectBreakoutSignal(symbol: string, atrPercent: number): BreakoutSignal | null {
   // Only process confirmed (closed) candles
@@ -124,15 +78,8 @@ export function detectBreakoutSignal(symbol: string, atrPercent: number): Breako
   breakoutAnalyzed++
 
 
-  // if (!lastClosed.confirm || !historicalKlines.length) return null;
+  const volumes = historicalKlines.map(k => k.volume);
 
-
-
-  const volumes = historicalKlines.map(k => k.volume) || [];
-
-
-
-  // Calculate volume spike
 
   const volumeSpike = calculateVolumeSpike(lastClosed.volume, volumes);
 
@@ -141,9 +88,10 @@ export function detectBreakoutSignal(symbol: string, atrPercent: number): Breako
 
 
 
+  const priceChangeWithWick = (lastClosed.high - lastClosed.low) / lastClosed.low * 100
   const priceChange = (lastClosed.close - lastClosed.low) / lastClosed.low * 100
 
-  if (priceChange < (BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent) || priceChange < 1) return null
+  if (priceChangeWithWick < (BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent) || priceChangeWithWick < 1) return null
 
 
   detectedSignals++
@@ -162,19 +110,3 @@ export function detectBreakoutSignal(symbol: string, atrPercent: number): Breako
   };
 
 }
-
-
-/**
- * Cleans up old alerts
- */
-// export function cleanupKlineAlerts(): void {
-//   const now = Date.now();
-//   const maxAge = BOT_CONFIG.TIME_WINDOW_MS * 2;
-
-//   for (const [symbol, alert] of klineAlerts.entries()) {
-//     if (now - alert.timestamp > maxAge) {
-//       klineAlerts.delete(symbol);
-//     }
-//   }
-// }
-

@@ -3,7 +3,10 @@ import { BOT_CONFIG } from "tradingbot_kline/config";
 import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, tickersTopic, walletTopic } from "./types";
 import { KlineData } from "tradingbot_kline/types";
-import { subscribeToTickers, tickSizes } from "tradingbot_kline/api-client";
+import { subscribeToTickers, tickSizes, unsubscribeFromTickers } from "tradingbot_kline/api-client";
+import { AvailableBalance, computeSteppedSL, decideEntry, roundPrice } from "./risk-manager";
+import { addObjectToFile } from "./storage";
+import { sleep } from "tradingbot_kline/utiles";
 
 
 
@@ -16,6 +19,7 @@ interface values {
   triggerPrice?: number,
   orderStatus?: orderTopic["data"][number]["orderStatus"]
   ts?: number,
+  message: string,
   entryPosition?: {
     ts: number,
     size: number,
@@ -46,22 +50,19 @@ const Options = {
   // enable_time_sync: false,
 }
 
-// export function handleTickers(data: any) {
-//   const tickerData = Array.isArray(data.data) ? data.data[0] : data.data;
-//   if (!tickerData || !tickerData.symbol) return;
-//   symbolsPrices.set(tickerData.symbol, Number(tickerData.lastPrice))
-// }
 
-let AvailableBalance: number = BOT_CONFIG.INITIAL_BALLANCE
 let investedSymbols = new Map<string, values>()
 
 
 const updateInvestedS = (key: string, values: values) => {
-  if (!investedSymbols.has(key)) investedSymbols.set(key, {})
+  if (!investedSymbols.has(key)) investedSymbols.set(key, { message: "new invest" })
   const d = investedSymbols.get(key)
   Object.keys(values).forEach(v => {
-    d[v] = values[v]
+    if (values[v]) {
+      d[v] = values[v]
+    }
   })
+  addObjectToFile(key, d)
 }
 
 
@@ -75,28 +76,43 @@ export function handleTickers(res: tickersTopic) {
 
   const { symbol, lastPrice } = tickerData
 
-  const { orderId, entryPosition, qty, entryPrice } = investedSymbols.get(tickerData.symbol)
+  const { orderId, entryPosition, qty, entryPrice, ts, orderStatus } = investedSymbols.get(tickerData.symbol)
+
+
+  if (orderStatus === "Untriggered") {
+    if (ts + (+BOT_CONFIG.KLINE_INTERVAL * 60_000 - 10_000) < Date.now()) {
+      console.count("ticker Untriggered")
+      logger.warn("Untriggered is too old, cancel order///")
+      cancelOrder({
+        symbol,
+        orderId
+      })
+    }
+    return
+  }
 
   //take profit
   if (+lastPrice > entryPrice * (1 + BOT_CONFIG.ON_TAKE_PROFIT)) {
+    console.count("lastprice > entryeprice")
     exitAll({
       symbol,
       qty,
     })
     return
   }
-  if (entryPosition?.ts > Date.now() + (1000 * 60 * 60)) {// passed 1h after entry
-    //todo
-    exitAll({
-      symbol,
-      qty,
-    })
-    return
-  }
+  // if (entryPosition?.ts > Date.now() + (1000 * 60 * 60)) {// passed 1h after entry
+  //   //todo
+  //   exitAll({
+  //     symbol,
+  //     qty,
+  //   })
+  //   return
+  // }
 
 
   // update sl if stop lost change
   const nextSL = computeSteppedSL(entryPrice, +lastPrice, entryPosition.xPercent)
+  console.count("nextSL")
   if (nextSL > entryPosition.LastSL) {
     amendOrder({
       symbol,
@@ -107,8 +123,8 @@ export function handleTickers(res: tickersTopic) {
       entryPosition: {
         ...entryPosition,
         LastSL: nextSL,
-
-      }
+      },
+      message: "amendOrder"
     })
   }
 
@@ -117,87 +133,115 @@ export function handleTickers(res: tickersTopic) {
 const wsClient = new WebsocketClient(Options)
 
 
-wsClient.subscribe(["order", "execution", "outboundAccountInfo", "executionReport", "position", "wallet"], "v5Private")
+wsClient.subscribe(["order", "execution", "position", "wallet"], "v5Private")
 
-wsClient.on("update", (res: any) => {
-  if (res.topic.includes("tickers")) {
+wsClient.on("update", async (res: any) => {
+  console.log("🚀 ~ res.topic:", res.topic)
+  if (res.topic.includes("tickers"))
     handleTickers(res)
-  }
-  if (res.topic === "wallet") {
 
-    //todo AvailableBalance = +(res as walletTopic).data[0].totalAvailableBalance
-  }
-  //todo update investedSymbols
+  if (res.topic === "wallet")
+    AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance)
+
   if (res.topic === "execution") {
     const { symbol, execFee, execId, execQty, execTime, orderId, execValue, execPrice, side } = (res as executionTopic).data[0]
-    console.log("🚀 ~ res:", res)
+    console.log("🚀 ~ execQty:", execQty)
     if (side === "Buy") {
       updateInvestedS(symbol, {
         orderId,
         usdtValue: +execValue,
         entryPrice: +execPrice,
         qty: +execQty,
-        execFee: +execFee
+        execFee: +execFee,
+        message: "buy execution"
       })
     }
+    console.count("execution")
 
   }
   if (res.topic === "order") {
-    const { orderId, symbol, side, triggerPrice, orderStatus, cumExecQty } = (res as orderTopic).data[0]
+    const { orderId, symbol, side, triggerPrice, orderStatus, qty, cumExecQty, cumExecFee } = (res as orderTopic).data[0]
     if (side === "Buy") {
       updateInvestedS(symbol, {
         orderId,
         triggerPrice: +triggerPrice,
-        orderStatus
+        orderStatus,
+        message: "buy order",
+        usdtValue: +qty,
+        qty: +cumExecQty,
+
       })
-      if (orderStatus === "Triggered") {
-        placeStopLoss({
-          symbol,
-          quantity: +cumExecQty,
-          triggerPrice: investedSymbols.get(symbol).entryPosition.LastSL
+      console.count("order buy")
+      if (orderStatus === "Filled") {
+
+        console.count("filled")
+        updateInvestedS(symbol, {
+          qty: +cumExecQty,
+          message: "filled"
         })
-      }
+      } else
+        if (orderStatus === "Triggered") {
+          await sleep(2000)
+          console.count("triggered")
+          placeStopLoss({
+            symbol,
+            quantity: +cumExecQty - +cumExecFee,
+            triggerPrice: investedSymbols.get(symbol).entryPosition.LastSL
+          })
+        } else
+          if (orderStatus === "Deactivated") {
+            console.count("diactivated")
+            investedSymbols.delete(symbol)
+            unsubscribeFromTickers([symbol])
+          }
+
     } else {
       if (orderStatus === "Filled") {
+        console.count("sell filled")
         //todo store data (optional)
-        investedSymbols.set(symbol, {})
-        wsClient.unsubscribe(`tickers.${symbol}`)
+        investedSymbols.delete(symbol)
+        unsubscribeFromTickers([symbol])
       }
     }
   }
-  // if (data.topic === "order") {
-  //   console.log('order update', data)
-  // }
-  // if (data.topic === "execution") {
-  //   console.log('execution update', data)
-  // }
 })
-
+wsClient.on("exception", (exception) => {
+  console.log("🚀 ~ exception:", exception)
+})
+wsClient.on("open", () => {
+  logger.info('WebSocket connected to Bybit private Kline stream');
+  console.log('✅ WebSocket connected to Bybit private Kline stream');
+},)
+wsClient.on("open", (data: any) => {
+  if (data.op === 'subscribe') {
+    logger.info('Subscribed to Kline stream', { requestId: data.req_id });
+    console.log('✅ Subscribed to Kline stream:', data.req_id || 'unknown');
+  }
+})
+wsClient.on("close", () => {
+  logger.warn('WebSocket private connection closed');
+  console.log('WebSocket private connection closed');
+})
 
 
 async function placeOrder(params: { symbol: string, closePrice: number, priceChange: number }) {
   const { active, entry, partialTake, risk, size, stop, priceChangePct } = decideEntry(params.closePrice, params.priceChange)
   const roundedSize = roundPrice(size, tickSizes[params.symbol])
-  console.log("🚀 ~ placeOrder ~ tickSizes[params.symbol]:", tickSizes[params.symbol])
-  console.log("🚀 ~ placeOrder ~ roundedSize:", roundedSize)
   const roundedEntry = roundPrice(entry, tickSizes[params.symbol])
-  console.log("🚀 ~ placeOrder ~ roundedEntry:", roundedEntry)
   updateInvestedS(params.symbol, {
     entryPosition: {
       entry: roundedEntry,
       LastSL: stop,
       size: roundedSize,
       xPercent: priceChangePct,
-      ts: Date.now()
-    }
+      ts: Date.now(),
+    },
+    message: "placeOrder"
   })
   try {
-    const client = new RestClientV5(Options)
-
-    const order = await client.submitOrder({
+    const order = await new RestClientV5(Options).submitOrder({
       category: "spot",
       orderType: 'Market',
-      // price: entry.toString(),
       symbol: params.symbol,
       side: "Buy",
       qty: roundedSize.toString(),
@@ -206,9 +250,10 @@ async function placeOrder(params: { symbol: string, closePrice: number, priceCha
       orderFilter: "StopOrder",
       triggerPrice: roundedEntry.toString()
     })
+    console.count("second")
     console.log("🚀 ~ placeOrder ~ order:", order)
 
-    // return order.result.orderId
+    return order.result.orderId
   } catch (error) {
     console.log("🚀 ~ placeOrder ~ error:", error)
     return null
@@ -223,12 +268,13 @@ async function placeStopLoss(params: { symbol: string, quantity: number, trigger
     symbol: params.symbol,
     orderType: 'Market',
     side: "Sell",
+    orderFilter: "StopOrder",
     qty: roundedQuantity.toString(),
     triggerPrice: roundedTP.toString(),
     triggerDirection: 2,
     timeInForce: "GTC"
   })
-  console.log("🚀 ~ placeOrder ~ order:", order)
+  console.log("🚀 ~ submitOrder ~ order:", order)
   return order.result.orderId
 }
 async function amendOrder(params: { symbol: string, orderId: string, nextSL: number }) {
@@ -240,7 +286,21 @@ async function amendOrder(params: { symbol: string, orderId: string, nextSL: num
       orderId: params.orderId,
       triggerPrice: roundedSL.toString(),
     })
-    console.log("🚀 ~ placeOrder ~ order:", order.result)
+    console.log("🚀 ~ amendOrder ~ order:", order.result)
+    return order.result.orderId
+  } catch (error) {
+    logger.error(error)
+  }
+}
+async function cancelOrder(params: { symbol: string, orderId: string }) {
+  try {
+    const order = await new RestClientV5(Options).cancelOrder({
+      category: "spot",
+      symbol: params.symbol,
+      orderId: params.orderId,
+      orderFilter: "StopOrder",
+    })
+    console.log("🚀 ~ cancelOrder ~ order:", order.result)
     return order.result.orderId
   } catch (error) {
     logger.error(error)
@@ -266,83 +326,7 @@ async function exitAll(params: { symbol: string, qty: number }) {
   }
 }
 
-function decideEntry(currentPrice: number, priceChange: number) {
-  console.log("🚀 ~ decideEntry ~ priceChange:", priceChange)
-  console.log("🚀 ~ decideEntry ~ currentPrice:", currentPrice)
-  const riskPct = BOT_CONFIG.RISK_PERCENT // qte willing to loss every trade
 
-
-  const entry = currentPrice * 1.001
-  console.log("🚀 ~ decideEntry ~ entry:", entry)
-  const priceChangePct = priceChange * 100 / currentPrice
-  console.log("🚀 ~ decideEntry ~ priceChangePct:", priceChangePct)
-  const stop = computeSteppedSL(entry, currentPrice, priceChangePct)
-  console.log("🚀 ~ decideEntry ~ stop:", stop)
-  const risk = entry - stop
-  console.log("🚀 ~ decideEntry ~ risk:", risk)
-  const dollarRisk = AvailableBalance * riskPct / 100
-  console.log("🚀 ~ decideEntry ~ dollarRisk:", dollarRisk)
-  const size = Math.min(dollarRisk / risk, AvailableBalance)
-  console.log("🚀 ~ decideEntry ~ size:", size)
-
-  //todo size > liquidity in 0.5% order book  then size = li
-
-
-  return { active: true, entry, partialTake: true, risk, stop, size, priceChangePct }
-
-}
-
-
-/**
- * Compute stepped stop loss price based on your break-even + moonshot logic
- *
- * @param entryPrice  Entry price of the trade
- * @param currentPrice  Current market price
- * @param xPercent  Step size in percent (e.g. 2 for 2%)
- * @returns New stop loss price
- */
-
-function computeSteppedSL(entryPrice: number, currentPrice: number, xPercent: number): number {
-
-  const x = Math.abs(Math.min(xPercent / 100, BOT_CONFIG.MAX_LOST_PER_TRADE));//max lost in a trade
-  console.log("🚀 ~ computeSteppedSL ~ x:", x)
-
-  // Initial SL: entry - x%
-  let sl = entryPrice * (1 - x);
-
-  // If price has moved up at least x% → move SL to break-even
-  if (currentPrice >= entryPrice * (1 + x)) {
-    sl = entryPrice;
-  }
-
-  // For every additional 2x% above entry, SL moves up by +x% of entry
-  const gainFromEntry = currentPrice - entryPrice;
-  const stepSize = entryPrice * 2 * x;
-  if (gainFromEntry >= stepSize) {
-    const steps = Math.floor(gainFromEntry / stepSize); // how many 4x% blocks passed
-    sl = entryPrice * (1 + steps * x);
-  }
-
-  return sl
-}
-
-// /** Buffer of public trades (we keep a short rolling buffer used during confirmation) */
-// let recentTrades: { side: "Buy" | "Sell"; sizeBase: number; price: number; ts: number }[] = [];
-
-// /** push trade into rolling buffer and drop old items beyond a certain ms window */
-// function storeRecentTrade(side: "Buy" | "Sell", sizeBase: number, price: number, ts: number) {
-//   recentTrades.push({ side, sizeBase, price, ts });
-//   // keep only last 10s to be safe; other functions will filter shorter windows
-//   const cutoff = Date.now() - 10_000;
-//   while (recentTrades.length && recentTrades[0].ts < cutoff) recentTrades.shift();
-// }
-
-// round price to tick size
-function roundPrice(price: number, tickSize: number): number {
-  const precision = Math.log10(1 / tickSize)
-  const multiplier = 1 / tickSize;
-  return Number((Math.floor(price * multiplier) / multiplier).toFixed(precision));
-}
 
 export async function ExecuteTrade(kline: KlineData) {
   const { close, open, turnover, symbol } = kline
@@ -350,6 +334,7 @@ export async function ExecuteTrade(kline: KlineData) {
     logger.warn(`${symbol} already invested in`)
     return
   }
+  console.count("first")
   const orderId = await placeOrder({
     symbol,
     closePrice: close,

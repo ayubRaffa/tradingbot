@@ -60,7 +60,7 @@ export interface SlippageModel {
 
 export interface tickersTopic {
   "topic": "tickers.BTCUSDT",
-  "type": "snapshot"|"delta",
+  "type": "snapshot" | "delta",
   "data": {
     "symbol": "BTCUSDT",
     "tickDirection": "PlusTick",
@@ -100,7 +100,7 @@ export interface orderTopic {
     blockTradeId: "",
     side: "Buy" | "Sell",
     positionIdx: 0,
-    orderStatus: "Filled" | "Untriggered" | "Triggered" | "Rejected",
+    orderStatus: "Filled" | "Untriggered" | "Triggered" | "Rejected" | "Deactivated",
     cancelType: "UNKNOWN",
     rejectReason: "EC_NoError",
     timeInForce: "IOC",

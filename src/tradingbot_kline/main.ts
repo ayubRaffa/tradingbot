@@ -7,9 +7,9 @@ import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, GetKlineHi
 import { detectedSignals, processedKlines, breakoutAnalyzed } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
-import { handleKlineUpdate, triggeredAlerts } from './Handler';
+import { handleKlineUpdate, triggeredAlerts } from './Handlers';
 import { sleep } from './utiles';
-import { handleTickers } from './trades/order';
+import { handleTickers } from './trades/trading';
 export let monitoredSymbols: string[] = [];
 
 export let displayInterval: NodeJS.Timeout
@@ -50,9 +50,9 @@ export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = ne
 const wsEventHandlers = {
   update: (data) => {
     if (!data.topic) { console.log('no topic'); return };
-    if (data.topic.startsWith("kline")) handleKlineUpdate(data);
+    if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
     // else if (data.topic.startsWith("publicTrade")) handlePublicTradeUpdate(data);
-    else if (data.topic.startsWith("tickers")) handleTickers(data);
+    if (data.topic.startsWith("tickers")) return handleTickers(data);
     // else if (data.topic.startsWith("orderbook")) handleOrderBookUpdate(data)
   },
   message: (message) => {
@@ -120,10 +120,9 @@ async function startMonitoring(): Promise<void> {
     // Get initial symbols
     await getSymbols();
 
-     await loadTickSizes();
+    await loadTickSizes();
 
 
-    console.log("🚀 ~ startMonitoring ~ monitoredSymbols:", monitoredSymbols)
 
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols to monitor');
@@ -138,6 +137,7 @@ async function startMonitoring(): Promise<void> {
 
     monitor()
 
+    logger.info(monitoredSymbols.length)
 
     // Initialize WebSocket connection
     initializeKlineWebSocket(wsEventHandlers);
@@ -148,6 +148,7 @@ async function startMonitoring(): Promise<void> {
 
 
     displayInterval = setInterval(displayStatus, BOT_CONFIG.DISPLAY_INTERVAL_MS);
+    displayStatus()
     // const cleanupInterval = setInterval(cleanupKlineAlerts, BOT_CONFIG.REFRESH_INTERVAL_MS);
     // const regimeCheckInterval = setInterval(checkMarketRegime, 60000); // Check regime every minute
 

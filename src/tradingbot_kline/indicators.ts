@@ -108,7 +108,6 @@ function safeAvg(arr: number[]): number {
   return arr.reduce((s, x) => s + x, 0) / arr.length;
 }
 
-
 /**
  * computeADX
  * - Returns ADX( period ) computed using standard Wilder smoothing
@@ -313,45 +312,6 @@ export function calculateATR(kline: KlineData[], period = 14): number {
   return calculateSMA(trueRanges, period);
 }
 
-/**
- * Calculates Bollinger Bands
- */
-
-
-
-
-// function computeBollingerBands(
-//   candles: KlineData[],
-//   period = 20,
-//   stdDevMultiplier = 2
-// ): BollingerBand[] {
-//   const results: BollingerBand[] = [];
-
-//   for (let i = period - 1; i < candles.length; i++) {
-//     const slice = candles.slice(i - period + 1, i + 1);
-//     const closes = slice.map(c => c.close);
-
-//     // mean
-//     const sma = closes.reduce((a, b) => a + b, 0) / period;
-
-//     // variance -> std dev
-//     const variance =
-//       closes.reduce((sum, c) => sum + Math.pow(c - sma, 2), 0) / period;
-//     const stdDev = Math.sqrt(variance);
-
-//     results.push({
-//       timestamp: candles[i].timestamp,
-//       sma,
-//       upper: sma + stdDevMultiplier * stdDev,
-//       lower: sma - stdDevMultiplier * stdDev,
-//     });
-//   }
-
-//   return results;
-// }
-
-
-
 
 export function computeBollingerBand(
   candles: KlineData[]
@@ -382,13 +342,14 @@ export function computeBollingerBand(
 }
 
 
-
-
 /**
  * Calculates volume spike ratio
  */
 export function calculateVolumeSpike(currentVolume: number, volumeHistory: number[]): number {
-  // if (volumeHistory.length < BOT_CONFIG.VOLUME_AVERAGE_PERIOD) return 1;
+  volumeHistory.length = Math.min(volumeHistory.length, BOT_CONFIG.VOLUME_AVERAGE_PERIOD)
+
+  if (volumeHistory.length < BOT_CONFIG.VOLUME_AVERAGE_PERIOD ) return 1;
+
 
   const biggestVolume = volumeHistory.sort()[volumeHistory.length - 1]
 

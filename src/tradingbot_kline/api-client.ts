@@ -3,7 +3,7 @@
  */
 
 import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
-import { BOT_CONFIG, WS_CONFIG } from './config';
+import { BOT_CONFIG } from './config';
 import { TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
@@ -13,11 +13,9 @@ import { updateHistory } from './candles_Prossess';
 export let tickSizes: Record<string, number>
 
 
-let wsClient = new WebsocketClient(WS_CONFIG);
+let wsClient = new WebsocketClient({ testnet: false });
 
-export const restClient = new RestClientV5({
-  // testnet: true
-});
+export const restClient = new RestClientV5();
 
 /**
  * Initializes WebSocket connection for Kline data
@@ -35,7 +33,7 @@ export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...arg
 }
 export async function getSymbols(): Promise<TickerData[]> {
   const minVolume = BOT_CONFIG.MINIMUM_VOLUME
-  // const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
+  const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
   try {
     logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
@@ -66,8 +64,7 @@ export async function getSymbols(): Promise<TickerData[]> {
         turnover24h: parseFloat(ticker.turnover24h || '0')
       }))
       .sort((a, b) => b.volume24h - a.volume24h) // Sort by volume descending
-      .slice(0, 7);
-
+      .slice(0, limit);
 
     updateMonitoredSymbol(symbolData.map(e => e.symbol))
 
@@ -81,7 +78,7 @@ export async function getSymbols(): Promise<TickerData[]> {
 
 // load tick sizes once
 export async function loadTickSizes() {
-  const res = await restClient.getInstrumentsInfo({ category:"spot" });
+  const res = await restClient.getInstrumentsInfo({ category: "spot" });
   const map: Record<string, number> = {};
   for (const instrument of res.result.list) {
     map[instrument.symbol] = parseFloat(instrument.priceFilter.tickSize);
@@ -136,7 +133,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
 
         const klines = candlesList.map(k => klineData(k)).reverse()
 
-        // if (!isNoisyMarket(klines)) {
+        //todo  // if (!isNoisyMarket(klines)) {
         klines.forEach(kline => {
           updateHistory(key, kline)
         })
@@ -148,24 +145,37 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
       }
 
     }
-    if (monitoredSymbols.length > BOT_CONFIG.MAX_MONITORED_SYMBOLS) {
-      monitoredSymbols.length = BOT_CONFIG.MAX_MONITORED_SYMBOLS
-      updateMonitoredSymbol(monitoredSymbols)
-    }
+    // if (monitoredSymbols.length > BOT_CONFIG.MAX_MONITORED_SYMBOLS) {
+    //   monitoredSymbols.length = BOT_CONFIG.MAX_MONITORED_SYMBOLS
+    //   updateMonitoredSymbol(monitoredSymbols)
+    // }
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
 
   }
 }
-
 export function subscribeToTickers(symbols: string[]): boolean {
+  console.log("🚀 ~ subscribeToTickers ~ symbols:", symbols)
   if (!wsClient || !symbols.length) return false;
 
   try {
     const topics = symbols.map(symbol => `tickers.${symbol}`);
     wsClient.subscribeV5(topics, 'spot');
-    console.log(`Subscribed to ${symbols.length} symbols`);
+    console.log(`Subscribed to tickers ${symbols.length} symbols`);
+    return true;
+  } catch (error) {
+    console.error('Subscription error:', (error as Error).message);
+    return false;
+  }
+}
+export function unsubscribeFromTickers(symbols: string[]): boolean {
+  if (!wsClient || !symbols.length) return false;
+
+  try {
+    const topics = symbols.map(symbol => `tickers.${symbol}`);
+    wsClient.unsubscribeV5(topics, 'spot');
+    console.log(`unSubscribed from ${symbols.length} tickers`);
     return true;
   } catch (error) {
     console.error('Subscription error:', (error as Error).message);
@@ -228,58 +238,58 @@ export function closeWebSocket(): void {
 
 
 
-export function subscribeToOrderBook(symbols: string[]) {
-  if (!wsClient) return false;
-  const interval = BOT_CONFIG.ORDERBOOK_INTERVAL
+// export function subscribeToOrderBook(symbols: string[]) {
+//   if (!wsClient) return false;
+//   const interval = BOT_CONFIG.ORDERBOOK_INTERVAL
 
-  try {
-    const topics = symbols.map(symbol => `orderbook.${interval}.${symbol}`);
+//   try {
+//     const topics = symbols.map(symbol => `orderbook.${interval}.${symbol}`);
 
-    wsClient.subscribeV5(topics, 'spot');
-    logger.info(`Subscribed to symbols orderbook.${interval} stream`);
-    return true;
-  } catch (error) {
-    logger.error('Kline subscription error:', (error as Error).message);
-    return false;
-  }
-}
-export function unsubscribeToOrderBook(symbol: string) {
-  if (!wsClient) return false;
-  const interval = BOT_CONFIG.ORDERBOOK_INTERVAL
+//     wsClient.subscribeV5(topics, 'spot');
+//     logger.info(`Subscribed to symbols orderbook.${interval} stream`);
+//     return true;
+//   } catch (error) {
+//     logger.error('Kline subscription error:', (error as Error).message);
+//     return false;
+//   }
+// }
+// export function unsubscribeToOrderBook(symbol: string) {
+//   if (!wsClient) return false;
+//   const interval = BOT_CONFIG.ORDERBOOK_INTERVAL
 
-  try {
+//   try {
 
-    wsClient.unsubscribeV5(`orderbook.${interval}.${symbol}`, 'spot');
-    logger.info(` ${symbol} unSubscribed from  orderbook.50 stream`);
-    return true;
-  } catch (error) {
-    logger.error('Kline unsubscription error:', (error as Error).message);
-    return false;
-  }
-}
-export function subscribeToPublicTrade(symbol: string) {
-  if (!wsClient) return false;
+//     wsClient.unsubscribeV5(`orderbook.${interval}.${symbol}`, 'spot');
+//     logger.info(` ${symbol} unSubscribed from  orderbook.50 stream`);
+//     return true;
+//   } catch (error) {
+//     logger.error('Kline unsubscription error:', (error as Error).message);
+//     return false;
+//   }
+// }
+// export function subscribeToPublicTrade(symbol: string) {
+//   if (!wsClient) return false;
 
-  try {
+//   try {
 
-    wsClient.subscribeV5(`publicTrade.${symbol}`, 'spot');
-    logger.info(`Subscribed to ${symbol} PublicTrade.50 stream`);
-    return true;
-  } catch (error) {
-    logger.error('Kline subscription error:', (error as Error).message);
-    return false;
-  }
-}
-export function unsubscribeToPublicTrade(symbol: string) {
-  if (!wsClient) return false;
+//     wsClient.subscribeV5(`publicTrade.${symbol}`, 'spot');
+//     logger.info(`Subscribed to ${symbol} PublicTrade.50 stream`);
+//     return true;
+//   } catch (error) {
+//     logger.error('Kline subscription error:', (error as Error).message);
+//     return false;
+//   }
+// }
+// export function unsubscribeToPublicTrade(symbol: string) {
+//   if (!wsClient) return false;
 
-  try {
+//   try {
 
-    wsClient.unsubscribeV5(`orderbook.50.${symbol}`, 'spot');
-    logger.info(` ${symbol} unSubscribed from  orderbook.50 stream`);
-    return true;
-  } catch (error) {
-    logger.error('Kline unsubscription error:', (error as Error).message);
-    return false;
-  }
-}
+//     wsClient.unsubscribeV5(`orderbook.50.${symbol}`, 'spot');
+//     logger.info(` ${symbol} unSubscribed from  orderbook.50 stream`);
+//     return true;
+//   } catch (error) {
+//     logger.error('Kline unsubscription error:', (error as Error).message);
+//     return false;
+//   }
+// }

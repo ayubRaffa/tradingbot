@@ -7,7 +7,7 @@ import { TradeBuffer } from "./types";
 import { restClient } from "./api-client";
 import { BOT_CONFIG } from "./config";
 import { detectBarrier } from "./orderbook_barrierd";
-import { ExecuteTrade } from "./trades/order";
+import { ExecuteTrade } from "./trades/trading";
 import { CandleKline } from "./candles_Prossess";
 import { publicTradeConf } from "./indicators";
 
@@ -16,15 +16,9 @@ import { publicTradeConf } from "./indicators";
 
 export let triggeredAlerts = 0
 
-type TradeMsg = { T: number; v: string; p: string; S: "Buy" | "Sell"; L?: string; i?: string };
-
-// const symbolsPrices = new Map<string, number>()
-
 
 export const minAtr = Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
-// Latest executed trade price — used to check price follow-through relative to breakout close
-// export let lastTradePrice = 0;
 
 
 export let breakOutSymbol: { timestamp: number, symbol: string, closePrice: number } = { symbol: '', timestamp: 0, closePrice: 0 }
@@ -52,22 +46,6 @@ export async function handleKlineUpdate(data: any) {
     const widestBBWInHistory = [...candlesHistory].slice(0, candlesHistory.length - 2).map(e => e?.indicators?.bbw || 0).sort((a, b) => b - a)[0]
     const currentBBW = lastHistory.indicators.bbw
     const isBBWExtreme = currentBBW > widestBBWInHistory
-
-
-    // if (bollingerSignal && isAtrSuffisant && bollingerSignal.rsi < BOT_CONFIG.RSI_OVERSOLD) {
-    //   traderBoy().bollingerAlert({
-    //     symbol: klineData.symbol,
-    //     adxChange,
-    //     atr: atrPercent,
-    //     isAtrSuffisant,
-    //     trend: lastHistory.trend,
-    //     bollingerSignal,
-    //     lowerB: bollingerSignal.bollinger.lower
-    //   })
-    // }
-
-    ExecuteTrade(lastHistory.kline)
-
 
 
     // Detect breakout signals
@@ -101,20 +79,12 @@ export async function handleKlineUpdate(data: any) {
       })
     ])
 
-    const { hasBarrier, totalSize, windowPct, asksInWindowCount, bidsInWindowCount, direction, imbalance, minTotal, reason } = handleOrderBookUpdate(OrderBook.result) || {}
+    const { hasBarrier, totalSize, windowPct, asksInWindowCount, bidsInWindowCount, direction, imbalance: { sizeImbalance, weightedImbalance }, minTotal, reason } = handleOrderBookUpdate(OrderBook.result) || {}
 
 
     const lastTrades = handlePublicTradeUpdate(PublicTrade.result.list)
     const { buyRatio, buyersNum, sellersNum } = publicTradeConf(lastTrades) || {}
 
-
-    // const finalDecision = isAtrSuffisant
-    //   && !largeWick
-    //   && buyersNum > 15
-    //   && secondHistory.indicators.trend === "long"
-    //   && lastHistory.indicators.adx > 25
-    //   && thirdHistory.indicators.bbw < 0.05
-    //   ? 'genuine' : 'fake'
 
     const finalDecision = (function () {
       let whyNotGenuine = ""
@@ -123,7 +93,7 @@ export async function handleKlineUpdate(data: any) {
       if (buyersNum < 15)
         whyNotGenuine = whyNotGenuine + 'very few buyers -'
       if (lastHistory.indicators.adx < 25)
-        whyNotGenuine = whyNotGenuine + 'no trend'
+        whyNotGenuine = whyNotGenuine + 'no trend _'
       if (secondHistory.indicators.adx > 20 && secondHistory.indicators.trend === "short")
         whyNotGenuine = whyNotGenuine + 'trend is bearer -'
       if (!isBBWExtreme)
@@ -149,22 +119,29 @@ export async function handleKlineUpdate(data: any) {
       sellersNum,
       imb: `
         $hasBarrier:${hasBarrier},
+        direction: ${direction},
+
         totalSize: ${totalSize},
-        windowPct: ${windowPct},
+
         asksInWindowCount: ${asksInWindowCount},
         bidsInWindowCount: ${bidsInWindowCount},
-        direction: ${direction},
-        imbalance: ${JSON.stringify(imbalance)},
-        inTotal: ${minTotal},
+
+        imbalance:
+          sizeImbalance: ${sizeImbalance}
+          weightedImbalance: ${weightedImbalance},
+        minTotal: ${minTotal},
+
         reason: ${reason}
 
       `,
       finalDecision
     })
 
+    //todo confidence
+
+    ExecuteTrade(lastHistory.kline)
+    // ExecuteTrade(lastHistory.kline)
     if (finalDecision === "genuine") {
-      //todo placeOrder
-      ExecuteTrade(lastHistory.kline)
     }
 
 
@@ -200,10 +177,6 @@ export function handlePublicTradeUpdate(trades) {
   return lastNMinuteTradeBuffer
 }
 
-/** how many top orderbook levels to use when summing depth */
-const IMB_TOP_LEVELS = 100;
-/** how far around mid price we consider for imbalance (±pct) */
-const IMB_PCT = 0.01; // ±1%
 export function handleOrderBookUpdate(d: OrderbookResponseV5) {
   // const d: OrderbookResponseV5 = Array.isArray(msg.data) ? msg.data[0] : msg.data;
   if (d && d.a && d.b) {

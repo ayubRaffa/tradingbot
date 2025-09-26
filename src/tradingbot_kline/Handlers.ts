@@ -51,7 +51,7 @@ export async function handleKlineUpdate(data: any) {
 
     //*green Candle
     const priceChange = lastHistory.kline.close - lastHistory.kline.open
-    if (priceChange > 0) return
+    if (priceChange < 0) return
 
 
     //*price change
@@ -65,6 +65,8 @@ export async function handleKlineUpdate(data: any) {
 
     //*atr spike
     if (priceChange < prevHistory.indicators.atr * BOT_CONFIG.ATR_SPIKE_THRESHOLD) {
+      console.log("🚀 ~ handleKlineUpdate ~ priceChange:", priceChange)
+      console.log("🚀 ~ handleKlineUpdate ~ prevHistory.indicators.atr:", prevHistory.indicators.atr)
       console.count("atr spike")
       return
     }

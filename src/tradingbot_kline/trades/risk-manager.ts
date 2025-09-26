@@ -1,5 +1,5 @@
 import { instruments } from "tradingbot_kline/api-client"
-import { BOT_CONFIG } from "tradingbot_kline/config"
+import { BOT_CONFIG, TRADING_CONF } from "tradingbot_kline/config"
 import { RestClientV5 } from "bybit-api";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
@@ -29,7 +29,6 @@ export let AvailableBalance: (newBalance?: number) => number | Promise<number> =
   if (b) return b
   try {
     const res = (await new RestClientV5(Options).getWalletBalance({ accountType: "UNIFIED" }))
-    console.log("🚀 ~ AvailableBalance ~ availableB:", res.result.list)
     return +res.result.list[0].totalAvailableBalance
   } catch (error) {
     logger.error("🚀 ~ AvailableBalance ~ error:", error)
@@ -38,9 +37,11 @@ export let AvailableBalance: (newBalance?: number) => number | Promise<number> =
 }
 
 
-const maxSizeFn = async () => (await AvailableBalance() * (1 - BOT_CONFIG.EXCHANGE_FEE)) * BOT_CONFIG.MAX_SIZE
+const maxSizeFn = async () => (await AvailableBalance()) * TRADING_CONF.MAX_SIZE
 
 export async function decideEntry(currentPrice: number, priceChange: number) {
+  console.log("🚀 ~ decideEntry ~ currentPrice:", currentPrice)
+  console.log("🚀 ~ decideEntry ~ priceChange:", priceChange)
   const riskPct = BOT_CONFIG.RISK_PERCENT // qte willing to loss every trade
 
   const maxSize = await maxSizeFn()
@@ -50,10 +51,15 @@ export async function decideEntry(currentPrice: number, priceChange: number) {
   console.log("🚀 ~ decideEntry ~ entry:", entry)
   const priceChangePct = priceChange * 100 / currentPrice
   const stop = computeSteppedSL(entry, currentPrice, priceChangePct)
+  console.log("🚀 ~ decideEntry ~ stop:", stop)
   const risk = entry - stop
+  console.log("🚀 ~ decideEntry ~ risk:", risk)
   const dollarRisk = maxSize * riskPct / 100
-  const size = Math.min(dollarRisk / risk, maxSize)
+  console.log("🚀 ~ decideEntry ~ dollarRisk:", dollarRisk)
+  const size = Math.min(dollarRisk / risk, maxSize) * (1 - TRADING_CONF.EXCHANGE_FEE)
+  console.log("🚀 ~ decideEntry ~ size:", size)
 
+  console.log("🚀 ~ decideEntry ~ minSize:", minSize)
   if (size < minSize) {
     logger.error('size is smaller than the min size')
     await traderBoy().send(`error: size<minSize`)
@@ -79,19 +85,25 @@ export async function decideEntry(currentPrice: number, priceChange: number) {
 
 export function computeSteppedSL(entryPrice: number, currentPrice: number, xPercent: number): number {
 
-  const x = Math.abs(Math.min(xPercent / 100, BOT_CONFIG.MAX_LOST_PER_TRADE));//max lost in a trade
+  let x = (Math.min(Math.abs(xPercent) / 100, TRADING_CONF.MAX_LOST_PER_TRADE));//max lost in a trade
+
+  x = Math.max(x, TRADING_CONF.MIN_LOST)
+  console.log("🚀 ~ computeSteppedSL ~ x :", x)
 
   // Initial SL: entry - x%
   let sl = entryPrice * (1 - x);
+  console.log("🚀 ~ computeSteppedSL ~ sl:", sl)
 
   // If price has moved up at least x% → move SL to break-even
   if (currentPrice >= entryPrice * (1 + x)) {
     sl = entryPrice;
+    console.log("🚀 ~ computeSteppedSL ~ sl: 2", sl)
   }
 
   // For every additional 2x% above entry, SL moves up by +x% of entry
   const gainFromEntry = currentPrice - entryPrice;
   const stepSize = entryPrice * 2 * x;
+  console.log("🚀 ~ computeSteppedSL ~ sl:3", sl)
   if (gainFromEntry >= stepSize) {
     const steps = Math.floor(gainFromEntry / stepSize); // how many 4x% blocks passed
     sl = entryPrice * (1 + steps * x);
@@ -130,19 +142,20 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty?: number) 
 
   const instrument = instruments[symbol]
 
-  const { maxOrderQty, minOrderQty, basePrecision, tickSize, minOrderAmt } = instrument
+  const { maxOrderQty, minOrderQty, basePrecision, tickSize, minOrderAmt, quotePrecision } = instrument
+  console.log("🚀 ~ prepareOrder ~ basePrecision:", basePrecision)
 
-  // align price
-  const price = floorToStep(rawPrice, tickSize);
+  let price = rawPrice
+
+  if (rawPrice)
+    price = floorToStep(rawPrice, tickSize);
 
   if (!rawQty) return { price }
 
   // align qty
   let qty = FloorQtyToPrecision(rawQty, basePrecision)
 
-  qty = Math.min(maxOrderQty * rawPrice, qty)
-  console.log("🚀 ~ prepareOrder ~ qty:", qty)
-  console.log("🚀 ~ prepareOrder ~ maxOrderQty * rawPrice:", maxOrderQty * rawPrice)
+  // qty = Math.min(maxOrderQty * rawPrice, qty)
 
 
   //todo // enforce notional

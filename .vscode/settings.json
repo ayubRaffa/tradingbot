@@ -2,9 +2,18 @@
   "cSpell.words": [
     "bollinger",
     "Bollinger",
+    "BYBIT",
     "kline",
     "klines",
     "tradingbot",
     "usdt"
-  ]
+  ],
+  "files.exclude": {
+    "**/.git": true,
+    "**/.svn": true,
+    "**/.hg": true,
+    "**/.DS_Store": true,
+    "**/Thumbs.db": true,
+    "node_modules": true
+  }
 }

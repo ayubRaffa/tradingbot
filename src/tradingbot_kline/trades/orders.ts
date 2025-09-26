@@ -5,40 +5,50 @@ import { Options, prepareOrder } from "./risk-manager";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 
-export default {
+const orders = {
   placeMarketOrder: async function (params: { symbol: string, qty: number }) {
+    const { qty } = prepareOrder(params.symbol, 0, params.qty)
+    console.log("🚀 ~ qty:", qty)
+    console.log("🚀 ~ params.qty:", params.qty)
     try {
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",
         orderType: 'Market',
         symbol: params.symbol,
         side: "Buy",
-        qty: params.qty.toString(),
+        qty: qty.toString(),
         // triggerDirection: 1,
         timeInForce: "IOC",
         // price: params.closePrice.toString()
         // orderFilter: "StopOrder",
         // triggerPrice: price.toString()
       })
-      console.count("second")
       console.log("🚀 ~ placeOrder ~ order:", order)
+      if (!order.result?.orderId) throw new Error("order.result?.orderId undefined")
 
       return order.result.orderId
     } catch (error) {
-
+      logger.error("🚀 ~ placeMarketOrder:", error)
+      await traderBoy().send(`error: ${JSON.stringify(error)}`)
+      process.exit()
     }
   },
-  order: async function (params: { orderId: string }) {
+  FindOrder: async function (params: { orderId: string }) {
+    console.log("🚀 ~ orderId:", params.orderId)
     try {
-      const result = await new RestClientV5(Options).getHistoricOrders({
+      const response = await new RestClientV5(Options).getHistoricOrders({
         category: "spot",
         orderId: params.orderId,
-        orderFilter: "Order"
+        // orderFilter: "Order"
       })
-      console.log("🚀 ~ result:", result.result.list)
-      return result.result.list[0]
+      console.log("🚀 ~ result:", response.result.list)
+      if (response.result.list.length > 1) {
+        console.log("🚀 ~ response.result.list:", response.result.list.length)
+        process.exit()
+      }
+      return response.result.list[0]
     } catch (error) {
-      console.log("🚀 ~ placeMarketOrder:", error)
+      logger.error("🚀 ~ FindOrder:", error)
       await traderBoy().send(`error: ${JSON.stringify(error)}`)
       process.exit()
     }
@@ -46,6 +56,8 @@ export default {
   placeStopLoss: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
     try {
       const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
+      console.log("🚀 ~ price:", price)
+      console.log("🚀 ~ qty:", qty)
 
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",
@@ -69,16 +81,17 @@ export default {
     }
   },
   amendOrder: async function (params: { symbol: string, sellOrderId: string, nextSL: number }) {
-    const { price: newTriggerPrice } = prepareOrder(params.symbol, params.nextSL, 0)
+    const { price: newSL } = prepareOrder(params.symbol, params.nextSL, 0)
+    console.log("🚀 ~ newSL:", newSL)
     try {
       const order = await new RestClientV5(Options).amendOrder({
         category: "spot",
         symbol: params.symbol,
         orderId: params.sellOrderId,
-        triggerPrice: newTriggerPrice.toString(),
+        triggerPrice: newSL.toString(),
       })
       console.log("🚀 ~ amendOrder ~ order:", order)
-      if (!order.result?.orderId) throw { order, nextSl: params.nextSL, newTriggerPrice }
+      if (!order.result?.orderId) throw { order, nextSl: params.nextSL, newSL }
       return order.result.orderId
     } catch (error) {
       logger.error('Error execution amentOrder:', error);
@@ -103,16 +116,19 @@ export default {
       process.exit()
     }
   },
-  exitAll: async function (params: { symbol: string, qty: number }) {
+  exit: async function (params: { symbol: string, qty: number }) {
     logger.warn("kill-switch exit, selling all")
+
     try {
+      const { qty } = prepareOrder(params.symbol, 0, params.qty)
+
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",
         symbol: params.symbol,
         side: "Sell",
         orderType: "Market",
         // timeInForce:"IOC",
-        qty: params.qty.toString(),
+        qty: qty.toString(),
       })
       console.log("🚀 ~ exitAll ~ order:", order)
       if (!order.result?.orderId) throw { order, qty: params.qty }
@@ -125,3 +141,6 @@ export default {
     }
   }
 }
+
+
+export default orders

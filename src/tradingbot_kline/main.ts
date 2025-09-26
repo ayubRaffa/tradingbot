@@ -48,11 +48,18 @@ export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = ne
 /**
  * WebSocket event handlers
  */
+let processTicker = true
 const wsEventHandlers = {
-  update: (data) => {
+  update: async (data) => {
     if (!data.topic) { console.log('no topic'); return };
     if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
-    if (data.topic.startsWith("tickers")) return handleTickers(data);
+    if (data.topic.startsWith("tickers")) {
+      if (processTicker) {
+        processTicker = false
+       await handleTickers(data)
+        processTicker = true
+      }
+    };
   },
   message: (message) => {
     console.log("🚀 ~ message:", message)
@@ -168,7 +175,7 @@ async function startMonitoring(): Promise<void> {
 
   } catch (error) {
     logger.error('❌ Failed to start monitoring:', error);
-    traderBoy().send(`error: ${JSON.stringify(error)}`)
+    await traderBoy().send(`error: ${JSON.stringify(error)}`)
     process.exit(1);
   }
 }

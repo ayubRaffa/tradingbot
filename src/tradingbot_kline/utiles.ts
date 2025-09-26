@@ -55,7 +55,7 @@ export function formatTime(timestamp: number): string {
 // Function to add an object to the array stored in the JSON file
 export const addObjectToFile = async (key: string, newObject: any) => {
   try {
-    const filePath = path.join(__dirname, `json/${key}.json`);
+    const filePath = path.join(__dirname, `/trades/json/${key}.json`);
 
     // Step 1: Read the existing file (or create an empty array if it doesn't exist)
     let data = [];
@@ -77,5 +77,6 @@ export const addObjectToFile = async (key: string, newObject: any) => {
     console.error('Error adding object to file:', error);
   }
 };
+
 
 export function getKey(symbol: string, interval: string = BOT_CONFIG.KLINE_INTERVAL) { return `${symbol}.${interval}` }

@@ -7,11 +7,11 @@ import { BOT_CONFIG } from './config';
 import { TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
-import { isNoisyMarket } from './regime';
+// import { isNoisyMarket } from './regime';
 import { updateHistory } from './candles_Prossess';
 import { getKey } from './utiles';
 
-export let instruments: Record<string, { tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
+export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 
 let wsClient = new WebsocketClient({ testnet: false });
@@ -81,7 +81,7 @@ export async function loadCoinsInstruments() {
   const res = await restClient.getInstrumentsInfo({ category: "spot" });
   const map: typeof instruments = {};
   for (const instrument of res.result.list) {
-    const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt }, priceFilter: { tickSize }, } = instrument
+    const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
 
     map[instrument.symbol] = {
       minOrderAmt: +minOrderAmt,
@@ -89,7 +89,8 @@ export async function loadCoinsInstruments() {
       maxOrderQty: +maxOrderQty,
       minOrderQty: +minOrderQty,
       basePrecision: +basePrecision,
-      tickSize: +tickSize
+      tickSize: +tickSize,
+      quotePrecision: +quotePrecision
     }
   }
   instruments = map;

@@ -9,7 +9,7 @@ import { BOT_CONFIG } from "./config";
 import { detectBarrier } from "./orderbook_barrierd";
 import { ExecuteTrade } from "./trades/trading";
 import { CandleKline } from "./candles_Prossess";
-import { IsATRSpike, isVolumeSurge, publicTradeConf } from "./indicators";
+import { isVolumeSurge, publicTradeConf } from "./indicators";
 import { getKey } from "./utiles";
 
 
@@ -39,6 +39,9 @@ export async function handleKlineUpdate(data: any) {
     const prevHistory = candlesHistory[candlesHistory.length - 2]
 
 
+    ExecuteTrade(lastHistory.kline)
+
+
     breakoutAnalyzed++
 
     if (!lastHistory.indicators) {
@@ -57,16 +60,12 @@ export async function handleKlineUpdate(data: any) {
     //*price change
     const priceChangePct = (lastHistory.kline.close - lastHistory.kline.open) / lastHistory.kline.open * 100
     if (priceChangePct < BOT_CONFIG.MIN_PRICE_CHANGE_PCT) {
-      console.count("priceChange")
-      console.log('priceChangePct.toString()', priceChangePct.toString())
       return
     }
 
 
     //*atr spike
     if (priceChange < prevHistory.indicators.atr * BOT_CONFIG.ATR_SPIKE_THRESHOLD) {
-      console.log("🚀 ~ handleKlineUpdate ~ priceChange:", priceChange)
-      console.log("🚀 ~ handleKlineUpdate ~ prevHistory.indicators.atr:", prevHistory.indicators.atr)
       console.count("atr spike")
       return
     }
@@ -83,13 +82,11 @@ export async function handleKlineUpdate(data: any) {
 
     // *volume breakout detection
     if (!isVolumeSurge(candlesHistory.map(e => e.kline.volume))) {
-      console.count("volume")
       return
     }
 
     //*bb break
     if (lastHistory.indicators.band.upper > lastHistory.kline.high) {
-      console.count("bb break")
       return
     }
 
@@ -108,7 +105,7 @@ export async function handleKlineUpdate(data: any) {
     const adx = lastHistory.indicators.adx
 
 
-    const largeWick = lastHistory.kline.high / lastHistory.kline.close >= 3
+    const largeWick = lastHistory.kline.high / lastHistory.kline.close >= 2.5
 
 
 
@@ -130,7 +127,7 @@ export async function handleKlineUpdate(data: any) {
     const isRegimeBearish = (HigherCandleHistory[0].indicators.adx > 25 && HigherCandleHistory[0].indicators.trend === "bearish")
     const isRegimeBullish = (HigherCandleHistory[0].indicators.adx > 25 && HigherCandleHistory[0].indicators.trend === "bullish")
 
-    const regime = (isRegimeBearish ? "Bearer" : (isRegimeBullish ? "Bullish" : "sideWays"))
+    const regime = (isRegimeBearish ? "Bearish" : (isRegimeBullish ? "Bullish" : "sideWays"))
 
     CandleKline.delete(key)
 
@@ -202,15 +199,15 @@ export async function handleKlineUpdate(data: any) {
 
     //!trade execution
 
-    if (finalDecision === "genuine") {
-      ExecuteTrade(lastHistory.kline)
-    }
+    // if (finalDecision === "genuine") {
+    //   ExecuteTrade(lastHistory.kline)
+    // }
 
 
   } catch (error) {
     logger.error('Error handling Kline update:', error);
     // await traderBoy().send(`error: ${JSON.stringify(error)}`)
-    // process.exit(1)
+    process.exit(1)
   }
 }
 

@@ -3,13 +3,14 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, GetKlineHistory, loadTickSizes } from './api-client';
-import { detectedSignals, processedKlines, breakoutAnalyzed } from './kline-processor';
+import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments } from './api-client';
+import { processedKlines } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
-import { handleKlineUpdate, triggeredAlerts } from './Handlers';
+import { breakoutAnalyzed, detectedSignals, handleKlineUpdate, triggeredAlerts } from './Handlers';
 import { sleep } from './utiles';
 import { handleTickers } from './trades/trading';
+import { traderBoy } from './alerts/telegram';
 export let monitoredSymbols: string[] = [];
 
 export let displayInterval: NodeJS.Timeout
@@ -51,9 +52,7 @@ const wsEventHandlers = {
   update: (data) => {
     if (!data.topic) { console.log('no topic'); return };
     if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
-    // else if (data.topic.startsWith("publicTrade")) handlePublicTradeUpdate(data);
     if (data.topic.startsWith("tickers")) return handleTickers(data);
-    // else if (data.topic.startsWith("orderbook")) handleOrderBookUpdate(data)
   },
   message: (message) => {
     console.log("🚀 ~ message:", message)
@@ -120,22 +119,24 @@ async function startMonitoring(): Promise<void> {
     // Get initial symbols
     await getSymbols();
 
-    await loadTickSizes();
-
-
 
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols to monitor');
     }
+
+    await loadCoinsInstruments();
+
     // fetch history candles
     await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, BOT_CONFIG.LIMIT_HISTORY)
 
+
+    console.log('monitoredSymbols.length', monitoredSymbols.length)
 
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols met the criteria');
     }
 
-    monitor()
+    // monitor()
 
     logger.info(monitoredSymbols.length)
 
@@ -149,9 +150,6 @@ async function startMonitoring(): Promise<void> {
 
     displayInterval = setInterval(displayStatus, BOT_CONFIG.DISPLAY_INTERVAL_MS);
     displayStatus()
-    // const cleanupInterval = setInterval(cleanupKlineAlerts, BOT_CONFIG.REFRESH_INTERVAL_MS);
-    // const regimeCheckInterval = setInterval(checkMarketRegime, 60000); // Check regime every minute
-
 
 
     logger.info('\n✅ Monitoring started! Press Ctrl+C to stop.');
@@ -170,6 +168,7 @@ async function startMonitoring(): Promise<void> {
 
   } catch (error) {
     logger.error('❌ Failed to start monitoring:', error);
+    traderBoy().send(`error: ${JSON.stringify(error)}`)
     process.exit(1);
   }
 }

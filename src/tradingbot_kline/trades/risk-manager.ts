@@ -1,20 +1,64 @@
+import { instruments } from "tradingbot_kline/api-client"
 import { BOT_CONFIG } from "tradingbot_kline/config"
+import { RestClientV5 } from "bybit-api";
+import logger from "tradingbot_kline/logger";
+import { traderBoy } from "tradingbot_kline/alerts/telegram";
 
-export let AvailableBalance: (newBalance?: number) => number = (b) => b ?? BOT_CONFIG.INITIAL_BALLANCE
+const api = process.env.TRADING_MODE === "LIVE"
+  ? {
+    demoTrading: false,
+    key: process.env.BYBIT_LIVE_KEY,
+    secret: process.env.BYBIT_LIVE_SECRET
+  }
+  : {
+    demoTrading: true,
+    key: process.env.BYBIT_DEMO_KEY,
+    secret: process.env.BYBIT_DEMO_SECRET
+  }
+
+export const Options = {
+  key: api.key,
+  secret: api.secret,
+  demoTrading: api.demoTrading,
+  // enable_time_sync: false,
+}
 
 
-const maxSize = AvailableBalance() * BOT_CONFIG.MAX_SIZE
 
-export function decideEntry(currentPrice: number, priceChange: number) {
+export let AvailableBalance: (newBalance?: number) => number | Promise<number> = async (b) => {
+  if (b) return b
+  try {
+    const res = (await new RestClientV5(Options).getWalletBalance({ accountType: "UNIFIED" }))
+    console.log("🚀 ~ AvailableBalance ~ availableB:", res.result.list)
+    return +res.result.list[0].totalAvailableBalance
+  } catch (error) {
+    logger.error("🚀 ~ AvailableBalance ~ error:", error)
+    process.exit(1)
+  }
+}
+
+
+const maxSizeFn = async () => (await AvailableBalance() * (1 - BOT_CONFIG.EXCHANGE_FEE)) * BOT_CONFIG.MAX_SIZE
+
+export async function decideEntry(currentPrice: number, priceChange: number) {
   const riskPct = BOT_CONFIG.RISK_PERCENT // qte willing to loss every trade
 
-
-  const entry = currentPrice * 1.001
+  const maxSize = await maxSizeFn()
+  const minSize = 1.5
+  console.log("🚀 ~ decideEntry ~ maxSize:", maxSize)
+  const entry = currentPrice + priceChange * 0.1
+  console.log("🚀 ~ decideEntry ~ entry:", entry)
   const priceChangePct = priceChange * 100 / currentPrice
   const stop = computeSteppedSL(entry, currentPrice, priceChangePct)
   const risk = entry - stop
-  const dollarRisk = AvailableBalance() * riskPct / 100
+  const dollarRisk = maxSize * riskPct / 100
   const size = Math.min(dollarRisk / risk, maxSize)
+
+  if (size < minSize) {
+    logger.error('size is smaller than the min size')
+    await traderBoy().send(`error: size<minSize`)
+    process.exit(1)
+  }
 
   //todo size > liquidity in 0.5% order book  then size = li
 
@@ -58,8 +102,57 @@ export function computeSteppedSL(entryPrice: number, currentPrice: number, xPerc
 
 
 // round price to tick size
-export function roundPrice(price: number, tickSize: number): number {
-  const precision = Math.log10(1 / tickSize)
-  const multiplier = 1 / tickSize;
-  return Number((Math.floor(price * multiplier) / multiplier).toFixed(precision));
+// export function roundPrice(price: number, tickSize: number): number {
+//   const precision = Math.log10(1 / tickSize)
+//   const multiplier = 1 / tickSize;
+//   return Number((Math.floor(price * multiplier) / multiplier).toFixed(precision));
+// }
+// floor to step size
+function floorToStep(value: number, step: number): number {
+  const precision = Math.round(Math.log10(1 / step));
+  const multiplier = 1 / step;
+  return Number((Math.floor(value * multiplier) / multiplier).toFixed(precision));
+}
+
+// clamp between min/max
+function clamp(value: number, min: number, max: number): number {
+  if (value < min) return min;
+  if (value > max) return max;
+  return value;
+}
+
+
+function FloorQtyToPrecision(qty: number, precision: number): number {
+  const factor = Math.pow(10, precision);
+  return Math.floor(qty * factor) / factor;
+}
+export function prepareOrder(symbol: string, rawPrice: number, rawQty?: number) {
+
+  const instrument = instruments[symbol]
+
+  const { maxOrderQty, minOrderQty, basePrecision, tickSize, minOrderAmt } = instrument
+
+  // align price
+  const price = floorToStep(rawPrice, tickSize);
+
+  if (!rawQty) return { price }
+
+  // align qty
+  let qty = FloorQtyToPrecision(rawQty, basePrecision)
+
+  qty = Math.min(maxOrderQty * rawPrice, qty)
+  console.log("🚀 ~ prepareOrder ~ qty:", qty)
+  console.log("🚀 ~ prepareOrder ~ maxOrderQty * rawPrice:", maxOrderQty * rawPrice)
+
+
+  //todo // enforce notional
+  // const notional = price * qty;
+  // if (notional < minOrderAmt) {
+  //   // bump qty up to minimum notional
+  //   qty = floorToStep(minOrderAmt / price, qtyStep);
+  // }
+
+  console.log("🚀 ~ prepareOrder ~ price:", price)
+  console.log("🚀 ~ prepareOrder ~ qty:", qty)
+  return { price, qty };
 }

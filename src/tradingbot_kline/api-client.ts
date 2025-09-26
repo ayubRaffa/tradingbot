@@ -9,8 +9,9 @@ import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 import { isNoisyMarket } from './regime';
 import { updateHistory } from './candles_Prossess';
+import { getKey } from './utiles';
 
-export let tickSizes: Record<string, number>
+export let instruments: Record<string, { tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 
 let wsClient = new WebsocketClient({ testnet: false });
@@ -76,48 +77,53 @@ export async function getSymbols(): Promise<TickerData[]> {
 }
 
 
-// load tick sizes once
-export async function loadTickSizes() {
+export async function loadCoinsInstruments() {
   const res = await restClient.getInstrumentsInfo({ category: "spot" });
-  const map: Record<string, number> = {};
+  const map: typeof instruments = {};
   for (const instrument of res.result.list) {
-    map[instrument.symbol] = parseFloat(instrument.priceFilter.tickSize);
+    const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt }, priceFilter: { tickSize }, } = instrument
+
+    map[instrument.symbol] = {
+      minOrderAmt: +minOrderAmt,
+      maxOrderAmt: +maxOrderAmt,
+      maxOrderQty: +maxOrderQty,
+      minOrderQty: +minOrderQty,
+      basePrecision: +basePrecision,
+      tickSize: +tickSize
+    }
   }
-  tickSizes = map;
+  instruments = map;
   return !!map
 }
 
 
-
-
-
-export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", limit: number) {
+export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", limit: number, symbols?: string[]) {
 
   try {
-
-    for await (const symbol of monitoredSymbols) {
-
+    const s = symbols || monitoredSymbols
+    for await (const symbol of s) {
       const response = await restClient.getKline({
         symbol,
         category: "spot",
-        limit,
+        limit: limit + 2,
         interval
       })
 
-      const candlesList = response.result.list
-
+      const candlesList = response.result.list?.slice(1)
 
       if (response.retCode !== 0
-        || !candlesList.length
-        || candlesList.length < 41
-        || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2
+        || !candlesList
+        || candlesList.length < BOT_CONFIG.LIMIT_HISTORY + 1
+        // || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2
       ) {
         updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
         // throw new Error(`API Error: ${response.retMsg}`);
       } else {
+
+
         const klineData = (k: OHLCVKlineV5) => ({
           symbol,
-          interval: BOT_CONFIG.KLINE_INTERVAL,
+          interval,
           timestamp: parseFloat(k[0]),
           open: parseFloat(k[1]),
           high: parseFloat(k[2]),
@@ -128,7 +134,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
           confirm: true,
         })
 
-        const key = parseInt(interval) < 60 ? symbol : `${symbol}.${interval}`
+        const key = getKey(symbol, interval)
 
 
         const klines = candlesList.map(k => klineData(k)).reverse()
@@ -149,6 +155,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
     //   monitoredSymbols.length = BOT_CONFIG.MAX_MONITORED_SYMBOLS
     //   updateMonitoredSymbol(monitoredSymbols)
     // }
+    return true
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)

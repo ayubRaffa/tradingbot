@@ -46,28 +46,6 @@ export interface TickerData {
   volume24h: number;
   turnover24h: number;
 }
-// export interface TradingConfig {
-//   MINIMUM_VOLUME: number;
-//   VOLUME_SPIKE_THRESHOLD: number;
-//   PRICE_BREAKOUT_THRESHOLD: number;
-//   TIME_WINDOW_MS: number;
-//   ALERT_COOLDOWN_MS: number;
-//   MIN_CONFIDENCE_SCORE: number;
-//   PORTFOLIO_SIZE: number;
-//   RISK_PERCENT: number;
-//   RSI_PERIOD: number;
-//   MA_SHORT_PERIOD: number;
-//   MA_LONG_PERIOD: number;
-//   VOLUME_AVERAGE_PERIOD: number;
-//   MAX_MONITORED_SYMBOLS: number;
-//   REFRESH_INTERVAL_MS: number;
-//   DISPLAY_INTERVAL_MS: number;
-//   KLINE_INTERVAL: "15" | "5" | "1";
-//   RSI_OVERBOUGHT: number;
-//   RSI_OVERSOLD: number;
-//   CONFIRM_WINDOW_MS: number
-//   CHANNEL_LOOKBACK: number
-// }
 export interface OrderBook {
   bids: [number, number][]; // [price, size(base)]
   asks: [number, number][];
@@ -117,6 +95,18 @@ export interface CombinedSignal {
 };
 
 
-export interface indicators { band: BollingerBand, adx: number, atr: number, trend: "long" | "short", bbw: number }
+export interface indicators {
+  band: BollingerBand,
+  adx: number,
+  atr: number,
+  /* trend14: "long" | "short", */
+  trend: "bullish" | "bearish" | "range",
+  bbw: number,
+  // regime: {
+  //   atr: number
+  //   trend: "long" | "short"
+  //   adx: number
+  // }
+}
 
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }

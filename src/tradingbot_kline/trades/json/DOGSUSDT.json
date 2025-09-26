@@ -1,0 +1,246 @@
+[
+  {
+    "message": "placeOrder",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Unfilled"
+  },
+  {
+    "message": "filled",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045513946479463680"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045513948241071360"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045513954859683072"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045513969128705280"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045513987004828928"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045513988397337856"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045514022002101504"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045514026599058688"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045514027815406848"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045514038770928896"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045514044634565888"
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001208,
+      "LastSL": 0.0001207,
+      "size": 77,
+      "xPercent": 0.08285004142502272,
+      "ts": 1758580260136
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045513922655816960",
+    "usdtValue": 77,
+    "qty": 637945.3189726595,
+    "sellOrderId": "2045514053014785280"
+  },
+  {
+    "message": "placeOrder",
+    "entryPosition": {
+      "entry": 0.0001214,
+      "LastSL": 0.0001209,
+      "size": 1,
+      "xPercent": 0.4122011541632305,
+      "ts": 1758614940481
+    },
+    "orderStatus": "Unfilled"
+  },
+  {
+    "message": "filled",
+    "entryPosition": {
+      "entry": 0.0001214,
+      "LastSL": 0.0001209,
+      "size": 1,
+      "xPercent": 0.4122011541632305,
+      "ts": 1758614940481
+    },
+    "orderStatus": "Filled",
+    "orderId": "2045804836762684672",
+    "usdtValue": 1,
+    "qty": 8235.779060181369
+  },
+  {
+    "message": "placeStopLoss",
+    "entryPosition": {
+      "entry": 0.0001214,
+      "LastSL": 0.0001209,
+      "size": 1,
+      "xPercent": 0.4122011541632305,
+      "ts": 1758614940481
+    },
+    "orderStatus": "Deactivated",
+    "orderId": "2045804836762684672",
+    "usdtValue": 1,
+    "qty": 8235.779060181369
+  }
+]

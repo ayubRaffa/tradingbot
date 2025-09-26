@@ -9,14 +9,14 @@ import {
 } from './indicators';
 import logger from './logger';
 import { CandleKline, updateHistory } from './candles_Prossess';
+import { getKey } from './utiles';
+
 
 
 export let processedKlines = 0
-export let detectedSignals = 0
-export let breakoutAnalyzed = 0
 
 
-export function processKlineData(data: any): string | null {
+export function processKlineRawData(data: any): string | null {
   if (!data || !data.topic || !data.data) return null;
 
   try {
@@ -37,7 +37,10 @@ export function processKlineData(data: any): string | null {
     if (!isClosed) return null
 
 
-    if (!kline.close && !kline.close && !kline[4] || (!kline.high && !kline.h && !kline[2])) console.log("kline", kline)
+    if (!kline.close && !kline.close && !kline[4] || (!kline.high && !kline.h && !kline[2])) {
+      console.log("kline", kline)
+      return null
+    }
 
     const klineData: KlineData = {
       symbol,
@@ -53,7 +56,7 @@ export function processKlineData(data: any): string | null {
     };
 
     // Update history
-    updateHistory(symbol, klineData)
+    updateHistory(getKey(symbol), klineData)
 
 
 
@@ -66,47 +69,47 @@ export function processKlineData(data: any): string | null {
 }
 
 
-export function detectBreakoutSignal(symbol: string, atrPercent: number): BreakoutSignal | null {
-  // Only process confirmed (closed) candles
+// export function detectBreakoutSignal(symbol: string, atrPercent: number): BreakoutSignal | null {
+//   // Only process confirmed (closed) candles
 
-  const klines = CandleKline.get(symbol).map(e => e.kline)
+//   const klines = CandleKline.get(symbol).map(e => e.kline)
 
-  const lastClosed = klines[klines.length - 1]
+//   const lastClosed = klines[klines.length - 1]
 
-  const historicalKlines = [...klines].slice(0, -3)
+//   const historicalKlines = [...klines].slice(0, -3)
 
-  breakoutAnalyzed++
-
-
-  const volumes = historicalKlines.map(k => k.volume);
+//   breakoutAnalyzed++
 
 
-  const volumeSpike = calculateVolumeSpike(lastClosed.volume, volumes);
+//   const volumes = historicalKlines.map(k => k.volume);
 
 
-  if (volumeSpike < BOT_CONFIG.VOLUME_SPIKE_THRESHOLD) return //todo make threshold dynamic
+//   const volumeSpike = calculateVolumeSpike(lastClosed.volume, volumes);
+
+
+//   if (volumeSpike < BOT_CONFIG.VOLUME_SPIKE_THRESHOLD) return //todo make threshold dynamic
 
 
 
-  const priceChangeWithWick = (lastClosed.high - lastClosed.low) / lastClosed.low * 100
-  const priceChange = (lastClosed.close - lastClosed.low) / lastClosed.low * 100
+//   const priceChangeWithWick = (lastClosed.high - lastClosed.low) / lastClosed.low * 100
+//   const priceChange = (lastClosed.close - lastClosed.low) / lastClosed.low * 100
 
-  if (priceChangeWithWick < (BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent) || priceChangeWithWick < 1) return null
-
-
-  detectedSignals++
+//   if (priceChangeWithWick < (BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent) || priceChangeWithWick < 1) return null
 
 
-  return {
-    symbol,
-    timestamp: lastClosed.timestamp,
-    price: lastClosed.close,
-    atrPercent,
-    volume: lastClosed.volume,
-    volumeRatio: volumeSpike,
-    priceChange,
-    indicatorStrength: 0,
-    confidence: 0,
-  };
+//   detectedSignals++
 
-}
+
+//   return {
+//     symbol,
+//     timestamp: lastClosed.timestamp,
+//     price: lastClosed.close,
+//     atrPercent,
+//     volume: lastClosed.volume,
+//     volumeRatio: volumeSpike,
+//     priceChange,
+//     indicatorStrength: 0,
+//     confidence: 0,
+//   };
+
+// }

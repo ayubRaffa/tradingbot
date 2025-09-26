@@ -5,9 +5,12 @@ import TelegramBot from 'node-telegram-bot-api';
 import { CombinedSignal } from 'tradingbot_kline/types';
 
 
-const token = '8377823403:AAFHcWUCc2LucL1svMMwBC9fTIAOM4eJcNs';
+const token = process.env.TELEGRAM_TOKEN;
 const bot = new TelegramBot(token, { polling: true });
-const chatId = "8417338161"
+const chatId = process.env.CHAT_ID
+
+let OnCoolDownPeriod = false
+
 
 export function traderBoy() {
   const bollingerAlert = ({ adxChange, atr, symbol, trend, isAtrSuffisant, bollingerSignal, lowerB }:
@@ -33,38 +36,6 @@ export function traderBoy() {
         lowerB:${lowerB}
         `)
   }
-  const spikeDetected = ({ adx, trend, atr, bbw, symbol, largeWick, priceChange, buyRatio, buyersNum, imb, sellersNum, finalDecision }:
-    {
-      symbol: string,
-      adx: number,
-      trend: "long" | "short"
-      largeWick: boolean,
-      atr: number,
-      priceChange: number,
-      buyRatio: string | number,
-      buyersNum: string | number,
-      sellersNum: string | number,
-      imb: string | number,
-      finalDecision: string
-      bbw: number | string
-    }) => {
-    send(`
-      spike detected !!!
-        symbole: ${symbol}
-        adx: ${adx.toFixed(3)}
-        trend: ${trend}
-        largeWick: ${largeWick}
-        atr: ${atr.toFixed(3)}
-        bbw:${bbw}
-        priceChange: ${priceChange.toFixed(2)}
-        buyRatio: ${buyRatio}
-        buyersNum: ${buyersNum}
-        sellersNum: ${sellersNum}
-        imb: ${imb}
-        finalDecision:${finalDecision}
-        `)
-  }
-  // link: bybit://spot/trade/${symbol}
   const reportIssue = (text: string, subject = "something went wrong") => {
     send(`
       subject: ${subject}
@@ -84,7 +55,11 @@ export function traderBoy() {
 
   const send = async (text: string) => {
     try {
-
+      // setTimeout(() => {
+      //   OnCoolDownPeriod = false
+      // }, 100);
+      // if (OnCoolDownPeriod) return
+      // OnCoolDownPeriod = true
       const { message_id } = await bot.sendMessage(chatId, text)
       console.log('message_id', message_id)
     } catch (error) {
@@ -92,7 +67,7 @@ export function traderBoy() {
       return null
     }
   }
-  return { spikeDetected, imbalance, bollingerAlert, send }
+  return { imbalance, bollingerAlert, send }
 }
 
 // Send a message to a specific chat

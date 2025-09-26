@@ -2,15 +2,10 @@
 // Refined order-book barrier detector with ATR/BBW scaling and weighted imbalance.
 // Purpose: avoid entering breakouts that face immediate, substantial resistance/support.
 
+import { KlineData } from "./types";
+
 /** Types */
-export interface Candle {
-  timestamp: number; // timestamp (ms)
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
+
 
 export interface OrderLevel {
   price: number;
@@ -79,7 +74,7 @@ function stddev(values: number[], period: number): number {
 
 // ----------------------
 // 1) ATR calculation (simple SMA of True Ranges). Purpose: measure recent raw volatility.
-export function computeATR(candles: Candle[], period = 14): number {
+export function computeATR(candles: KlineData[], period = 14): number {
   if (candles.length < period + 1) return NaN;
   const TRs: number[] = [];
   for (let i = 1; i < candles.length; i++) {
@@ -96,7 +91,7 @@ export function computeATR(candles: Candle[], period = 14): number {
   return sma(TRs, period);
 }
 
-export function computeATRPercent(candles: Candle[], period = 14): number {
+export function computeATRPercent(candles: KlineData[], period = 14): number {
   const atr = computeATR(candles, period);
   const lastClose = candles[candles.length - 1].close;
   return (atr / lastClose) * 100; // percentage
@@ -104,7 +99,7 @@ export function computeATRPercent(candles: Candle[], period = 14): number {
 
 // ----------------------
 // 2) BBW calculation. Purpose: measure relative band width (normalized volatility from Bollinger Bands).
-export function computeBBWPercent(candles: Candle[], length = 20, mult = 2): number {
+export function computeBBWPercent(candles: KlineData[], length = 20, mult = 2): number {
   if (candles.length < length) return NaN;
   const closes = candles.map(c => c.close);
   const smaVal = sma(closes, length);
@@ -195,7 +190,7 @@ function computeImbalance(
 // 7) Main detector. Purpose: combine all steps and return a clear result.
 export function detectBarrier(
   orderbook: OrderBook,
-  candles: Candle[],
+  candles: KlineData[],
   midPrice: number,
   avgCandleVolume = 0,
   opts: Partial<BarrierOptions> = {}
@@ -237,7 +232,7 @@ export function detectBarrier(
   return {
     hasBarrier: hasResistance || hasSupport,
     direction: hasResistance ? 'resistance' : hasSupport ? 'support' : 'none',
-    windowPct:2,
+    windowPct: 2,
     totalSize,
     imbalance: im,
     asksInWindowCount: asksInWindow.length,

@@ -3,17 +3,17 @@ import { computeBollingerBand, computeADX, computeSuperTrendState, computeATR_Wi
 import { indicators, KlineAlert, KlineData } from "./types";
 import { getKey } from "./utiles";
 
-export const CandleKline = new Map<string, { kline: KlineData, indicators?: indicators }[]>()
+export const coinsMap = new Map<string, { kline: KlineData, indicators?: indicators }[]>()
 
 
 export const klineAlerts = new Map<string, KlineAlert>();
 
 export function updateHistory(key: string, kline: KlineData) {
-  if (!CandleKline.has(key)) {
-    CandleKline.set(key, []);
+  if (!coinsMap.has(key)) {
+    coinsMap.set(key, []);
   }
 
-  const history = CandleKline.get(key)
+  const history = coinsMap.get(key)
 
   if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 1) {
     const klinesHistory = history.map(e => e.kline)
@@ -35,7 +35,7 @@ export function updateHistory(key: string, kline: KlineData) {
   } else history.push({ kline })
 
   if (history.length > BOT_CONFIG.LIMIT_HISTORY * 2) {
-    CandleKline.set(key, history.slice(-BOT_CONFIG.LIMIT_HISTORY - 10));
+    coinsMap.set(key, history.slice(-BOT_CONFIG.LIMIT_HISTORY - 10));
   }
 
 }

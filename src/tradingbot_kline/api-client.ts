@@ -8,7 +8,7 @@ import { TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
-import { updateHistory } from './candles_Prossess';
+import { updateHistory } from './candles_Process';
 import { getKey } from './utiles';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
@@ -177,12 +177,13 @@ export function subscribeToTickers(symbols: string[]): boolean {
     return false;
   }
 }
-export function unsubscribeFromTickers(symbols: string[]): boolean {
+
+export async function unsubscribeFromTickers(symbols: string[]) {
   if (!wsClient || !symbols.length) return false;
 
   try {
     const topics = symbols.map(symbol => `tickers.${symbol}`);
-    wsClient.unsubscribeV5(topics, 'spot');
+    await wsClient.unsubscribeV5(topics, 'spot')[0]
     console.log(`unSubscribed from ${symbols.length} tickers`);
     return true;
   } catch (error) {

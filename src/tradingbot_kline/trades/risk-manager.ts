@@ -57,6 +57,7 @@ export async function decideEntry(currentPrice: number, priceChange: number) {
   const dollarRisk = maxSize * riskPct / 100
   console.log("🚀 ~ decideEntry ~ dollarRisk:", dollarRisk)
   const size = Math.min(dollarRisk / risk, maxSize) * (1 - TRADING_CONF.EXCHANGE_FEE)
+
   console.log("🚀 ~ decideEntry ~ size:", size)
 
   console.log("🚀 ~ decideEntry ~ minSize:", minSize)
@@ -153,9 +154,9 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number, d
   let price = rawPrice
 
   if (rawPrice) {
-    price = Math.floor(rawPrice / tickSize) * tickSize
+    price = floorToStep(price, quotePrecision);
     console.log("🚀 ~ prepareOrder ~ price:", price)
-    price = floorToStep(rawPrice, quotePrecision);
+    price = Math.floor(price / tickSize) * tickSize
     console.log("🚀 ~ prepareOrder ~ price:", price)
     // price = FloorQtyToPrecision(price, quotePrecision)
     // console.log("🚀 ~ prepareOrder ~ price: 2", price)
@@ -163,12 +164,15 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number, d
 
   if (!rawQty) return { price }
 
+
+
   // align qty
   let qty = rawQty
   // qty = d === "sell" ? Math.floor(qty / minOrderQty) * minOrderQty : qty
   console.log("🚀 ~ prepareOrder ~ minOrderAmt:", minOrderAmt)
   console.log("🚀 ~ prepareOrder ~ qty:", qty)
-  qty = FloorQtyToPrecision(qty, basePrecision - 1)
+  //todo find a better solution than basePrecision - 1
+  qty = floorToStep(qty, basePrecision)
   console.log("🚀 ~ prepareOrder ~ qty:", qty)
 
   // qty = Math.min(maxOrderQty * rawPrice, qty)

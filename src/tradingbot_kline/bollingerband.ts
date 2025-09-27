@@ -5,7 +5,7 @@ import { checkVolumeSpike, computeRSI } from "./indicators";
 import { CombinedSignal, indicators, KlineData } from "./types";
 import { GetKlineHistory } from "./api-client";
 import { monitoredSymbols } from "./main";
-import { CandleKline } from "./candles_Prossess";
+import { CandleKline } from "./candles_Process";
 
 
 export async function bollingerEdge(interval: '60' | '15' | '240' | 'D', limit: number) {

@@ -8,7 +8,7 @@ import { GetKlineHistory, restClient } from "./api-client";
 import { BOT_CONFIG } from "./config";
 import { detectBarrier } from "./orderbook_barrierd";
 import { ExecuteTrade } from "./trades/trading";
-import { CandleKline } from "./candles_Prossess";
+import { coinsMap } from "./candles_Process";
 import { isVolumeSurge, publicTradeConf } from "./indicators";
 import { getKey } from "./utiles";
 
@@ -19,7 +19,7 @@ export let breakoutAnalyzed = 0
 export let triggeredAlerts = 0
 
 
-export const minAtr = Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
+// export const minAtr = Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
 
 
@@ -33,13 +33,13 @@ export async function handleKlineUpdate(data: any) {
     if (!symbol) return;
 
 
-    const candlesHistory = CandleKline.get(getKey(symbol))
+    const candlesHistory = coinsMap.get(getKey(symbol))
 
     const lastHistory = candlesHistory[candlesHistory.length - 1]
     const prevHistory = candlesHistory[candlesHistory.length - 2]
 
 
-    ExecuteTrade(lastHistory.kline)
+    // ExecuteTrade(lastHistory.kline)
 
 
     breakoutAnalyzed++
@@ -122,14 +122,14 @@ export async function handleKlineUpdate(data: any) {
 
     //* regime check
     const key = getKey(symbol, '60')
-    const HigherCandleHistory = [...CandleKline.get(key)].reverse()
+    const HigherCandleHistory = [...coinsMap.get(key)].reverse()
 
     const isRegimeBearish = (HigherCandleHistory[0].indicators.adx > 25 && HigherCandleHistory[0].indicators.trend === "bearish")
     const isRegimeBullish = (HigherCandleHistory[0].indicators.adx > 25 && HigherCandleHistory[0].indicators.trend === "bullish")
 
     const regime = (isRegimeBearish ? "Bearish" : (isRegimeBullish ? "Bullish" : "sideWays"))
 
-    CandleKline.delete(key)
+    coinsMap.delete(key)
 
 
 
@@ -199,9 +199,9 @@ export async function handleKlineUpdate(data: any) {
 
     //!trade execution
 
-    // if (finalDecision === "genuine") {
-    //   ExecuteTrade(lastHistory.kline)
-    // }
+    if (finalDecision === "genuine") {
+      ExecuteTrade(lastHistory.kline)
+    }
 
 
   } catch (error) {
@@ -255,7 +255,7 @@ function handleOrderBook(d: OrderbookResponseV5, lastPrice: number) {
     //
     const orderbook = { bids, asks };
     const midPrice = lastPrice;
-    const candles = CandleKline.get(getKey(d.s)).map(e => e.kline)
+    const candles = coinsMap.get(getKey(d.s)).map(e => e.kline)
     const avgVol = candles.slice(-20).reduce((s, c) => s + c.volume, 0) / 20;
 
     return detectBarrier(orderbook, candles, midPrice, avgVol, {

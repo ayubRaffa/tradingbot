@@ -1,14 +1,9 @@
 /**
  * Processes Kline data and detects breakout signals
  */
-import { BOT_CONFIG } from './config';
-import { KlineData, BreakoutSignal } from './types';
-import {
-  calculateATR,
-  calculateVolumeSpike,
-} from './indicators';
+import { KlineData } from './types';
 import logger from './logger';
-import { CandleKline, updateHistory } from './candles_Prossess';
+import { updateHistory } from './candles_Process';
 import { getKey } from './utiles';
 
 

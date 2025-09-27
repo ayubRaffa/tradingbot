@@ -6,8 +6,6 @@
 import { BOT_CONFIG } from './config';
 import { BollingerBand, KlineData, OrderBook, TradeBuffer } from './types';
 import logger from './logger';
-import { adx as computeAdx } from 'technicalindicators';
-
 
 
 export function computeATR_Wilder_Last(candlesArr: KlineData[], period = BOT_CONFIG.ST_ATR_PERIOD): number | null {

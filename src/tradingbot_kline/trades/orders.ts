@@ -7,7 +7,7 @@ import { traderBoy } from "tradingbot_kline/alerts/telegram";
 
 const orders = {
   placeMarketOrder: async function (params: { symbol: string, qty: number }) {
-    const { qty } = prepareOrder(params.symbol, 0, params.qty)
+    const { qty } = prepareOrder(params.symbol, 0, params.qty,)
     console.log("🚀 ~ qty:", qty)
     console.log("🚀 ~ params.qty:", params.qty)
     try {
@@ -55,7 +55,7 @@ const orders = {
   },
   placeStopLoss: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
     try {
-      const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
+      const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity, "sell")
       console.log("🚀 ~ price:", price)
       console.log("🚀 ~ qty:", qty)
 
@@ -120,7 +120,7 @@ const orders = {
     logger.warn("kill-switch exit, selling all")
 
     try {
-      const { qty } = prepareOrder(params.symbol, 0, params.qty)
+      const { qty } = prepareOrder(params.symbol, 0, params.qty,"sell")
 
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",

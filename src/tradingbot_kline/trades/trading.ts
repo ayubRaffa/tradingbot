@@ -42,14 +42,12 @@ const updateInvestedS = (key: string, values: values) => {
       d[v] = values[v]
     }
   })
-  console.log('investedSymbols.get(key)', investedSymbols.get(key).orderStatus)
   // addObjectToFile(key, d)
 }
 
 
 new WebsocketClient(Options)
   .on("update", async (res: any) => {
-    console.log("🚀 ~ res:", res)
     if (res.topic === "wallet")
       AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance)
 
@@ -187,7 +185,7 @@ export async function handleTickers(res: tickersTopic) {
   //   })
   //   return
   // }
-  if (entryPosition?.ts > Date.now() + TRADING_CONF.MAX_POSITION_HOLD) {// passed nH after entry
+  if (entryPosition?.ts + TRADING_CONF.MAX_POSITION_HOLD < Date.now()) {// passed nH after entry
     //todo
     const candlesHistory = CandleKline.get(getKey(symbol))
     const isPriceLower = candlesHistory.find(c => c.kline.close > lastPrice)

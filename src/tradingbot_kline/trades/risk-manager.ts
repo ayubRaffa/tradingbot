@@ -134,26 +134,42 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 
-function FloorQtyToPrecision(qty: number, precision: number): number {
+function FloorQtyToPrecision(value: number, precision: number): number {
   const factor = Math.pow(10, precision);
-  return Math.floor(qty * factor) / factor;
+  return Math.floor(value * factor) / factor;
 }
-export function prepareOrder(symbol: string, rawPrice: number, rawQty?: number) {
+export function prepareOrder(symbol: string, rawPrice: number, rawQty: number, d?: "sell") {
+  console.log("🚀 ~ prepareOrder ~ rawQty:", rawQty)
+  console.log("🚀 ~ prepareOrder ~ rawPrice:", rawPrice)
 
   const instrument = instruments[symbol]
 
   const { maxOrderQty, minOrderQty, basePrecision, tickSize, minOrderAmt, quotePrecision } = instrument
+  console.log("🚀 ~ prepareOrder ~ minOrderQty:", minOrderQty)
+  console.log("🚀 ~ prepareOrder ~ tickSize:", tickSize)
+  console.log("🚀 ~ prepareOrder ~ quotePrecision:", quotePrecision)
   console.log("🚀 ~ prepareOrder ~ basePrecision:", basePrecision)
 
   let price = rawPrice
 
-  if (rawPrice)
-    price = floorToStep(rawPrice, tickSize);
+  if (rawPrice) {
+    price = Math.floor(rawPrice / tickSize) * tickSize
+    console.log("🚀 ~ prepareOrder ~ price:", price)
+    price = floorToStep(rawPrice, quotePrecision);
+    console.log("🚀 ~ prepareOrder ~ price:", price)
+    // price = FloorQtyToPrecision(price, quotePrecision)
+    // console.log("🚀 ~ prepareOrder ~ price: 2", price)
+  }
 
   if (!rawQty) return { price }
 
   // align qty
-  let qty = FloorQtyToPrecision(rawQty, basePrecision)
+  let qty = rawQty
+  // qty = d === "sell" ? Math.floor(qty / minOrderQty) * minOrderQty : qty
+  console.log("🚀 ~ prepareOrder ~ minOrderAmt:", minOrderAmt)
+  console.log("🚀 ~ prepareOrder ~ qty:", qty)
+  qty = FloorQtyToPrecision(qty, basePrecision - 1)
+  console.log("🚀 ~ prepareOrder ~ qty:", qty)
 
   // qty = Math.min(maxOrderQty * rawPrice, qty)
 
@@ -165,7 +181,5 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty?: number) 
   //   qty = floorToStep(minOrderAmt / price, qtyStep);
   // }
 
-  console.log("🚀 ~ prepareOrder ~ price:", price)
-  console.log("🚀 ~ prepareOrder ~ qty:", qty)
   return { price, qty };
 }

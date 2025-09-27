@@ -10,10 +10,10 @@ export const BOT_CONFIG = {
   MIN_PRICE_CHANGE_PCT: 0.5,
   RISK_PERCENT: 2, // Slightly reduced risk for better drawdown control
   BOLLINGER_PERIOD: 30,
-  VOLUME_AVERAGE_PERIOD: 700,// periods for volume average
+  VOLUME_AVERAGE_PERIOD: 50,// periods for volume average
   MAX_MONITORED_SYMBOLS: 5, // Reduced to focus on top symbols
   DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
-  KLINE_INTERVAL: '3',
+  KLINE_INTERVAL: '1',
   LIMIT_HISTORY: 56,
   ADX_PERIOD: 14,
   ST_ATR_PERIOD: 14,
@@ -22,10 +22,10 @@ export const BOT_CONFIG = {
 
 
 export const TRADING_CONF = {
-  MAX_LOST_PER_TRADE: 0.025,//2.5%
-  MIN_LOST: 0.025,//2.5%
+  MAX_LOST_PER_TRADE: 0.04,//4%
+  MIN_LOST: 0.01,//1%
   MAX_SIZE: 1, // 50% of the total size
   ON_TAKE_PROFIT: 0.05,//5%,
   EXCHANGE_FEE: 0.011,
   MAX_POSITION_HOLD: 1000 * 60 * 30//30 min
-}
+} as const

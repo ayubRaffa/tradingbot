@@ -66,18 +66,8 @@ export async function handleKlineUpdate(data: any) {
 
     //*atr spike
     if (priceChange < prevHistory.indicators.atr * BOT_CONFIG.ATR_SPIKE_THRESHOLD) {
-      console.count("atr spike")
       return
     }
-    // if (!IsATRSpike(lastHistory.indicators.atr)) {
-    //   console.count("atr spike")
-    //   return
-    // }
-
-
-    // const Atr = (lastHistory.kline.close - lastHistory.kline.open) / prevHistory.indicators.atr
-    // const atrPercent = (lastHistory.indicators.atr / lastHistory.kline.close) * 100
-    // if (Atr < BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD) return
 
 
     // *volume breakout detection
@@ -106,10 +96,6 @@ export async function handleKlineUpdate(data: any) {
 
 
     const largeWick = lastHistory.kline.high / lastHistory.kline.close >= 2.5
-
-
-
-    triggeredAlerts++
 
 
 
@@ -145,6 +131,8 @@ export async function handleKlineUpdate(data: any) {
     //* PublicTrade
     const lastTrades = handlePublicTrade(PublicTrade.result.list)
     const { buyRatio, buyersNum, sellersNum } = publicTradeConf(lastTrades) || {}
+
+    triggeredAlerts++
 
 
     //! final Decision

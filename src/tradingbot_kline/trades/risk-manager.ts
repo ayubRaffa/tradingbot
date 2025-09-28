@@ -93,18 +93,16 @@ export function computeSteppedSL(entryPrice: number, currentPrice: number, xPerc
 
   // Initial SL: entry - x%
   let sl = entryPrice * (1 - x);
-  console.log("🚀 ~ computeSteppedSL ~ sl:", sl)
 
   // If price has moved up at least x% → move SL to break-even
-  if (currentPrice >= entryPrice * (1 + x)) {
-    sl = entryPrice;
-    console.log("🚀 ~ computeSteppedSL ~ sl: 2", sl)
-  }
+  // if (currentPrice >= entryPrice * (1 + x)) {
+  //   sl = entryPrice;
+  //   console.log("🚀 ~ computeSteppedSL ~ sl: 2", sl)
+  // }
 
   // For every additional 2x% above entry, SL moves up by +x% of entry
   const gainFromEntry = currentPrice - entryPrice;
   const stepSize = entryPrice * 2 * x;
-  console.log("🚀 ~ computeSteppedSL ~ sl:3", sl)
   if (gainFromEntry >= stepSize) {
     const steps = Math.floor(gainFromEntry / stepSize); // how many 4x% blocks passed
     sl = entryPrice * (1 + steps * x);
@@ -171,7 +169,7 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number, d
   // qty = d === "sell" ? Math.floor(qty / minOrderQty) * minOrderQty : qty
   console.log("🚀 ~ prepareOrder ~ minOrderAmt:", minOrderAmt)
   console.log("🚀 ~ prepareOrder ~ qty:", qty)
-  //todo find a better solution than basePrecision - 1
+
   qty = floorToStep(qty, basePrecision)
   console.log("🚀 ~ prepareOrder ~ qty:", qty)
 

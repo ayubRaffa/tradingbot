@@ -1,7 +1,6 @@
 import { BOT_CONFIG } from "./config";
-import { computeBollingerBand, computeADX, computeSuperTrendState, computeATR_Wilder_Last, calculateATR_Wilders, calculateATR } from "./indicators";
+import { computeBollingerBand, computeADX, calculateATR_Wilders } from "./indicators";
 import { indicators, KlineAlert, KlineData } from "./types";
-import { getKey } from "./utiles";
 
 export const coinsMap = new Map<string, { kline: KlineData, indicators?: indicators }[]>()
 

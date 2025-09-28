@@ -5,7 +5,7 @@ import { Options, prepareOrder } from "./risk-manager";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 
-const orders = {
+export default {
   placeMarketOrder: async function (params: { symbol: string, qty: number }) {
     const { qty } = prepareOrder(params.symbol, 0, params.qty,)
     console.log("🚀 ~ qty:", qty)
@@ -142,5 +142,3 @@ const orders = {
   }
 }
 
-
-export default orders

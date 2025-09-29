@@ -21,12 +21,12 @@ export const restClient = new RestClientV5();
 /**
  * Initializes WebSocket connection for Kline data
  */
-export function initializeKlineWebSocket(eventHandlers: { [key: string]: (...args: any[]) => void }): WebsocketClient {
+export function initializeWebSocket(eventHandlers: { [key: string]: (...args: unknown[]) => void }): WebsocketClient {
 
 
   // Set up event handlers
   Object.entries(eventHandlers).forEach(([event, handler]) => {
-    //@ts-ignore
+    //@ts-expect-error event type not defined
     wsClient?.on(event, handler);
   });
 
@@ -276,29 +276,29 @@ export function closeWebSocket(): void {
 //     return false;
 //   }
 // }
-// export function subscribeToPublicTrade(symbol: string) {
-//   if (!wsClient) return false;
+export function subscribeToPublicTrade(symbol: string) {
+  if (!wsClient) return false;
 
-//   try {
+  try {
 
-//     wsClient.subscribeV5(`publicTrade.${symbol}`, 'spot');
-//     logger.info(`Subscribed to ${symbol} PublicTrade.50 stream`);
-//     return true;
-//   } catch (error) {
-//     logger.error('Kline subscription error:', (error as Error).message);
-//     return false;
-//   }
-// }
-// export function unsubscribeToPublicTrade(symbol: string) {
-//   if (!wsClient) return false;
+    wsClient.subscribeV5(`publicTrade.${symbol}`, 'spot');
+    logger.info(`Subscribed to ${symbol} PublicTrade.50 stream`);
+    return true;
+  } catch (error) {
+    logger.error('Kline subscription error:', (error as Error).message);
+    return false;
+  }
+}
+export function unsubscribeToPublicTrade(symbol: string) {
+  if (!wsClient) return false;
 
-//   try {
+  try {
 
-//     wsClient.unsubscribeV5(`orderbook.50.${symbol}`, 'spot');
-//     logger.info(` ${symbol} unSubscribed from  orderbook.50 stream`);
-//     return true;
-//   } catch (error) {
-//     logger.error('Kline unsubscription error:', (error as Error).message);
-//     return false;
-//   }
-// }
+    wsClient.unsubscribeV5(`publicTrade.${symbol}`, 'spot');
+    logger.info(` ${symbol} unSubscribed from  publicTrade stream`);
+    return true;
+  } catch (error) {
+    logger.error('Kline unsubscription error:', (error as Error).message);
+    return false;
+  }
+}

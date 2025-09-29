@@ -11,7 +11,7 @@ import { getKey } from './utiles';
 export let processedKlines = 0
 
 
-export function processKlineRawData(data: any): string | null {
+export function processKlineRawData(data): string | null {
   if (!data || !data.topic || !data.data) return null;
 
   try {

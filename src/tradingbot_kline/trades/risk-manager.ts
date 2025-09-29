@@ -25,7 +25,7 @@ export const Options = {
 
 
 
-export let AvailableBalance: (newBalance?: number) => number | Promise<number> = async (b) => {
+export const AvailableBalance: (newBalance?: number) => number | Promise<number> = async (b) => {
   if (b) return b
   try {
     const res = (await new RestClientV5(Options).getWalletBalance({ accountType: "UNIFIED" }))
@@ -39,7 +39,9 @@ export let AvailableBalance: (newBalance?: number) => number | Promise<number> =
 
 const maxSizeFn = async () => (await AvailableBalance()) * TRADING_CONF.MAX_SIZE
 
-export async function decideEntry(currentPrice: number, priceChange: number) {
+
+export async function decideEntry(currentPrice: number, high: number, priceChange: number) {
+  console.log("🚀 ~ decideEntry ~ high:", high)
   console.log("🚀 ~ decideEntry ~ currentPrice:", currentPrice)
   console.log("🚀 ~ decideEntry ~ priceChange:", priceChange)
   const riskPct = BOT_CONFIG.RISK_PERCENT // qte willing to loss every trade
@@ -47,7 +49,7 @@ export async function decideEntry(currentPrice: number, priceChange: number) {
   const maxSize = await maxSizeFn()
   const minSize = 1.5
   console.log("🚀 ~ decideEntry ~ maxSize:", maxSize)
-  const entry = currentPrice + priceChange * 0.1
+  const entry = high * 1.001 // + priceChange * 0.1
   console.log("🚀 ~ decideEntry ~ entry:", entry)
   const priceChangePct = priceChange * 100 / currentPrice
   const stop = computeSteppedSL(entry, currentPrice, priceChangePct)
@@ -64,7 +66,7 @@ export async function decideEntry(currentPrice: number, priceChange: number) {
   if (size < minSize) {
     logger.error('size is smaller than the min size')
     await traderBoy().send(`error: size<minSize`)
-    process.exit(1)
+    return null
   }
 
   //todo size > liquidity in 0.5% order book  then size = li
@@ -120,30 +122,26 @@ export function computeSteppedSL(entryPrice: number, currentPrice: number, xPerc
 // }
 // floor to step size
 function floorToStep(value: number, step: number): number {
-  const precision = Math.round(Math.log10(1 / step));
   const multiplier = 1 / step;
+  const precision = Math.round(Math.log10(multiplier));
   return Number((Math.floor(value * multiplier) / multiplier).toFixed(precision));
 }
 
-// clamp between min/max
-function clamp(value: number, min: number, max: number): number {
-  if (value < min) return min;
-  if (value > max) return max;
-  return value;
-}
 
 
 function FloorQtyToPrecision(value: number, precision: number): number {
   const factor = Math.pow(10, precision);
   return Math.floor(value * factor) / factor;
 }
-export function prepareOrder(symbol: string, rawPrice: number, rawQty: number, d?: "sell") {
+
+
+export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   console.log("🚀 ~ prepareOrder ~ rawQty:", rawQty)
   console.log("🚀 ~ prepareOrder ~ rawPrice:", rawPrice)
 
   const instrument = instruments[symbol]
 
-  const { maxOrderQty, minOrderQty, basePrecision, tickSize, minOrderAmt, quotePrecision } = instrument
+  const { minOrderQty, basePrecision, tickSize, minOrderAmt, quotePrecision } = instrument
   console.log("🚀 ~ prepareOrder ~ minOrderQty:", minOrderQty)
   console.log("🚀 ~ prepareOrder ~ tickSize:", tickSize)
   console.log("🚀 ~ prepareOrder ~ quotePrecision:", quotePrecision)
@@ -154,7 +152,8 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number, d
   if (rawPrice) {
     price = floorToStep(price, quotePrecision);
     console.log("🚀 ~ prepareOrder ~ price:", price)
-    price = Math.floor(price / tickSize) * tickSize
+    // price = Math.floor(price / tickSize) * tickSize
+    price = floorToStep(price, tickSize)
     console.log("🚀 ~ prepareOrder ~ price:", price)
     // price = FloorQtyToPrecision(price, quotePrecision)
     // console.log("🚀 ~ prepareOrder ~ price: 2", price)
@@ -185,3 +184,7 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number, d
 
   return { price, qty };
 }
+
+// setTimeout(() => {
+//   prepareOrder("ORDERUSDT", 0.26208755278246204, 276.43357009345794)
+// }, 2000);

@@ -55,7 +55,7 @@ export default {
   },
   placeStopLoss: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
     try {
-      const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity, "sell")
+      const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
       console.log("🚀 ~ price:", price)
       console.log("🚀 ~ qty:", qty)
 
@@ -120,7 +120,7 @@ export default {
     logger.warn("kill-switch exit, selling all")
 
     try {
-      const { qty } = prepareOrder(params.symbol, 0, params.qty,"sell")
+      const { qty } = prepareOrder(params.symbol, 0, params.qty)
 
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",

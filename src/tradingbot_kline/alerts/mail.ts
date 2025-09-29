@@ -1,7 +1,4 @@
-/* eslint-disable import/no-extraneous-dependencies */
-/* eslint-disable import/no-unresolved */
 import { createTransport } from 'nodemailer';
-import { readFileSync } from 'fs'
 import { google } from 'googleapis';
 import { OAuth2Client as OAuth2ClientType } from 'google-auth-library';
 import logger from 'tradingbot_kline/logger';
@@ -35,7 +32,6 @@ export default async function nodeMailer() {
     // if (NODE_ENV !== 'production') return null
     const accessToken = await Credentials()?.getAccessToken()
     const transporter = createTransport({
-      // @ts-ignore
       service: 'gmail',
       // host: 'smtp.gmail.com', // 'smtp.ethereal.email',
       auth: {

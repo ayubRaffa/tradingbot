@@ -53,7 +53,7 @@ export function formatTime(timestamp: number): string {
 // Define the path for the storage file
 
 // Function to add an object to the array stored in the JSON file
-export const addObjectToFile = async (key: string, newObject: any) => {
+export const addObjectToFile = async (key: string, newObject: object) => {
   try {
     const filePath = path.join(__dirname, `/trades/json/${key}.json`);
 

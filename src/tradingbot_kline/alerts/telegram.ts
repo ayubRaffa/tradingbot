@@ -2,13 +2,9 @@
 
 
 import TelegramBot from 'node-telegram-bot-api';
-
 const token = process.env.TELEGRAM_TOKEN;
 const bot = new TelegramBot(token, { polling: true });
 const chatId = process.env.CHAT_ID
-
-let OnCoolDownPeriod = false
-
 
 export function traderBoy() {
 

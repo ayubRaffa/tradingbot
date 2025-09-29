@@ -3,14 +3,15 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { initializeKlineWebSocket, subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments } from './api-client';
+import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, subscribeToPublicTrade, initializeWebSocket, unsubscribeToPublicTrade } from './api-client';
 import { processedKlines } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
-import { breakoutAnalyzed, detectedSignals, handleKlineUpdate, triggeredAlerts } from './Handlers';
+import { analyzeSpikeNature, breakoutAnalyzed, detectedSignals, handleKlineUpdate, triggeredAlerts } from './Handlers';
 import { sleep } from './utiles';
 import { handleTickers } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
+import { TradeBuffer } from './types';
 export let monitoredSymbols: string[] = [];
 
 export let displayInterval: NodeJS.Timeout
@@ -45,6 +46,8 @@ export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = ne
 
 // export let displayInterval: NodeJS.Timeout
 
+
+
 /**
  * WebSocket event handlers
  */
@@ -53,10 +56,11 @@ const wsEventHandlers = {
   update: async (data) => {
     if (!data.topic) { console.log('no topic'); return };
     if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
+    if (data.topic.startsWith("publicTrade")) return handlePublicTradeUpdate(data);
     if (data.topic.startsWith("tickers")) {
       if (processTicker) {
         processTicker = false
-       await handleTickers(data)
+        await handleTickers(data)
         processTicker = true
       }
     };
@@ -68,7 +72,7 @@ const wsEventHandlers = {
     logger.info('WebSocket connected to Bybit Kline stream');
     console.log('✅ WebSocket connected to Bybit Kline stream');
   },
-  response: (data: any) => {
+  response: (data) => {
     if (data.op === 'subscribe') {
       logger.info('Subscribed to Kline stream', { requestId: data.req_id });
       console.log('✅ Subscribed to Kline stream:', data.req_id || 'unknown');
@@ -148,7 +152,7 @@ async function startMonitoring(): Promise<void> {
     logger.info(monitoredSymbols.length)
 
     // Initialize WebSocket connection
-    initializeKlineWebSocket(wsEventHandlers);
+    initializeWebSocket(wsEventHandlers);
     await sleep(2000);
 
     // Subscribe to streams
@@ -200,6 +204,41 @@ async function monitor() {
 }
 
 // Start the application
-startMonitoring().catch(logger.error);
+// startMonitoring().catch(logger.error);
+
+const lastNMinuteTradeBuffer: TradeBuffer[] = []
 
 
+  ; (async function () {
+
+    // Initialize WebSocket connection
+    initializeWebSocket(wsEventHandlers);
+    await sleep(500); // Wait for connection
+    subscribeToPublicTrade("BTCUSDT")
+    setTimeout(() => {
+      unsubscribeToPublicTrade("BTCUSDT")
+      console.log("🚀 ~ lastNMinuteTradeBuffer:", lastNMinuteTradeBuffer.length)
+      const { distribution, finalScore } = analyzeSpikeNature(lastNMinuteTradeBuffer, Date.now() - (3 * 60 * 1000))
+      console.log("🚀 ~ distribution:", distribution)
+      console.log("🚀 ~ finalScore:", finalScore)
+    }, 3 * 60 * 1000);
+  })()
+
+function handlePublicTradeUpdate(RawData) {
+  const data = RawData.data[0] as {
+    i: "2290000000900060591",
+    T: 1759104339765,
+    p: "112110.6",
+    v: "0.000528",
+    S: "Sell",
+    seq: 86415914879,
+    s: "BTCUSDT",
+    BT: false,
+    RPI: false,
+  }
+
+  console.count("first")
+  lastNMinuteTradeBuffer.push({ price: +data.p, side: data.S, size: +data.v, ts: +data.T || Date.now() })
+
+
+}

@@ -1,11 +1,11 @@
-import { RestClientV5, WebsocketClient } from "bybit-api";
+import { WebsocketClient } from "bybit-api";
 import { BOT_CONFIG, TRADING_CONF } from "tradingbot_kline/config";
 import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, tickersTopic, walletTopic } from "./types";
 import { KlineData } from "tradingbot_kline/types";
 import { subscribeToTickers, unsubscribeFromTickers } from "tradingbot_kline/api-client";
-import { AvailableBalance, computeSteppedSL, decideEntry, Options, prepareOrder } from "./risk-manager";
-import { addObjectToFile, getKey } from "../utiles";
+import { AvailableBalance, computeSteppedSL, decideEntry, Options } from "./risk-manager";
+import { getKey } from "../utiles";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
@@ -31,7 +31,7 @@ interface values {
   }
 }
 
-let investedSymbols = new Map<string, values>()
+const investedSymbols = new Map<string, values>()
 
 
 const updateInvestedS = (symbol: string, values: values) => {
@@ -47,7 +47,7 @@ const updateInvestedS = (symbol: string, values: values) => {
 
 
 new WebsocketClient(Options)
-  .on("update", async (res: any) => {
+  .on("update", async (res) => {
     if (res.topic === "wallet")
       AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance)
 
@@ -84,12 +84,15 @@ export async function handleTickers(res: tickersTopic) {
   if (!tickerData || !tickerData.symbol) return;
 
   const { symbol, lastPrice } = tickerData
+  console.log("🚀 ~ handleTickers ~ symbol:", symbol)
 
 
 
   if (!investedSymbols.has(symbol)) {
     logger.error("symbol not stored")
-    process.exit(1)
+    console.count("symbol not stored")
+    return
+    // process.exit(1)
   }
 
   const { entryPosition, triggerPrice, orderStatus, sellOrderId, sellingQty } = investedSymbols.get(symbol)
@@ -138,7 +141,7 @@ export async function handleTickers(res: tickersTopic) {
     const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
     console.log("🚀 ~ handleTickers ~ nextSL:", nextSL)
     console.log("🚀 ~ handleTickers ~ entryPosition.LastSL:", entryPosition.LastSL)
-    if (nextSL * (1.009) > entryPosition.LastSL) {
+    if (nextSL * (1 - 0.005) > entryPosition.LastSL) {
       await orders.amendOrder({
         symbol,
         sellOrderId,
@@ -194,14 +197,14 @@ export async function handleTickers(res: tickersTopic) {
 
 
 export async function ExecuteTrade(kline: KlineData) {
-  const { close, open, turnover, symbol } = kline
+  const { close, open, turnover, symbol, high } = kline
   if (investedSymbols.size) {
     logger.warn(` already investin`)
     logger.info(symbol)
     return
   }
 
-  const { entry, size, stop, priceChangePct } = await decideEntry(close, close - open)
+  const { entry, size, stop, priceChangePct } = await decideEntry(close, high, close - open)
 
 
   updateInvestedS(symbol, {

@@ -4,7 +4,7 @@
 
 
 import { BOT_CONFIG } from './config';
-import { BollingerBand, KlineData, TradeBuffer } from './types';
+import { BollingerBand, KlineData } from './types';
 
 
 
@@ -90,34 +90,7 @@ export function computeADX(
 }
 
 
-export function publicTradeConf(TradeBuffer: TradeBuffer[]) {
 
-  let buyQuote = 0;
-  let sellQuote = 0;
-  let buyersNum: number = 0;//= TradeBuffer.filter(t => t.side === "Buy").length
-  let sellersNum: number = 0;
-
-  for (const t of TradeBuffer) {
-    const q = t.size * t.price;
-    if (t.side === "Buy") {
-      buyersNum++
-      buyQuote += q;
-    }
-    else {
-      sellersNum++
-      sellQuote += q;
-    }
-  }
-  const totalQuote = buyQuote + sellQuote;
-  const buyRatio = totalQuote > 0 ? buyQuote / totalQuote : 0;
-
-
-
-  return { buyRatio, buyersNum, sellersNum }
-  // await sleep(2000)
-
-
-}
 
 
 //volume spike

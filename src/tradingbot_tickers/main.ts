@@ -19,6 +19,7 @@ import { calculateRSI, getPriceArray } from './data-processor';
 import { DEFAULT_EXECUTION_CONFIG, loadExecutionConfig, validateConfig } from './executeTrade/config';
 import { executeTrade, getAccountBalance, getCurrentMode, initializeExecution, switchMode } from './executeTrade/switch';
 import { TradeOrder } from './executeTrade/types';
+import { subscribeToPublicTrade } from 'tradingbot_kline/api-client';
 
 // Load execution configuration
 const executionConfig = loadExecutionConfig();
@@ -131,8 +132,8 @@ function handleWebSocketUpdate(data: any): void {
  */
 const wsEventHandlers = {
   update: handleWebSocketUpdate,
-  open: (data: any) => console.log('✅ WebSocket connected to Bybit'),
-  response: (data: any) => {
+  open: (data) => console.log('✅ WebSocket connected to Bybit'),
+  response: (data) => {
     if (data.op === 'subscribe' && data.success) {
       console.log('✅ Successfully subscribed to:', data.args?.join(', ') || 'symbols');
     }
@@ -379,4 +380,4 @@ process.stdin.on('data', (data) => {
 
 
 // Start the application
-startMonitoring().catch(console.error);
+// startMonitoring().catch(console.error);

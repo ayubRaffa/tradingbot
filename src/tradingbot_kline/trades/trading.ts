@@ -3,8 +3,8 @@ import { BOT_CONFIG, TRADING_CONF } from "tradingbot_kline/config";
 import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, tickersTopic, walletTopic } from "./types";
 import { KlineData } from "tradingbot_kline/types";
-import { subscribeToTickers, unsubscribeFromTickers } from "tradingbot_kline/api-client";
-import { AvailableBalance, computeSteppedSL, decideEntry, Options } from "./risk-manager";
+import { subscribeToTickers } from "tradingbot_kline/api-client";
+import { AvailableBalance, CancelInvestment, computeSteppedSL, decideEntry, investedSymbols, Options, updateInvestedS } from "./risk-manager";
 import { getKey } from "../utiles";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
@@ -13,37 +13,6 @@ import { coinsMap } from "tradingbot_kline/candles_Process";
 
 let extraTime = 0
 
-interface values {
-  sellingQty?: number,
-  // entryPrice?: number,
-  usdtValue?: number,
-  orderId?: string,
-  execFee?: number,
-  triggerPrice?: number,
-  orderStatus: orderTopic["data"][number]["orderStatus"]
-  sellOrderId?: string
-  entryPosition?: {
-    ts: number,
-    size: number,
-    LastSL: number,
-    entry: number,
-    xPercent: number
-  }
-}
-
-const investedSymbols = new Map<string, values>()
-
-
-const updateInvestedS = (symbol: string, values: values) => {
-  if (!investedSymbols.has(symbol)) investedSymbols.set(symbol, { orderStatus: "Waiting" })
-  const d = investedSymbols.get(symbol)
-  Object.keys(values).forEach(v => {
-    if (values[v]) {
-      d[v] = values[v]
-    }
-  })
-  // addObjectToFile(key, d)
-}
 
 
 new WebsocketClient(Options)
@@ -67,14 +36,11 @@ new WebsocketClient(Options)
       const { symbol, orderStatus, side } = (res as orderTopic).data[0]
 
       if (side === "Sell" && orderStatus === "Filled") {
-        updateInvestedS(symbol, { orderStatus: "Waiting" })
-        await unsubscribeFromTickers([symbol])
-        investedSymbols.delete(symbol)
+        CancelInvestment(symbol)
       }
     }
   })
   .subscribe(["order", "wallet", "execution"], "v5Private")
-
 
 
 
@@ -99,13 +65,6 @@ export async function handleTickers(res: tickersTopic) {
   if (!orderStatus || orderStatus === "Waiting") return
 
   if (orderStatus === "Unfilled") {
-    //if order did not execute after a period of time => cancel
-    if (entryPosition.ts + (+BOT_CONFIG.KLINE_INTERVAL * 60 * 1000) < Date.now()) {
-      updateInvestedS(symbol, { orderStatus: "Waiting" })
-      await unsubscribeFromTickers([symbol])
-      investedSymbols.delete(symbol)
-    }
-
     if (lastPrice >= entryPosition.entry) {
       updateInvestedS(symbol, {
         orderStatus: "Waiting",
@@ -157,13 +116,13 @@ export async function handleTickers(res: tickersTopic) {
 
     // take profit
     if ((lastPrice - entryPosition.entry) / entryPosition.entry > TRADING_CONF.ON_TAKE_PROFIT) {
-      updateInvestedS(symbol, { orderStatus: "Waiting" })
-      await unsubscribeFromTickers([symbol])
-      investedSymbols.delete(symbol)
-      orders.exit({
+      // updateInvestedS(symbol, { orderStatus: "Waiting" })
+      const orderId = await orders.exit({
         symbol,
         qty: sellingQty,
       })
+      if (orderId) CancelInvestment(symbol)
+      return
     }
 
 
@@ -177,13 +136,11 @@ export async function handleTickers(res: tickersTopic) {
       const isLowerHigh = candlesHistory.find(c => c.kline.close > lastPrice)
 
       if (isLowerHigh) {
-        updateInvestedS(symbol, { orderStatus: "Waiting" })
-        await unsubscribeFromTickers([symbol])
-        investedSymbols.delete(symbol)
-        orders.exit({
+        const orderId = await orders.exit({
           symbol,
           qty: sellingQty,
         })
+        if (orderId) CancelInvestment(symbol)
       } else {
         extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2
       }
@@ -204,7 +161,7 @@ export async function ExecuteTrade(kline: KlineData) {
   }
 
   const { entry, size, stop, priceChangePct } = await decideEntry(close, high, close - open)
-
+  const ts = Date.now()
 
   updateInvestedS(symbol, {
     entryPosition: {
@@ -212,13 +169,21 @@ export async function ExecuteTrade(kline: KlineData) {
       LastSL: stop,
       size,
       xPercent: priceChangePct,
-      ts: Date.now(),
+      ts,
     },
     orderStatus: "Unfilled",
   })
 
   try {
     subscribeToTickers([symbol])
+
+    setTimeout(() => {
+      //if order did not execute after a period of time => cancel
+      const { orderStatus } = investedSymbols.get(symbol)
+      if (orderStatus === "Unfilled")
+        CancelInvestment(symbol)
+    }, +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 - 2_000);
+
   } catch (error) {
     console.log("🚀 ~ ExecuteTrade:", error)
     await traderBoy().send(`error: ${JSON.stringify(error)}`)

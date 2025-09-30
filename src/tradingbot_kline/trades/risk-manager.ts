@@ -1,8 +1,9 @@
-import { instruments } from "tradingbot_kline/api-client"
+import { instruments, unsubscribeFromTickers } from "tradingbot_kline/api-client"
 import { BOT_CONFIG, TRADING_CONF } from "tradingbot_kline/config"
 import { RestClientV5 } from "bybit-api";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
+import { orderTopic } from "./types";
 
 const api = process.env.TRADING_MODE === "LIVE"
   ? {
@@ -21,6 +22,44 @@ export const Options = {
   secret: api.secret,
   demoTrading: api.demoTrading,
   // enable_time_sync: false,
+}
+
+
+interface values {
+  sellingQty?: number,
+  // entryPrice?: number,
+  usdtValue?: number,
+  orderId?: string,
+  execFee?: number,
+  triggerPrice?: number,
+  orderStatus: orderTopic["data"][number]["orderStatus"]
+  sellOrderId?: string
+  entryPosition?: {
+    ts: number,
+    size: number,
+    LastSL: number,
+    entry: number,
+    xPercent: number
+  }
+}
+
+export const investedSymbols = new Map<string, values>()
+
+
+export const updateInvestedS = (symbol: string, values: values) => {
+  if (!investedSymbols.has(symbol)) investedSymbols.set(symbol, { orderStatus: "Waiting" })
+  const d = investedSymbols.get(symbol)
+  Object.keys(values).forEach(v => {
+    if (values[v]) {
+      d[v] = values[v]
+    }
+  })
+  // addObjectToFile(key, d)
+}
+
+export async function CancelInvestment(symbol: string) {
+  await unsubscribeFromTickers([symbol])
+  investedSymbols.delete(symbol)
 }
 
 
@@ -49,7 +88,7 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
   const maxSize = await maxSizeFn()
   const minSize = 1.5
   console.log("🚀 ~ decideEntry ~ maxSize:", maxSize)
-  const entry = high * 1.001 // + priceChange * 0.1
+  const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1) // + priceChange * 0.1
   console.log("🚀 ~ decideEntry ~ entry:", entry)
   const priceChangePct = priceChange * 100 / currentPrice
   const stop = computeSteppedSL(entry, currentPrice, priceChangePct)
@@ -90,7 +129,7 @@ export function computeSteppedSL(entryPrice: number, currentPrice: number, xPerc
 
   let x = (Math.min(Math.abs(xPercent) / 100, TRADING_CONF.MAX_LOST_PER_TRADE));//max lost in a trade
 
-  x = Math.max(x, TRADING_CONF.MIN_LOST)
+  x = Math.max(x, TRADING_CONF.MIN_LOST_PER_TRADE)
   console.log("🚀 ~ computeSteppedSL ~ x :", x)
 
   // Initial SL: entry - x%
@@ -185,6 +224,3 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   return { price, qty };
 }
 
-// setTimeout(() => {
-//   prepareOrder("ORDERUSDT", 0.26208755278246204, 276.43357009345794)
-// }, 2000);

@@ -3,16 +3,14 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, subscribeToPublicTrade, initializeWebSocket, unsubscribeToPublicTrade } from './api-client';
+import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, unsubscribeToPublicTrade } from './api-client';
 import { processedKlines } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
-import { breakoutAnalyzed, detectedSignals, handleKlineUpdate, handlePublicTradeUpdate, triggeredAlerts } from './Handlers';
+import { breakoutAnalyzed, detectedSignals, handleKlineUpdate, triggeredAlerts } from './Handlers';
 import { sleep } from './utiles';
 import { handleTickers } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { TradeBuffer } from './types';
-import { analyzeSpikeNature, lastNMinuteTradeBuffer } from './trades-analyticst';
 export let monitoredSymbols: string[] = [];
 
 export let displayInterval: NodeJS.Timeout
@@ -57,7 +55,7 @@ const wsEventHandlers = {
   update: async (data) => {
     if (!data.topic) { console.log('no topic'); return };
     if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
-    if (data.topic.startsWith("publicTrade")) return handlePublicTradeUpdate(data);
+    // if (data.topic.startsWith("publicTrade")) return handlePublicTradeUpdate(data);
     if (data.topic.startsWith("tickers")) {
       if (processTicker) {
         processTicker = false
@@ -143,6 +141,9 @@ async function startMonitoring(): Promise<void> {
 
 
     console.log('monitoredSymbols.length', monitoredSymbols.length)
+    await traderBoy().send(`
+      ${monitoredSymbols.length}
+      `)
 
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols met the criteria');

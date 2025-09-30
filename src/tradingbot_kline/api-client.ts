@@ -10,6 +10,7 @@ import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
 import { updateHistory } from './candles_Process';
 import { getKey } from './utiles';
+import { traderBoy } from './alerts/telegram';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
@@ -41,6 +42,7 @@ export async function getSymbols(): Promise<TickerData[]> {
 
     const response = await restClient.getTickers({
       category: 'linear',
+      
     });
 
     if (response.retCode !== 0) {
@@ -54,7 +56,7 @@ export async function getSymbols(): Promise<TickerData[]> {
         const volume = parseFloat(ticker.turnover24h || '0');
         return volume >= minVolume
           && ticker.lastPrice
-          && ticker.price24hPcnt
+          // && ticker.price24hPcnt
           && !stableCoins.includes(ticker.symbol);
       })
       .map(ticker => ({
@@ -107,7 +109,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
         symbol,
         category: "spot",
         limit: limit + 2,
-        interval
+        interval,
       })
 
       const candlesList = response.result.list?.slice(1)
@@ -160,7 +162,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
-
+    await traderBoy().send(`error: at get kline history ${JSON.stringify(error)}`)
   }
 }
 export function subscribeToTickers(symbols: string[]): boolean {

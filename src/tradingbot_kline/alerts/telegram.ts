@@ -9,6 +9,7 @@ const chatId = process.env.CHAT_ID
 export function traderBoy() {
 
   const send = async (text: string) => {
+    console.log("🚀 ~ send ~ text:", text)
     try {
       const { message_id } = await bot.sendMessage(chatId, text)
       console.log('message_id', message_id)
@@ -17,5 +18,5 @@ export function traderBoy() {
       return null
     }
   }
-  return {  send }
+  return { send }
 }

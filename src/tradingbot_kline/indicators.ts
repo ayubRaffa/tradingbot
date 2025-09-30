@@ -78,7 +78,7 @@ export function computeADX(
 
   // Decide trend
   let trend: "bullish" | "bearish" | "range";
-  if (adx < 20) {
+  if (adx < 25) {
     trend = "range";
   } else if (lastPlusDI > lastMinusDI) {
     trend = "bullish";

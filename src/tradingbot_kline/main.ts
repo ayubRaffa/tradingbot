@@ -7,11 +7,12 @@ import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstrument
 import { processedKlines } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
-import { analyzeSpikeNature, breakoutAnalyzed, detectedSignals, handleKlineUpdate, triggeredAlerts } from './Handlers';
+import { breakoutAnalyzed, detectedSignals, handleKlineUpdate, handlePublicTradeUpdate, triggeredAlerts } from './Handlers';
 import { sleep } from './utiles';
 import { handleTickers } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
 import { TradeBuffer } from './types';
+import { analyzeSpikeNature, lastNMinuteTradeBuffer } from './trades-analyticst';
 export let monitoredSymbols: string[] = [];
 
 export let displayInterval: NodeJS.Timeout
@@ -204,41 +205,24 @@ async function monitor() {
 }
 
 // Start the application
-// startMonitoring().catch(logger.error);
-
-const lastNMinuteTradeBuffer: TradeBuffer[] = []
+startMonitoring().catch(logger.error);
 
 
-  ; (async function () {
 
-    // Initialize WebSocket connection
-    initializeWebSocket(wsEventHandlers);
-    await sleep(500); // Wait for connection
-    subscribeToPublicTrade("BTCUSDT")
-    setTimeout(() => {
-      unsubscribeToPublicTrade("BTCUSDT")
-      console.log("🚀 ~ lastNMinuteTradeBuffer:", lastNMinuteTradeBuffer.length)
-      const { distribution, finalScore } = analyzeSpikeNature(lastNMinuteTradeBuffer, Date.now() - (3 * 60 * 1000))
-      console.log("🚀 ~ distribution:", distribution)
-      console.log("🚀 ~ finalScore:", finalScore)
-    }, 3 * 60 * 1000);
-  })()
+// ; (async function () {
+//   const s = "HPOS10IUSDT"
+//   // Initialize WebSocket connection
+//   initializeWebSocket(wsEventHandlers);
+//   await sleep(500); // Wait for connection
+//   lastNMinuteTradeBuffer.set(s, [])
+//   subscribeToPublicTrade(s)
+//   setTimeout(() => {
+//     unsubscribeToPublicTrade(s)
+//     const b = lastNMinuteTradeBuffer.get(s)
+//     console.log("🚀 ~ lastNMinuteTradeBuffer:", b.length)
+//     const { distribution, decision } = analyzeSpikeNature(b, Date.now() - (3 * 60 * 1000))
+//     console.log("🚀 ~ distribution:", distribution)
+//     console.log("🚀 ~ finalScore:", decision)
+//   }, 3 * 60 * 1000);
+// })()
 
-function handlePublicTradeUpdate(RawData) {
-  const data = RawData.data[0] as {
-    i: "2290000000900060591",
-    T: 1759104339765,
-    p: "112110.6",
-    v: "0.000528",
-    S: "Sell",
-    seq: 86415914879,
-    s: "BTCUSDT",
-    BT: false,
-    RPI: false,
-  }
-
-  console.count("first")
-  lastNMinuteTradeBuffer.push({ price: +data.p, side: data.S, size: +data.v, ts: +data.T || Date.now() })
-
-
-}

@@ -1,4 +1,66 @@
-import { TradeBuffer } from "./types"
+import { traderBoy } from "./alerts/telegram";
+import { restClient, subscribeToPublicTrade, unsubscribeToPublicTrade } from "./api-client";
+import { coinsMap } from "./candles_Process";
+import { BOT_CONFIG } from "./config";
+import { handleOrderBook } from "./Handlers";
+import { ExecuteTrade } from "./trades/trading";
+import { CoinMapData, TradeBuffer } from "./types"
+import { getKey } from "./utiles";
+
+export const lastNMinuteTradeBuffer = new Map<string, TradeBuffer[]>()
+
+export async function startAnalytics(symbol: string) {
+  lastNMinuteTradeBuffer.set(symbol, [])
+  const interval = +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 - 1_500
+  subscribeToPublicTrade(symbol)
+  setTimeout(() => {
+    const b = lastNMinuteTradeBuffer.get(symbol)
+    const results = analyzeSpikeNature(b, Date.now() - interval)
+    const coinMap = coinsMap.get(getKey(symbol))
+    coinMap[coinMap.length - 1].trades = results
+    unsubscribeToPublicTrade(symbol)
+  }, interval);
+}
+
+export async function analysis(PrevCandle: CoinMapData, lastCandle: CoinMapData) {
+  if (!PrevCandle.trades) return
+
+  const { decision, distribution, } = PrevCandle.trades
+
+  const isBuyPressure = PrevCandle.trades.decision === "continue"
+    && PrevCandle.trades.isBuyersIncreasing
+    && PrevCandle.trades.totalBuyers >= 20
+
+  traderBoy().send(`
+    ${PrevCandle.kline.symbol}
+
+    distribution: ${distribution}
+
+    decision : ${decision}
+
+    isBuyPressure: ${isBuyPressure}
+
+    `)
+
+
+  if (!isBuyPressure) return
+
+  //* order book checks
+  const OrderBook = await restClient.getOrderbook({ symbol: PrevCandle.kline.symbol, category: "spot", limit: 200 })
+
+  const {
+    hasBarrier,
+    direction,
+  } = handleOrderBook(OrderBook.result, lastCandle.kline.close) || {}
+
+  if (hasBarrier && direction === "resistance") return
+
+  return ExecuteTrade(lastCandle.kline)
+
+
+}
+
+
 
 /**
  * Analyze a 3-minute candle's public trades and decide if a spike will continue or fade.
@@ -137,11 +199,19 @@ export function analyzeSpikeNature(
   const finalScore =
     cvdTrendScore * 0.6 + largeRatioScore * 0.25 + avgSizeScore * 0.151
 
+  const decision = finalScore >= 0.75 ? "continue" : (finalScore <= 0.45 ? "fade" : "neutral") as "continue" | "fade" | "neutral"
+
+
   const [s1, s2, s3] = stats
 
-  return {
-    finalScore, distribution: `
+  const totalBuyers = s1.buyersNum + s2.buyersNum + s3.buyersNum
+  const isBuyersIncreasing = s3.buyersNum > s2.buyersNum || s3.buyersNum > s1.buyersNum
 
+  return {
+    decision,
+    totalBuyers,
+    isBuyersIncreasing,
+    distribution: `
     buyers 1: ${s1.buyersNum},  2: ${s2.buyersNum},  3: ${s3.buyersNum}
     sellers 1: ${s1.sellersNum},  2: ${s2.sellersNum},  3: ${s3.sellersNum}
     ` }

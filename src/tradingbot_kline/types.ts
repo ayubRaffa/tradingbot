@@ -102,6 +102,7 @@ export interface indicators {
   /* trend14: "long" | "short", */
   trend: "bullish" | "bearish" | "range",
   bbw: number,
+
   // regime: {
   //   atr: number
   //   trend: "long" | "short"
@@ -110,3 +111,12 @@ export interface indicators {
 }
 
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
+
+export interface CoinMapData { kline: KlineData, indicators?: indicators, trades?: trades }
+
+interface trades {
+  distribution: string,
+  decision: "continue" | "fade" | "neutral"
+  totalBuyers: number,
+  isBuyersIncreasing: boolean,
+}

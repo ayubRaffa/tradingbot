@@ -90,7 +90,6 @@ export async function handleTickers(res: tickersTopic) {
 
   if (!investedSymbols.has(symbol)) {
     logger.error("symbol not stored")
-    console.count("symbol not stored")
     return
     // process.exit(1)
   }
@@ -186,7 +185,7 @@ export async function handleTickers(res: tickersTopic) {
           qty: sellingQty,
         })
       } else {
-        extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL
+        extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2
       }
     }
     return

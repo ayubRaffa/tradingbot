@@ -282,7 +282,7 @@ export function subscribeToPublicTrade(symbol: string) {
   try {
 
     wsClient.subscribeV5(`publicTrade.${symbol}`, 'spot');
-    logger.info(`Subscribed to ${symbol} PublicTrade.50 stream`);
+    logger.info(`Subscribed to ${symbol} PublicTrade stream`);
     return true;
   } catch (error) {
     logger.error('Kline subscription error:', (error as Error).message);

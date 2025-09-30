@@ -36,8 +36,9 @@ const logger = winston.createLogger({
     }),
     // Write all logs with level 'info' and below to combined.log
     new winston.transports.DailyRotateFile({
-      filename: path.join(logDir, 'combined-%DATE%.log'),
+      filename: path.join(logDir, 'warn-%DATE%.log'),
       datePattern: 'YYYY-MM-DD',
+      level: 'warn',
       maxFiles: '7d',
     }),
   ],

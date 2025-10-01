@@ -4,6 +4,7 @@
 
 
 import { BOT_CONFIG } from './config';
+import logger from './logger';
 import { BollingerBand, KlineData } from './types';
 
 
@@ -214,10 +215,13 @@ export function computeBollingerBand(
 }
 
 
-export function isVolumeSurge(volumes: number[], lookBack = 15): boolean {
-  if (volumes.length < lookBack + 1) return false;
+export function isVolumeSurge(volumes: number[], lookBack = 30): boolean {
+  if (volumes.length < lookBack + 1) {
+    logger.error("volumes.length < lookBack + 1")
+    return
+  };
 
-  const recentVolumes = volumes.slice(-lookBack - 4, -4); // exclude last 3
+  const recentVolumes = volumes.slice(-lookBack - 5, -5); // exclude last 3
   const avgVolume = recentVolumes.reduce((a, b) => a + b, 0) / lookBack;
   const currentVolume = volumes[volumes.length - 1];
 

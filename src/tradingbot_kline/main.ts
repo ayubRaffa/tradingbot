@@ -7,10 +7,11 @@ import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstrument
 import { processedKlines } from './kline-processor';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
-import { breakoutAnalyzed, detectedSignals, handleKlineUpdate, triggeredAlerts } from './Handlers';
+import { handleKlineUpdate } from './Handlers';
 import { sleep } from './utiles';
 import { handleTickers } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
+import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies';
 export let monitoredSymbols: string[] = [];
 
 export let displayInterval: NodeJS.Timeout
@@ -137,7 +138,7 @@ async function startMonitoring(): Promise<void> {
     await loadCoinsInstruments();
 
     // fetch history candles
-    await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, BOT_CONFIG.LIMIT_HISTORY)
+    await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL,)
 
 
     console.log('monitoredSymbols.length', monitoredSymbols.length)
@@ -149,7 +150,7 @@ async function startMonitoring(): Promise<void> {
       throw new Error('No symbols met the criteria');
     }
 
-    // monitor()
+    monitor()
 
     logger.info(monitoredSymbols.length)
 
@@ -191,18 +192,7 @@ async function monitor() {
   // setInterval(async () => {
   //   bollingerEdge('15', 1)
   // }, 1000 * 60 * 15);
-  // await bollingerEdge('60', BOT_CONFIG.LIMIT_HISTORY)
-  // setInterval(async () => {
-  //   bollingerEdge('60', 1)
-  // }, 1000 * 60 * 60);
-  // await bollingerEdge('240', BOT_CONFIG.LIMIT_HISTORY)
-  // setInterval(async () => {
-  //   bollingerEdge('240', 1)
-  // }, 1000 * 60 * 60 * 4);
-  // await bollingerEdge('D', BOT_CONFIG.LIMIT_HISTORY)
-  // setInterval(async () => {
-  //   bollingerEdge('D', 1)
-  // }, 1000 * 60 * 60 * 24);
+
 }
 
 // Start the application

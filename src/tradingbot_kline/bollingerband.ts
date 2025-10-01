@@ -5,45 +5,44 @@ import { checkVolumeSpike, computeRSI } from "./indicators";
 import { CombinedSignal, indicators, KlineData } from "./types";
 import { GetKlineHistory } from "./api-client";
 import { monitoredSymbols } from "./main";
-import { CandleKline } from "./candles_Process";
 
 
-export async function bollingerEdge(interval: '60' | '15' | '240' | 'D', limit: number) {
-  await GetKlineHistory(interval, limit)
+// export async function bollingerEdge(interval: '60' | '15' | '240' | 'D', limit: number) {
+//   await GetKlineHistory(interval, limit)
 
 
-  monitoredSymbols.forEach(s => {
-    const k = s + '.' + interval
+//   monitoredSymbols.forEach(s => {
+//     const k = s + '.' + interval
 
-    const candles = CandleKline.get(k)
-    const SymbolKlinesHistory = candles.map(e => e.kline)
-    const SymbolIndicatorsHistory = candles.map(e => e.indicators)
-    k
-    if (!SymbolIndicatorsHistory || !SymbolKlinesHistory) return;
+//     const candles = CandleKline.get(k)
+//     const SymbolKlinesHistory = candles.map(e => e.kline)
+//     const SymbolIndicatorsHistory = candles.map(e => e.indicators)
+//     k
+//     if (!SymbolIndicatorsHistory || !SymbolKlinesHistory) return;
 
-    const bollingerSignal = getCombinedSignal(SymbolKlinesHistory, SymbolIndicatorsHistory);
+//     const bollingerSignal = getCombinedSignal(SymbolKlinesHistory, SymbolIndicatorsHistory);
 
-    const [lastHistory, beforeLastHistory, thirdHistory] = [...SymbolIndicatorsHistory].reverse()
+//     const [lastHistory, beforeLastHistory, thirdHistory] = [...SymbolIndicatorsHistory].reverse()
 
-    const atrPercent = (lastHistory.atr / SymbolKlinesHistory[SymbolKlinesHistory.length - 1].close) * 100
+//     const atrPercent = (lastHistory.atr / SymbolKlinesHistory[SymbolKlinesHistory.length - 1].close) * 100
 
-    const isAtrSuffisant = atrPercent > Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
+//     const isAtrSuffisant = atrPercent > Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
-    const adxChange = lastHistory.adx - thirdHistory.adx
+//     const adxChange = lastHistory.adx - thirdHistory.adx
 
-    if (bollingerSignal) {
-      traderBoy().bollingerAlert({
-        symbol: k,
-        adxChange,
-        atr: atrPercent,
-        isAtrSuffisant,
-        trend: lastHistory.trend,
-        bollingerSignal,
-        lowerB: bollingerSignal.bollinger.lower
-      })
-    }
-  })
-}
+//     if (bollingerSignal) {
+//       traderBoy().bollingerAlert({
+//         symbol: k,
+//         adxChange,
+//         atr: atrPercent,
+//         isAtrSuffisant,
+//         trend: lastHistory.trend,
+//         bollingerSignal,
+//         lowerB: bollingerSignal.bollinger.lower
+//       })
+//     }
+//   })
+// }
 
 export function getCombinedSignal(candles: KlineData[], indicators: indicators[]): CombinedSignal {
 
@@ -78,7 +77,7 @@ export function getCombinedSignal(candles: KlineData[], indicators: indicators[]
 
 
     // const rsi = computeRSI(candles, 0, BOT_CONFIG.RSI_PERIOD);
-    const LastRsi = computeRSI(candles, 1, BOT_CONFIG.RSI_PERIOD);
+    const LastRsi = computeRSI(candles, 1, 14);
     const volSpike = checkVolumeSpike(candles);
     // if (!band || rsi === null) return null;
 
@@ -89,7 +88,7 @@ export function getCombinedSignal(candles: KlineData[], indicators: indicators[]
 
 
     // Example conditions:
-    if ((LastRsi < BOT_CONFIG.RSI_OVERSOLD) && volSpike) {
+    if ((LastRsi < 25) && volSpike) {
       final = "buy"; // oversold reversal
     }
 

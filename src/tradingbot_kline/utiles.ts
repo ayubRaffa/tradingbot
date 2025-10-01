@@ -79,14 +79,14 @@ export const addObjectToFile = async (key: string, newObject: object) => {
 };
 
 export function addDeleteAfter(list: string[], value: string, deleteAfter: number) {
-
-  list.push(value);
-
-  setTimeout(() => {
-    // Remove item from the array
-    list = list.filter(i => i !== value);
-    console.log(`Deleted: ${value}`);
-  }, deleteAfter);
+  if (!list.includes(value)) {
+    list.push(value);
+    setTimeout(() => {
+      // Remove item from the array
+      list = list.filter(i => i !== value);
+      console.log(`Deleted: ${value}`);
+    }, deleteAfter);
+  }
 }
 
 export function getKey(symbol: string, interval: string = BOT_CONFIG.KLINE_INTERVAL) { return `${symbol}.${interval}` }

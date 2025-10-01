@@ -50,7 +50,6 @@ export async function handleTickers(res: tickersTopic) {
   if (!tickerData || !tickerData.symbol) return;
 
   const { symbol, lastPrice } = tickerData
-  console.log("🚀 ~ handleTickers ~ symbol:", symbol)
 
 
 
@@ -66,12 +65,13 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Unfilled") {
     if (lastPrice >= entryPosition.entry) {
-      updateInvestedS(symbol, {
-        orderStatus: "Waiting",
-      })
-      orders.placeMarketOrder({
+      const orderId = await orders.placeMarketOrder({
         symbol,
         qty: entryPosition.size
+      })
+      if (!orderId) CancelInvestment(symbol)
+      updateInvestedS(symbol, {
+        orderStatus: "Waiting",
       })
 
     }
@@ -97,8 +97,6 @@ export async function handleTickers(res: tickersTopic) {
     //set stp lss
     // update sl if stop lost change
     const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
-    console.log("🚀 ~ handleTickers ~ nextSL:", nextSL)
-    console.log("🚀 ~ handleTickers ~ entryPosition.LastSL:", entryPosition.LastSL)
     if (nextSL * (1 - 0.005) > entryPosition.LastSL) {
       await orders.amendOrder({
         symbol,
@@ -115,15 +113,17 @@ export async function handleTickers(res: tickersTopic) {
     }
 
     // take profit
-    if ((lastPrice - entryPosition.entry) / entryPosition.entry > TRADING_CONF.ON_TAKE_PROFIT) {
-      // updateInvestedS(symbol, { orderStatus: "Waiting" })
+    // if ((lastPrice - entryPosition.entry) / entryPosition.entry > TRADING_CONF.ON_TAKE_PROFIT) {
+    // updateInvestedS(symbol, { orderStatus: "Waiting" })
+    if (lastPrice >= entryPosition.Tp) {
       const orderId = await orders.exit({
         symbol,
         qty: sellingQty,
       })
       if (orderId) CancelInvestment(symbol)
-      return
     }
+    return
+    // }
 
 
 
@@ -153,14 +153,17 @@ export async function handleTickers(res: tickersTopic) {
 
 
 export async function ExecuteTrade(kline: KlineData) {
-  const { close, open, turnover, symbol, high } = kline
-  if (investedSymbols.size) {
+  const { close, open, symbol, high } = kline
+
+  if (investedSymbols.has(symbol)) {
     logger.warn(` already investin`)
     logger.info(symbol)
     return
   }
 
-  const { entry, size, stop, priceChangePct } = await decideEntry(close, high, close - open)
+  const EntryData = await decideEntry(close, high, close - open)
+  if (!EntryData) return
+  const { entry, size, stop, priceChangePct, Tp } = EntryData
   const ts = Date.now()
 
   updateInvestedS(symbol, {
@@ -168,6 +171,7 @@ export async function ExecuteTrade(kline: KlineData) {
       entry,
       LastSL: stop,
       size,
+      Tp,
       xPercent: priceChangePct,
       ts,
     },
@@ -179,10 +183,14 @@ export async function ExecuteTrade(kline: KlineData) {
 
     setTimeout(() => {
       //if order did not execute after a period of time => cancel
-      const { orderStatus } = investedSymbols.get(symbol)
-      if (orderStatus === "Unfilled")
+      if (investedSymbols.get(symbol)?.orderStatus === "Unfilled")
         CancelInvestment(symbol)
-    }, +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 - 2_000);
+    }, +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 - 5_000);
+    // setInterval(() => {
+    // todo  //exit no matter what
+
+
+    // }, 1000 * 60 * 60 * 5);
 
   } catch (error) {
     console.log("🚀 ~ ExecuteTrade:", error)

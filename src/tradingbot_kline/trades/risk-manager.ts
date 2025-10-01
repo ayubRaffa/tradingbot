@@ -39,7 +39,8 @@ interface values {
     size: number,
     LastSL: number,
     entry: number,
-    xPercent: number
+    xPercent: number,
+    Tp: number
   }
 }
 
@@ -98,7 +99,7 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
   const dollarRisk = maxSize * riskPct / 100
   console.log("🚀 ~ decideEntry ~ dollarRisk:", dollarRisk)
   const size = Math.min(dollarRisk / risk, maxSize) * (1 - TRADING_CONF.EXCHANGE_FEE)
-
+  const Tp = Math.abs(risk * 2) + currentPrice
   console.log("🚀 ~ decideEntry ~ size:", size)
 
   console.log("🚀 ~ decideEntry ~ minSize:", minSize)
@@ -111,7 +112,7 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
   //todo size > liquidity in 0.5% order book  then size = li
 
 
-  return { active: true, entry, partialTake: true, risk, stop, size, priceChangePct }
+  return { active: true, entry, partialTake: true, risk, stop, size, priceChangePct, Tp }
 
 }
 

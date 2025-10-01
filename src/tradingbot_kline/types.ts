@@ -2,7 +2,6 @@
  * Type definitions for Kline-based trading bot
  */
 
-import { TradingConfig } from "tradingbot_tickers/types";
 
 export interface KlineData {
   symbol: string;

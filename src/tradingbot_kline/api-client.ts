@@ -42,7 +42,7 @@ export async function getSymbols(): Promise<TickerData[]> {
 
     const response = await restClient.getTickers({
       category: 'linear',
-      
+      // symbol: "PROVEUSDT"
     });
 
     if (response.retCode !== 0) {
@@ -100,29 +100,30 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", limit: number, symbols?: string[]) {
+export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", options?: { limit?: number, symbols?: string[], InConfirmed?: boolean }) {
 
   try {
-    const s = symbols || monitoredSymbols
+    const s = options?.symbols || monitoredSymbols
     for await (const symbol of s) {
       const response = await restClient.getKline({
         symbol,
         category: "spot",
-        limit: limit + 2,
+        limit: options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2,
         interval,
       })
 
-      const candlesList = response.result.list?.slice(1)
+      const candlesList = response.result.list
 
       if (response.retCode !== 0
         || !candlesList
-        || candlesList.length < BOT_CONFIG.LIMIT_HISTORY + 1
+        || candlesList.length < BOT_CONFIG.LIMIT_HISTORY
         // || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2
       ) {
         updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
         // throw new Error(`API Error: ${response.retMsg}`);
       } else {
 
+        if (!options?.InConfirmed) candlesList?.slice(1)
 
         const klineData = (k: OHLCVKlineV5) => ({
           symbol,
@@ -162,7 +163,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
-    await traderBoy().send(`error: at get kline history ${JSON.stringify(error)}`)
+    await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
   }
 }
 export function subscribeToTickers(symbols: string[]): boolean {

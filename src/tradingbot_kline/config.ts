@@ -4,7 +4,7 @@
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 0, // Increased to $1M turnover to ensure high liquidity
-  VOLUME_SPIKE_THRESHOLD: 1, // Higher threshold to reduce false volume spikes
+  VOLUME_SPIKE_THRESHOLD: 2, // Higher threshold to reduce false volume spikes
   ATR_SPIKE_THRESHOLD: 2,
   PRICE_BREAKOUT_THRESHOLD: 2, // Used as a filter; 1% min price change (if applied)
   MIN_PRICE_CHANGE_PCT: 1,
@@ -14,7 +14,7 @@ export const BOT_CONFIG = {
   MAX_MONITORED_SYMBOLS: 700, // Reduced to focus on top symbols
   DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
   KLINE_INTERVAL: '3',
-  LIMIT_HISTORY: 60,
+  LIMIT_HISTORY: 74,
   ADX_PERIOD: 14,
   ST_ATR_PERIOD: 14,
   ST_MULTIPLIER: 3,
@@ -22,9 +22,9 @@ export const BOT_CONFIG = {
 
 
 export const TRADING_CONF = {
-  MAX_LOST_PER_TRADE: 0.05,
-  MIN_LOST_PER_TRADE: 0.015,
-  MAX_SIZE: 1, // 50% of the total size
+  MAX_LOST_PER_TRADE: 0.25,
+  MIN_LOST_PER_TRADE: 0.005,
+  MAX_SIZE: 0.5, // 50% of the total size
   ON_TAKE_PROFIT: 0.05,//5%,
   EXCHANGE_FEE: 0.011,
   MAX_POSITION_HOLD: 1000 * 60 * 30//30 min

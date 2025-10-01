@@ -1,193 +1,36 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { OrderbookResponseV5 } from "bybit-api";
-import { traderBoy } from "./alerts/telegram";
 import { processKlineRawData } from "./kline-processor";
-import logger from "./logger";
 import { TradeBuffer } from "./types";
-import { GetKlineHistory, restClient } from "./api-client";
 import { BOT_CONFIG } from "./config";
 import { detectBarrier } from "./orderbook_barrierd";
-import { ExecuteTrade } from "./trades/trading";
 import { coinsMap } from "./candles_Process";
-import { isVolumeSurge } from "./indicators";
-import { addDeleteAfter, getKey } from "./utiles";
+import { getKey } from "./utiles";
+import { BreakOutStrategy, MultiFrameAdxStrategy, OverSoldStrategy } from "./strategies";
 
-const breakOutSymbols: string[] = []
-export let detectedSignals = 0
-export let breakoutAnalyzed = 0
-
-export let triggeredAlerts = 0
-
-
-// export const minAtr = Math.pow(Number(BOT_CONFIG.KLINE_INTERVAL), 0.6) * 0.1
 
 
 
 export async function handleKlineUpdate(data) {
-  if (!data) return;
+  const symbol = processKlineRawData(data);
+  if (!symbol) return;
 
-  try {
+  const candlesHistory = coinsMap.get(getKey(symbol))
 
-    // Process Kline data
-    const symbol = processKlineRawData(data);
-    if (!symbol) return;
+  BreakOutStrategy(symbol, candlesHistory)
+  MultiFrameAdxStrategy(symbol, candlesHistory)
+  OverSoldStrategy(symbol, candlesHistory)
 
-
-    const candlesHistory = coinsMap.get(getKey(symbol))
-
-    const lastHistory = candlesHistory[candlesHistory.length - 1]
-    const prevHistory = candlesHistory[candlesHistory.length - 2]
-
-
-    // ExecuteTrade(lastHistory.kline)
-
-
-    breakoutAnalyzed++
-
-    if (!lastHistory.indicators) {
-      console.log('lastHistory', lastHistory.kline)
-      console.log('lastHistory', lastHistory.indicators)
-      throw "lastHistory.indicators"
-    }
-
-    //!step 1 break out detection
-
-    const didBrokeOut = breakOutSymbols.includes(symbol)
-
-    //*green Candle
-    const priceChange = lastHistory.kline.close - lastHistory.kline.open
-    if (priceChange < 0) return
-
-
-    //*price change
-    const priceChangePct = (lastHistory.kline.close - lastHistory.kline.open) / lastHistory.kline.open * 100
-    if (priceChangePct < BOT_CONFIG.MIN_PRICE_CHANGE_PCT && !didBrokeOut) {
-      return
-    }
-
-
-    //*atr spike
-    if (priceChange < prevHistory.indicators.atr * BOT_CONFIG.ATR_SPIKE_THRESHOLD && !didBrokeOut) {
-      return
-    }
-
-
-    // *volume breakout detection
-    if (!isVolumeSurge(candlesHistory.map(e => e.kline.volume)) && !didBrokeOut) {
-      return
-    }
-
-    //*bb break
-    if (lastHistory.indicators.band.upper > lastHistory.kline.high && !didBrokeOut) {
-      return
-    }
-
-    detectedSignals++
-
-    //! step 2 confirm breakout
-
-
-    //* bb extreme
-    const widestBBWInHistory = [...candlesHistory].slice(-26, candlesHistory.length - 2).map(e => e?.indicators?.bbw || 0).sort((a, b) => b - a)[0]
-    const currentBBW = lastHistory.indicators.bbw
-    const isBBWExtreme = currentBBW > widestBBWInHistory
-
-
-    //* short adx check
-    const isTrending = lastHistory.indicators.adx > 25 && lastHistory.indicators.trend === "bullish"
-
-
-    // const largeWick = lastHistory.kline.high / lastHistory.kline.close >= 2
-
-
-
-    const [PublicTrade,] = await Promise.all([
-      restClient.getPublicTradingHistory({ symbol, category: "spot", limit: 200, }),
-      // restClient.getOrderbook({ symbol, category: "spot", limit: 200 }),
-      GetKlineHistory("60", BOT_CONFIG.LIMIT_HISTORY, [symbol]),
-    ])
-
-
-    //* regime check
-    const key = getKey(symbol, '60')
-    const HigherCandleHistory = coinsMap.get(key)
-
-
-    const isRegimeBearish = HigherCandleHistory
-      ? HigherCandleHistory[HigherCandleHistory.length - 1].indicators.trend === "bearish"
-      : false
-
-    coinsMap.delete(key)
-
-
-
-    //* order book checks
-    // const {
-    //   hasBarrier,
-    //   direction,
-    //   imbalance,
-    //   reason
-    // } = handleOrderBook(OrderBook.result, lastHistory.kline.close) || {}
-
-
-    //* PublicTrade
-    const { buyersNum, sellersNum } = handlePublicTrade(PublicTrade.result.list, lastHistory.kline.timestamp)
-    // const trendNature = Score.finalScore >= 0.75 ? "continue" : (Score.finalScore <= 0.45 ? "fade" : "neutral")
-
-
-    triggeredAlerts++
-
-
-    //! final Decision
-    const finalDecision = (function () {
-      let whyNotGenuine = ""
-      // if (trendNature === "fade")
-      // whyNotGenuine = whyNotGenuine + 'fading trend -'
-      // if (largeWick)
-      //   whyNotGenuine = whyNotGenuine + 'wick too large -'
-      if (buyersNum < 10)
-        whyNotGenuine = whyNotGenuine + 'very few buyers -'
-      if (!isTrending)
-        whyNotGenuine = whyNotGenuine + 'no trend -'
-      if (isRegimeBearish)
-        whyNotGenuine = whyNotGenuine + 'Regime is bearish -'
-      if (!isBBWExtreme)
-        whyNotGenuine = whyNotGenuine + 'band not wide -'
-      // if (hasBarrier && direction === "resistance")
-      //   whyNotGenuine = whyNotGenuine + 'resistance barrier detected -'
-      return whyNotGenuine || "genuine"
-    })()
-
-    if (finalDecision !== "genuine") return
-
-
-    traderBoy().send(`
-      symbol: ${lastHistory.kline.symbol},
-      prevAtr: ${prevHistory.indicators.atr},
-      priceChange: ${priceChange}
-      priceChangePct: ${priceChangePct}
-
-      buyersNum: ${buyersNum},
-      sellersNum: ${sellersNum},
-      `)
-
-
-    //!trade execution
-
-    if (finalDecision === "genuine") {
-      addDeleteAfter(breakOutSymbols, symbol, 1000 * 60 * 60)
-      ExecuteTrade(lastHistory.kline)
-    }
-
-
-  } catch (error) {
-    logger.error('Error handling Kline update:', error);
-    // await traderBoy().send(`error: ${JSON.stringify(error)}`)
-    process.exit(1)
-  }
 }
 
-function handlePublicTrade(trades, openTs: number) {
+
+
+
+
+
+
+
+export function handlePublicTrade(trades, openTs: number) {
   // const trades = msg.data as TradeMsg[] | TradeMsg;
   const arr = Array.isArray(trades) ? trades : [trades];
 
@@ -241,7 +84,7 @@ function handlePublicTrade(trades, openTs: number) {
 
 }
 
-function handleOrderBook(d: OrderbookResponseV5, lastPrice: number) {
+export function handleOrderBook(d: OrderbookResponseV5, lastPrice: number) {
   // const d: OrderbookResponseV5 = Array.isArray(msg.data) ? msg.data[0] : msg.data;
   if (d && d.a && d.b) {
     // convert strings to numbers and store

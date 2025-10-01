@@ -30,7 +30,8 @@ export default {
     } catch (error) {
       logger.error("🚀 ~ placeMarketOrder:", error)
       await traderBoy().send(`error: ${JSON.stringify(error)}`)
-      process.exit()
+      return null
+      // process.exit(1)
     }
   },
   FindOrder: async function (params: { orderId: string }) {

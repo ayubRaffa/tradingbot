@@ -22,7 +22,7 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]) {
 
     const lastHistory = History[History.length - 1]
 
-    if (lastHistory.indicators.atr / lastHistory.indicators.band.sma < 0.002) return
+    if (lastHistory.indicators.atr / lastHistory.indicators.band.sma < 0.004) return
 
 
     // const [lastHistory, prevHistory, ThirdHistory, ForthHistory] = History.slice().reverse()
@@ -90,15 +90,16 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 
     const lastCandle = History[History.length - 1]
 
-    if (lastCandle.kline.close - lastCandle.kline.open <= 0) return
+    if (lastCandle.kline.close - lastCandle.kline.open < 0) return
     if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.004) return
-    if (!(lastCandle.indicators.adx >= 30 || lastCandle.indicators.trend === "bullish")) return
+    if (!(lastCandle.indicators.trend === "bullish")) return
 
 
     await Promise.all([
+      GetKlineHistory("240", { symbols: [symbol], InConfirmed: true }),
       GetKlineHistory("60", { symbols: [symbol], InConfirmed: true }),
-      GetKlineHistory("1", { symbols: [symbol], InConfirmed: true }),
       GetKlineHistory("15", { symbols: [symbol], InConfirmed: true }),
+      GetKlineHistory("1", { symbols: [symbol], InConfirmed: true }),
     ])
 
 
@@ -106,19 +107,24 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
     const keyHigh = getKey(symbol, '60')
     const key = getKey(symbol, '15')
     const keyLow = getKey(symbol, '1')
-    const HigherCandleHistory = coinsMap.get(keyHigh).slice().reverse()[0]
-    const LowerCandleHistory = coinsMap.get(keyLow).slice().reverse()[0]
-    const CandleHistory = coinsMap.get(key).slice().reverse()[0]
+    const keyTiny = getKey(symbol, '1')
+    const HigherCandle = coinsMap.get(keyHigh).slice().reverse()[0]
+    const linyCandle = coinsMap.get(keyTiny).slice().reverse()[0]
+    const LowerCandle = coinsMap.get(keyLow).slice().reverse()[0]
+    const Candle = coinsMap.get(key).slice().reverse()[0]
 
+    coinsMap.delete(keyTiny)
     coinsMap.delete(keyHigh)
     coinsMap.delete(key)
     coinsMap.delete(keyLow)
 
 
     if (!(
-      CandleHistory.indicators.adx >= 30 && CandleHistory.indicators.trend === "bullish"
-      && LowerCandleHistory.indicators.adx >= 30 && LowerCandleHistory.indicators.trend === "bullish"
-      && HigherCandleHistory.indicators.adx >= 30 && HigherCandleHistory.indicators.trend === "bullish"
+      /* Candle.indicators.adx > 30 && */ Candle.indicators.trend === "bullish"
+      && /* LowerCandle.indicators.adx > 30 && */ LowerCandle.indicators.trend === "bullish"
+      && /* linyCandle.indicators.adx > 30 && */ linyCandle.indicators.trend === "bullish"
+      // && LowerCandle.kline.close > LowerCandle.kline.open
+      && /* HigherCandle.indicators.adx > 30 && */ HigherCandle.indicators.trend === "bullish"
     )) return
 
     // if (
@@ -136,6 +142,10 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
           pullbackSmall: ${pullbackSmall}
           atrPercent:${lastCandle.indicators.atr / lastCandle.indicators.band.sma * 100}
 
+          Candle.indicators.adx: ${Candle.indicators.adx}
+          LowerCandle.indicators.adx: ${LowerCandle.indicators.adx}
+          linyCandle.indicators.adx: ${linyCandle.indicators.adx}
+          HigherCandle.indicators.adx: ${HigherCandle.indicators.adx}
 
           `)
 

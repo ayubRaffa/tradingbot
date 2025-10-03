@@ -4,7 +4,7 @@ import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, tickersTopic, walletTopic } from "./types";
 import { CoinMapData } from "tradingbot_kline/types";
 import { subscribeToTickers } from "tradingbot_kline/api-client";
-import { AvailableBalance, CancelInvestment, computeSteppedSL, decideEntry, investedSymbols, loadStrategyConfigurations, Options, strategies_conf, updateInvestedS } from "./risk-manager";
+import { AvailableBalance, CancelInvestment, computeSteppedSL, decideEntry, investedSymbols, loadStrategyConfigurations, Options, strategy_conf, updateInvestedS } from "./risk-manager";
 import { getKey } from "../utiles";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
@@ -92,10 +92,13 @@ export async function handleTickers(res: tickersTopic) {
       quantity: sellingQty,
       triggerPrice: entryPosition.LastSL
     })
-    if (sellOrderId) updateInvestedS(symbol, {
-      sellOrderId,
-      orderStatus: "Untriggered"
-    })
+    if (sellOrderId) {
+
+      updateInvestedS(symbol, {
+        sellOrderId,
+        orderStatus: "Untriggered"
+      })
+    }
   }
 
 
@@ -135,7 +138,7 @@ export async function handleTickers(res: tickersTopic) {
 
 
     //seize prfit
-    if (entryPosition?.ts + strategies_conf.MAX_POSITION_HOLD + extraTime < Date.now()) {// passed nH after entry
+    if (entryPosition.ts + strategy_conf.MAX_POSITION_HOLD + extraTime < Date.now()) {// passed nH after entry
       const key = getKey(symbol)
 
       const candlesHistory = coinsMap.get(key)
@@ -164,11 +167,16 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
   const { close, open, symbol, high } = coinsMap.kline
   const { band, atr } = coinsMap.indicators
 
-  loadStrategyConfigurations(strategy, atr, band.upper - close / close, 0.005)
-  console.log("🚀 ~ ExecuteTrade ~ atr:", atr)
-  console.log('strategies_conf.ON_TAKE_PROFIT', strategies_conf.ON_TAKE_PROFIT)
+  loadStrategyConfigurations(strategy, {
+    breakOut: 0.05,
+    MultiFrameAdx: (atr / close) * 5,
+    oversold: band.upper - close / close
+  })
 
-  if (investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled") {
+  console.log("🚀 ~ ExecuteTrade ~ atr:", atr)
+  console.log('strategy_conf.ON_TAKE_PROFIT', strategy_conf.ON_TAKE_PROFIT)
+
+  if (investedSymbols.size /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */) {
     logger.warn(` already investin`)
     logger.info(symbol)
     return
@@ -198,7 +206,7 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
       //if order did not execute after a period of time => cancel
       if (investedSymbols.get(symbol)?.orderStatus === "Unfilled")
         CancelInvestment(symbol)
-    }, strategies_conf.TIMEOUT_CANDLE_COUNT * +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 - 5_000);
+    }, strategy_conf.TIMEOUT_CANDLE_COUNT * +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 - 5_000);
     // setInterval(() => {
     // todo  //exit no matter what
 

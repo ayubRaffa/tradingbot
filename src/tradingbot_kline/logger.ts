@@ -41,6 +41,12 @@ const logger = winston.createLogger({
       level: 'warn',
       maxFiles: '7d',
     }),
+    new winston.transports.DailyRotateFile({
+      filename: path.join(logDir, 'info-%DATE%.log'),
+      datePattern: 'YYYY-MM-DD',
+      level: 'info',
+      maxFiles: '7d',
+    }),
   ],
 });
 

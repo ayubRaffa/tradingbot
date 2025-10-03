@@ -6,34 +6,37 @@ import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { orderTopic } from "./types";
 
 
-export let strategies_conf = { ...TRADING_CONF, strategy: "oversold" }
 
-export function loadStrategyConfigurations(s: "oversold" | "breakOut" | "MultiFrameAdx", atr: number, sma: number, tp: number) {
+export let strategy_conf: typeof TRADING_CONF & { strategy: "MultiFrameAdx" | "breakOut" | "oversold" } = { ...TRADING_CONF, strategy: "MultiFrameAdx" }
+
+export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], tp: Record<typeof strategy_conf["strategy"], number>) {
   switch (s) {
     case "MultiFrameAdx":
-      strategies_conf = {
+      strategy_conf = {
         ...TRADING_CONF,
         strategy: "MultiFrameAdx",
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 2,
+        MAX_POSITION_HOLD: 1000 * 60 * 60,
         MIN_LOST_PER_TRADE: 0.015,
-        ON_TAKE_PROFIT: atr * 5,
+        ON_TAKE_PROFIT: tp.MultiFrameAdx,
         TIMEOUT_CANDLE_COUNT: 2,
       }
       break;
     case "breakOut":
-      strategies_conf = {
+      strategy_conf = {
         ...TRADING_CONF,
         strategy: "breakOut",
-        ON_TAKE_PROFIT: tp
+        MAX_POSITION_HOLD: 1000 * 60 * 29,
+        // MAX_SIZE: 0.25,// 1/4 balance
+        ON_TAKE_PROFIT: tp.breakOut
       }
       break;
     case "oversold":
-      strategies_conf = {
+      strategy_conf = {
         ...TRADING_CONF,
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 2,
+        MAX_POSITION_HOLD: 1000 * 60 * 60,
         MIN_LOST_PER_TRADE: 0.01,
         strategy: "oversold",
-        ON_TAKE_PROFIT: sma,
+        ON_TAKE_PROFIT: tp.oversold,
         TIMEOUT_CANDLE_COUNT: 2,
       }
       break;
@@ -113,16 +116,16 @@ export const AvailableBalance: (newBalance?: number) => number | Promise<number>
 }
 
 
-const maxSizeFn = async () => (await AvailableBalance()) * strategies_conf.MAX_SIZE
+const maxSizeFn = async () => (await AvailableBalance()) * strategy_conf.MAX_SIZE
 
 
 export async function decideEntry(currentPrice: number, high: number, priceChange: number) {
   console.log("🚀 ~ decideEntry ~ high:", high)
-  const riskPct = strategies_conf.RISK_PERCENT // qte willing to loss every trade
+  const riskPct = strategy_conf.RISK_PERCENT // qte willing to loss every trade
 
   const maxSize = await maxSizeFn()
   const minSize = 1.5
-  const entry = strategies_conf.strategy === "breakOut" ? Math.min(high * 1.001, currentPrice + priceChange * 0.1) : currentPrice// + priceChange * 0.1
+  const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1)// + priceChange * 0.1
   console.log("🚀 ~ decideEntry ~ entry:", entry)
   const priceChangePct = priceChange * 100 / currentPrice
   const stop = computeSteppedSL(entry, currentPrice, priceChangePct)
@@ -131,8 +134,8 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
   console.log("🚀 ~ decideEntry ~ risk:", risk)
   const dollarRisk = maxSize * riskPct / 100
   console.log("🚀 ~ decideEntry ~ dollarRisk:", dollarRisk)
-  const size = Math.min(dollarRisk / risk, maxSize) * (1 - strategies_conf.EXCHANGE_FEE)
-  const Tp = (1 + strategies_conf.ON_TAKE_PROFIT) * currentPrice
+  const size = Math.min(dollarRisk / risk, maxSize) * (1 - strategy_conf.EXCHANGE_FEE)
+  const Tp = (1 + strategy_conf.ON_TAKE_PROFIT) * currentPrice
   console.log("🚀 ~ decideEntry ~ Tp:", Tp)
   console.log("🚀 ~ decideEntry ~ size:", size)
 
@@ -162,9 +165,9 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
 
 export function computeSteppedSL(entryPrice: number, currentPrice: number, xPercent: number): number {
 
-  let x = (Math.min(Math.abs(xPercent) / 100, strategies_conf.MAX_LOST_PER_TRADE));//max lost in a trade
+  let x = (Math.min(Math.abs(xPercent) / 100, strategy_conf.MAX_LOST_PER_TRADE));//max lost in a trade
 
-  x = Math.max(x, strategies_conf.MIN_LOST_PER_TRADE)
+  x = Math.max(x, strategy_conf.MIN_LOST_PER_TRADE)
 
   // Initial SL: entry - x%
   let sl = entryPrice * (1 - x);

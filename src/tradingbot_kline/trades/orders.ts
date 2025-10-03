@@ -72,13 +72,13 @@ export default {
         // timeInForce: "GTC"
       })
       console.log("🚀 ~ submit sell Order ~ order:", order)
-      if (!order.result?.orderId) throw { order, price, qty }
+      if (!order.result?.orderId) throw Error("placeStopLoss Error")
       return order.result.orderId
 
     } catch (error) {
       logger.error('Error processing Kline update:', error);
-      await traderBoy().send(`error: ${JSON.stringify(error)}`)
-      process.exit()
+      await traderBoy().send(`error: placeMarketOrder`)
+      process.exit(1)
     }
   },
   amendOrder: async function (params: { symbol: string, sellOrderId: string, nextSL: number }) {

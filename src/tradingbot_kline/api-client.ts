@@ -114,6 +114,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
 
       const candlesList = response.result.list
 
+
       if (response.retCode !== 0
         || !candlesList
         || candlesList.length < BOT_CONFIG.LIMIT_HISTORY

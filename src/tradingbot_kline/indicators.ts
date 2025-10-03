@@ -192,7 +192,7 @@ export function computeBollingerBand(
   candles: KlineData[]
 ): BollingerBand | null {
   const period = BOT_CONFIG.BOLLINGER_PERIOD
-  const stdDevMultiplier = 2
+  const stdDevMultiplier = BOT_CONFIG.STD_DEV_MULTIPLIER
   if (candles.length < period) {
     return
   };

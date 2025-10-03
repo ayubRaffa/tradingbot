@@ -4,7 +4,7 @@ import { CoinMapData, KlineAlert, KlineData } from "./types";
 
 
 
-export const coinsMap = new Map<string,CoinMapData[]>()
+export const coinsMap = new Map<string, CoinMapData[]>()
 
 
 export const klineAlerts = new Map<string, KlineAlert>();

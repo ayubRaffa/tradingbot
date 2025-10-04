@@ -1,5 +1,5 @@
 import { WebsocketClient } from "bybit-api";
-import { BOT_CONFIG, TRADING_CONF } from "tradingbot_kline/config";
+import { BOT_CONFIG } from "tradingbot_kline/config";
 import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, tickersTopic, walletTopic } from "./types";
 import { CoinMapData } from "tradingbot_kline/types";
@@ -21,13 +21,13 @@ new WebsocketClient(Options)
       AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance)
 
     if (res.topic === "execution") {
-      const { symbol, side, orderId, execPrice, execFee, execQty, execValue } = (res as executionTopic).data[0]
+      const { symbol, side, orderId, execPrice, execFee, execQty } = (res as executionTopic).data[0]
       if (side === "Buy")
         updateInvestedS(symbol, {
           orderId,
           triggerPrice: +execPrice,
           orderStatus: "Filled",
-          usdtValue: +execValue,
+          // usdtValue: +execValue,
           sellingQty: +execQty - +execFee,
 
         })
@@ -59,7 +59,7 @@ export async function handleTickers(res: tickersTopic) {
     // process.exit(1)
   }
 
-  const { entryPosition, triggerPrice, orderStatus, sellOrderId, sellingQty } = investedSymbols.get(symbol)
+  const { entryPosition, triggerPrice, orderStatus, sellingQty, slId, tpId } = investedSymbols.get(symbol)
 
   if (!orderStatus) return
 
@@ -87,18 +87,24 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Filled") {
     console.log('Filled', symbol)
-    const sellOrderId = await orders.placeStopLoss({
-      symbol,
-      quantity: sellingQty,
-      triggerPrice: entryPosition.LastSL
-    })
-    if (sellOrderId) {
-
-      updateInvestedS(symbol, {
-        sellOrderId,
-        orderStatus: "Untriggered"
+    const [stopLostId, TakeProfitId] = await Promise.all([
+      orders.placeStopLoss({
+        symbol,
+        quantity: sellingQty,
+        triggerPrice: entryPosition.LastSL
+      }),
+      orders.placeTakeProfit({
+        symbol,
+        quantity: sellingQty,
+        triggerPrice: entryPosition.Tp
       })
-    }
+    ])
+    updateInvestedS(symbol, {
+      slId: stopLostId,
+      tpId: TakeProfitId,
+      orderStatus: "Untriggered"
+    })
+    // CancelInvestment(symbol)
   }
 
 
@@ -109,7 +115,7 @@ export async function handleTickers(res: tickersTopic) {
     if (nextSL > entryPosition.LastSL) {
       await orders.amendOrder({
         symbol,
-        sellOrderId,
+        sellOrderId: slId,
         nextSL
       })
       updateInvestedS(symbol, {
@@ -124,14 +130,14 @@ export async function handleTickers(res: tickersTopic) {
     // take profit
     // if ((lastPrice - entryPosition.entry) / entryPosition.entry > TRADING_CONF.ON_TAKE_PROFIT) {
     // updateInvestedS(symbol, { orderStatus: "Waiting" })
-    if (lastPrice >= entryPosition.Tp) {
-      const orderId = await orders.exit({
-        symbol,
-        qty: sellingQty,
-      })
-      if (orderId) CancelInvestment(symbol)
-      return
-    }
+    // if (lastPrice >= entryPosition.Tp) {
+    //   const orderId = await orders.exit({
+    //     symbol,
+    //     qty: sellingQty,
+    //   })
+    //   if (orderId) CancelInvestment(symbol)
+    //   return
+    // }
     // }
 
 
@@ -150,7 +156,7 @@ export async function handleTickers(res: tickersTopic) {
           symbol,
           qty: sellingQty,
         })
-        if (orderId) CancelInvestment(symbol)
+        if (orderId) CancelInvestment(symbol, [slId, tpId])
       } else {
         extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2
       }
@@ -163,28 +169,31 @@ export async function handleTickers(res: tickersTopic) {
 
 
 export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" | "breakOut" | "MultiFrameAdx") {
-  console.log("🚀 ~ ExecuteTrade ~ strategy:", strategy)
   const { close, open, symbol, high } = coinsMap.kline
   const { band, atr } = coinsMap.indicators
 
+
+  if (investedSymbols.size /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */) {
+    logger.warn(` already investin`,  symbol )
+    return
+  }
+
+  updateInvestedS(symbol, { orderStatus: "Unfilled" })
+
   loadStrategyConfigurations(strategy, {
     breakOut: 0.05,
-    MultiFrameAdx: (atr / close) * 5,
+    MultiFrameAdx: (atr / close) * 4,
     oversold: band.upper - close / close
   })
 
   console.log("🚀 ~ ExecuteTrade ~ atr:", atr)
   console.log('strategy_conf.ON_TAKE_PROFIT', strategy_conf.ON_TAKE_PROFIT)
 
-  if (investedSymbols.size /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */) {
-    logger.warn(` already investin`)
-    logger.info(symbol)
-    return
-  }
+
 
   const EntryData = await decideEntry(close, high, close - open)
   if (!EntryData) return
-  const { entry, size, stop, priceChangePct, Tp } = EntryData
+  const { entry, size, stop, Tp } = EntryData
   const ts = Date.now()
 
   updateInvestedS(symbol, {
@@ -193,7 +202,7 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
       LastSL: stop,
       size,
       Tp,
-      xPercent: priceChangePct,
+      xPercent: Math.abs(stop - close / close) * 100,
       ts,
     },
     orderStatus: "Unfilled",

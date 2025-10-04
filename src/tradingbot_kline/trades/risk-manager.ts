@@ -4,6 +4,7 @@ import { RestClientV5 } from "bybit-api";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { orderTopic } from "./types";
+import orders from "./orders";
 
 
 
@@ -15,7 +16,7 @@ export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], 
       strategy_conf = {
         ...TRADING_CONF,
         strategy: "MultiFrameAdx",
-        MAX_POSITION_HOLD: 1000 * 60 * 60,
+        MAX_POSITION_HOLD: 1000 * 60 * 30,
         MIN_LOST_PER_TRADE: 0.015,
         ON_TAKE_PROFIT: tp.MultiFrameAdx,
         TIMEOUT_CANDLE_COUNT: 2,
@@ -66,13 +67,12 @@ export const Options = {
 
 interface values {
   sellingQty?: number,
-  // entryPrice?: number,
-  usdtValue?: number,
+  // entryPrice?: number,,
   orderId?: string,
-  execFee?: number,
   triggerPrice?: number,
   orderStatus: orderTopic["data"][number]["orderStatus"]
-  sellOrderId?: string
+  slId?: string
+  tpId?: string
   entryPosition?: {
     ts: number,
     size: number,
@@ -97,9 +97,16 @@ export const updateInvestedS = (symbol: string, values: values) => {
   // addObjectToFile(key, d)
 }
 
-export async function CancelInvestment(symbol: string) {
-  await unsubscribeFromTickers([symbol])
+export async function CancelInvestment(symbol: string, sellOrderIds?: string[]) {
   investedSymbols.delete(symbol)
+  unsubscribeFromTickers([symbol])
+  if (sellOrderIds)
+    sellOrderIds.forEach(id => {
+      orders.cancelOrder({
+        symbol,
+        orderId: id
+      })
+    })
 }
 
 
@@ -120,26 +127,18 @@ const maxSizeFn = async () => (await AvailableBalance()) * strategy_conf.MAX_SIZ
 
 
 export async function decideEntry(currentPrice: number, high: number, priceChange: number) {
-  console.log("🚀 ~ decideEntry ~ high:", high)
   const riskPct = strategy_conf.RISK_PERCENT // qte willing to loss every trade
 
   const maxSize = await maxSizeFn()
   const minSize = 1.5
   const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1)// + priceChange * 0.1
-  console.log("🚀 ~ decideEntry ~ entry:", entry)
   const priceChangePct = priceChange * 100 / currentPrice
   const stop = computeSteppedSL(entry, currentPrice, priceChangePct)
-  console.log("🚀 ~ decideEntry ~ stop:", stop)
   const risk = entry - stop
-  console.log("🚀 ~ decideEntry ~ risk:", risk)
   const dollarRisk = maxSize * riskPct / 100
-  console.log("🚀 ~ decideEntry ~ dollarRisk:", dollarRisk)
   const size = Math.min(dollarRisk / risk, maxSize) * (1 - strategy_conf.EXCHANGE_FEE)
   const Tp = (1 + strategy_conf.ON_TAKE_PROFIT) * currentPrice
-  console.log("🚀 ~ decideEntry ~ Tp:", Tp)
-  console.log("🚀 ~ decideEntry ~ size:", size)
 
-  console.log("🚀 ~ decideEntry ~ minSize:", minSize)
   if (size < minSize) {
     logger.error('size is smaller than the min size')
     await traderBoy().send(`error: size<minSize`)
@@ -165,7 +164,7 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
 
 export function computeSteppedSL(entryPrice: number, currentPrice: number, xPercent: number): number {
 
-  let x = (Math.min(Math.abs(xPercent) / 100, strategy_conf.MAX_LOST_PER_TRADE));//max lost in a trade
+  let x = (Math.min(Math.abs(xPercent), strategy_conf.MAX_LOST_PER_TRADE));//max lost in a trade
 
   x = Math.max(x, strategy_conf.MIN_LOST_PER_TRADE)
 
@@ -205,10 +204,10 @@ function floorToStep(value: number, step: number): number {
 
 
 
-function FloorQtyToPrecision(value: number, precision: number): number {
-  const factor = Math.pow(10, precision);
-  return Math.floor(value * factor) / factor;
-}
+// function FloorQtyToPrecision(value: number, precision: number): number {
+//   const factor = Math.pow(10, precision);
+//   return Math.floor(value * factor) / factor;
+// }
 
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {

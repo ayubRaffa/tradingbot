@@ -8,8 +8,8 @@ import { traderBoy } from "tradingbot_kline/alerts/telegram";
 export default {
   placeMarketOrder: async function (params: { symbol: string, qty: number }) {
     const { qty } = prepareOrder(params.symbol, 0, params.qty,)
-    console.log("🚀 ~ qty:", qty)
-    console.log("🚀 ~ params.qty:", params.qty)
+    logger.info("🚀 ~ qty: placeMarketOrder", qty)
+    logger.info("🚀 ~ params.qty: placeMarketOrder", params.qty)
     try {
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",
@@ -24,18 +24,18 @@ export default {
         // triggerPrice: price.toString()
       })
       console.log("🚀 ~ placeOrder ~ order:", order)
-      if (!order.result?.orderId) throw new Error("order.result?.orderId undefined")
+      if (!order.result?.orderId) throw Error(order.toString())
 
       return order.result.orderId
     } catch (error) {
       logger.error("🚀 ~ placeMarketOrder:", error)
-      await traderBoy().send(`error: ${JSON.stringify(error)}`)
+      await traderBoy().send(`error placeMarketOrder: ${error.toString()}`)
       return null
       // process.exit(1)
     }
   },
   FindOrder: async function (params: { orderId: string }) {
-    console.log("🚀 ~ orderId:", params.orderId)
+    logger.info("🚀 ~ orderId:", params.orderId)
     try {
       const response = await new RestClientV5(Options).getHistoricOrders({
         category: "spot",
@@ -50,15 +50,42 @@ export default {
       return response.result.list[0]
     } catch (error) {
       logger.error("🚀 ~ FindOrder:", error)
-      await traderBoy().send(`error: ${JSON.stringify(error)}`)
+      await traderBoy().send(`error find order:  ${error.toString()}`)
       process.exit()
+    }
+  },
+  placeTakeProfit: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
+    try {
+      const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
+      logger.info("🚀 ~ price: placeTakeProfit", price)
+      logger.info("🚀 ~ qty: placeTakeProfit", qty)
+
+      const order = await new RestClientV5(Options).submitOrder({
+        category: "spot",
+        symbol: params.symbol,
+        orderType: 'Market',
+        side: "Sell",
+        orderFilter: "StopOrder",
+        qty: qty.toString(),
+        triggerPrice: price.toString(),
+        triggerDirection: 1,
+        // timeInForce: "GTC"
+      })
+      logger.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
+      if (!order.result?.orderId) throw Error(order.toString())
+      return order.result.orderId
+
+    } catch (error) {
+      logger.error('Error placeTakeProfit:', error);
+      await traderBoy().send(`error: placeTakeProfit: ${error.toString()}`)
+      process.exit(1)
     }
   },
   placeStopLoss: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
     try {
       const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
-      console.log("🚀 ~ price:", price)
-      console.log("🚀 ~ qty:", qty)
+      logger.info("🚀 ~ price:", price)
+      logger.info("🚀 ~ qty:", qty)
 
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",
@@ -71,7 +98,7 @@ export default {
         triggerDirection: 2,
         // timeInForce: "GTC"
       })
-      console.log("🚀 ~ submit sell Order ~ order:", order)
+      logger.info("🚀 ~ submit sell Order ~ order:", order)
       if (!order.result?.orderId) throw Error("placeStopLoss Error")
       return order.result.orderId
 
@@ -83,7 +110,7 @@ export default {
   },
   amendOrder: async function (params: { symbol: string, sellOrderId: string, nextSL: number }) {
     const { price: newSL } = prepareOrder(params.symbol, params.nextSL, 0)
-    console.log("🚀 ~ newSL:", newSL)
+    logger.info("🚀 ~ newSL:", newSL)
     try {
       const order = await new RestClientV5(Options).amendOrder({
         category: "spot",
@@ -91,12 +118,13 @@ export default {
         orderId: params.sellOrderId,
         triggerPrice: newSL.toString(),
       })
-      console.log("🚀 ~ amendOrder ~ order:", order)
-      if (!order.result?.orderId) throw { order, nextSl: params.nextSL, newSL }
+      logger.info("🚀 ~ amendOrder ~ order:", order)
+      if (!order.result?.orderId) throw Error(order.toString())
+
       return order.result.orderId
     } catch (error) {
       logger.error('Error execution amentOrder:', error);
-      await traderBoy().send(`error: ${JSON.stringify(error)}`)
+      await traderBoy().send(`error amendOrder:  ${error.toString()}`)
       process.exit()
     }
   },
@@ -108,17 +136,17 @@ export default {
         orderId: params.orderId,
         orderFilter: "StopOrder",
       })
-      console.log("🚀 ~ cancelOrder ~ order:", order)
-      if (!order.result?.orderId) throw { order }
+      logger.info("🚀 ~ cancelOrder ~ order:", order)
+      if (!order.result?.orderId) throw Error(order.toString())
       return order.result.orderId
     } catch (error) {
-      console.log("🚀 ~ cancelOrder ~ error:", error)
-      await traderBoy().send(`error: ${JSON.stringify(error)}`)
+      logger.error("🚀 ~ cancelOrder ~ error:", error)
+      await traderBoy().send(`error cancelOrder: ${error.toString()}`)
       process.exit()
     }
   },
   exit: async function (params: { symbol: string, qty: number }) {
-    logger.warn("kill-switch exit, selling all")
+    logger.info("kill-switch exit, selling all")
 
     try {
       const { qty } = prepareOrder(params.symbol, 0, params.qty)
@@ -131,13 +159,14 @@ export default {
         // timeInForce:"IOC",
         qty: qty.toString(),
       })
-      console.log("🚀 ~ exitAll ~ order:", order)
-      if (!order.result?.orderId) throw { order, qty: params.qty }
+      logger.info("🚀 ~ exitAll ~ order:", order)
+      if (!order.result?.orderId) throw Error(order.toString())
+
       return order.result.orderId
 
     } catch (error) {
-      console.log("🚀 ~ exitAll ~ error:", error)
-      await traderBoy().send(`error: ${JSON.stringify(error)}`)
+      logger.error("🚀 ~ exitAll ~ error:", error)
+      await traderBoy().send(`error exit: ${error}`)
       process.exit()
     }
   }

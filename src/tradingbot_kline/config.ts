@@ -4,7 +4,7 @@
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 0, // Increased to $1M turnover to ensure high liquidity
-  VOLUME_SPIKE_THRESHOLD: 2, // Higher threshold to reduce false volume spikes
+  VOLUME_SPIKE_THRESHOLD: 10, // Higher threshold to reduce false volume spikes
   ATR_SPIKE_THRESHOLD: 2,
   PRICE_BREAKOUT_THRESHOLD: 2, // Used as a filter; 1% min price change (if applied)
   MIN_PRICE_CHANGE_PCT: 2,

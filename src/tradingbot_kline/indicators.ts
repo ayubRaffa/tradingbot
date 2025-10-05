@@ -104,7 +104,34 @@ export function checkVolumeSpike(candles: KlineData[], lookback = 20): boolean {
   return lastVol > avgVol * 1.2; // 50% above average = spike
 }
 
-export function computeRSI(candles: KlineData[], N = 0, period): number | null {
+export function computeRSI_List(closes: number[], period = 14): number[] {
+  const rsi: number[] = []
+  let gain = 0
+  let loss = 0
+
+  for (let i = 1; i <= period; i++) {
+    const change = closes[i] - closes[i - 1]
+    if (change >= 0) gain += change
+    else loss -= change
+  }
+
+  gain /= period
+  loss /= period
+  rsi[period] = 100 - 100 / (1 + gain / (loss || 1e-9))
+
+  for (let i = period + 1; i < closes.length; i++) {
+    const change = closes[i] - closes[i - 1]
+    const up = change > 0 ? change : 0
+    const down = change < 0 ? -change : 0
+    gain = (gain * (period - 1) + up) / period
+    loss = (loss * (period - 1) + down) / period
+    const rs = gain / (loss || 1e-9)
+    rsi[i] = 100 - 100 / (1 + rs)
+  }
+
+  return rsi
+}
+export function computeRSI(candles: KlineData[], period, N = 0,): number | null {
   const kline = candles.slice(0, candles.length - N)
   if (kline.length < period + 1) return null;
 
@@ -226,4 +253,58 @@ export function isVolumeSurge(volumes: number[], lookBack = 30): boolean {
   const currentVolume = volumes[volumes.length - 1];
 
   return currentVolume / avgVolume >= BOT_CONFIG.VOLUME_SPIKE_THRESHOLD;
+}
+
+
+/** Find local peaks and troughs */
+function findExtrema(data: number[], lookback = 5) {
+  const peaks: number[] = []
+  const troughs: number[] = []
+  for (let i = lookback; i < data.length - lookback; i++) {
+    const slice = data.slice(i - lookback, i + lookback + 1)
+    const max = Math.max(...slice)
+    const min = Math.min(...slice)
+    if (data[i] === max) peaks.push(i)
+    if (data[i] === min) troughs.push(i)
+  }
+  return { peaks, troughs }
+}
+
+export interface Divergence {
+  type: "bullish" | "bearish"
+  pricePrevIdx: number
+  priceCurIdx: number
+  indPrevIdx: number
+  indCurIdx: number
+}
+export function detectBullishDivergences(
+  candles: KlineData[],
+  indicator: number[],
+  lookback = 5,
+  minDiffPct = 0.003
+): Divergence[] {
+  const prices = candles.map(c => c.close)
+  const { troughs: priceTroughs } = findExtrema(prices, lookback)
+  const { troughs: indTroughs } = findExtrema(indicator, lookback)
+  const divs: Divergence[] = []
+
+  for (let i = 0; i < priceTroughs.length - 1; i++) {
+    const prev = priceTroughs[i]
+    const cur = priceTroughs[i + 1]
+    const priceLowerLow = prices[cur] < prices[prev]
+    const indHigherLow = indicator[cur] > indicator[prev]
+    const strongMove = (prices[prev] - prices[cur]) / prices[prev] >= minDiffPct
+
+    if (priceLowerLow && indHigherLow && strongMove) {
+      divs.push({
+        type: "bullish",
+        pricePrevIdx: prev,
+        priceCurIdx: cur,
+        indPrevIdx: prev,
+        indCurIdx: cur
+      })
+    }
+  }
+
+  return divs
 }

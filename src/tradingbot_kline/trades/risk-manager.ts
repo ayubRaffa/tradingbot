@@ -5,6 +5,7 @@ import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { orderTopic } from "./types";
 import orders from "./orders";
+import { addObjectToFile, getKey } from "tradingbot_kline/utiles";
 
 
 
@@ -16,7 +17,7 @@ export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], 
       strategy_conf = {
         ...TRADING_CONF,
         strategy: "MultiFrameAdx",
-        MAX_POSITION_HOLD: 1000 * 60 * 30,
+        MAX_POSITION_HOLD: 1000 * 60 * 60,
         MIN_LOST_PER_TRADE: 0.015,
         ON_TAKE_PROFIT: tp.MultiFrameAdx,
         TIMEOUT_CANDLE_COUNT: 2,
@@ -26,7 +27,7 @@ export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], 
       strategy_conf = {
         ...TRADING_CONF,
         strategy: "breakOut",
-        MAX_POSITION_HOLD: 1000 * 60 * 29,
+        MAX_POSITION_HOLD: 1000 * 60 * 30,
         // MAX_SIZE: 0.25,// 1/4 balance
         ON_TAKE_PROFIT: tp.breakOut
       }
@@ -94,7 +95,7 @@ export const updateInvestedS = (symbol: string, values: values) => {
       d[v] = values[v]
     }
   })
-  // addObjectToFile(key, d)
+  addObjectToFile(getKey(symbol), d)
 }
 
 export async function CancelInvestment(symbol: string, sellOrderIds?: string[]) {
@@ -164,7 +165,7 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
 
 export function computeSteppedSL(entryPrice: number, currentPrice: number, xPercent: number): number {
 
-  let x = (Math.min(Math.abs(xPercent), strategy_conf.MAX_LOST_PER_TRADE));//max lost in a trade
+  let x = (Math.min(Math.abs(xPercent) / 100, strategy_conf.MAX_LOST_PER_TRADE));//max lost in a trade
 
   x = Math.max(x, strategy_conf.MIN_LOST_PER_TRADE)
 

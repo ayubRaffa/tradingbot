@@ -174,7 +174,7 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
 
 
   if (investedSymbols.size /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */) {
-    logger.warn(` already investin`,  symbol )
+    logger.warn(` already investin`, symbol)
     return
   }
 
@@ -182,8 +182,8 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
 
   loadStrategyConfigurations(strategy, {
     breakOut: 0.05,
-    MultiFrameAdx: (atr / close) * 4,
-    oversold: band.upper - close / close
+    MultiFrameAdx: (atr / close) * 1.5,
+    oversold: (atr / close) * 1.5 //(band.sma - close) / close
   })
 
   console.log("🚀 ~ ExecuteTrade ~ atr:", atr)

@@ -15,11 +15,12 @@ export async function handleKlineUpdate(data) {
   const symbol = processKlineRawData(data);
   if (!symbol) return;
 
-  const candlesHistory = coinsMap.get(getKey(symbol))
+  const History = coinsMap.get(getKey(symbol))
 
-  BreakOutStrategy(symbol, candlesHistory)
-  MultiFrameAdxStrategy(symbol, candlesHistory)
-  OverSoldStrategy(symbol, candlesHistory)
+  if (await BreakOutStrategy(symbol, History)) return
+  if (await MultiFrameAdxStrategy(symbol, History)) return
+  if (await OverSoldStrategy(symbol, History)) return
+  // DivergenceStrategy(symbol, History)
 
 }
 
@@ -30,7 +31,7 @@ export async function handleKlineUpdate(data) {
 
 
 
-export function handlePublicTrade(trades, openTs: number) {
+export function handlePublicTrade(trades) {
   // const trades = msg.data as TradeMsg[] | TradeMsg;
   const arr = Array.isArray(trades) ? trades : [trades];
 

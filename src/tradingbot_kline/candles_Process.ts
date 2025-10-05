@@ -16,7 +16,7 @@ export function updateHistory(key: string, kline: KlineData) {
 
   const history = coinsMap.get(key)
 
-  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 1) {
+  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 3) {
     const klinesHistory = history.map(e => e.kline)
 
     const band = computeBollingerBand(klinesHistory);

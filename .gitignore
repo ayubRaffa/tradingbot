@@ -7,3 +7,5 @@ logs
 log
 
 .env
+
+**/trades/json/**/*.json

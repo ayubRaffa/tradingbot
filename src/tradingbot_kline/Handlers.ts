@@ -22,6 +22,10 @@ export async function handleKlineUpdate(data) {
   if (await OverSoldStrategy(symbol, History)) return
   // DivergenceStrategy(symbol, History)
 
+  ["1", "3", "5", "15", "60", "240", "D"].forEach(i => {
+      coinsMap.delete(getKey(symbol, i))
+  })
+
 }
 
 

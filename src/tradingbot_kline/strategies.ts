@@ -73,21 +73,21 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]) {
       GetKlineHistory("D", { symbols: [symbol], InConfirmed: true }),
       GetKlineHistory("240", { symbols: [symbol], InConfirmed: true }),
       GetKlineHistory("60", { symbols: [symbol], InConfirmed: true }),
-      GetKlineHistory("1", { symbols: [symbol], InConfirmed: true }),
+      // GetKlineHistory("1", { symbols: [symbol], InConfirmed: true }),
     ])
 
     const keyHigh = getKey(symbol, '240')
     const key = getKey(symbol, '60')
     const Dkey = getKey(symbol, 'D')
-    const keyTiny = getKey(symbol, 'D')
+    // const keyTiny = getKey(symbol, '1')
 
     const HigherCandleHistory = coinsMap.get(keyHigh).slice().reverse()
     const CandleHistory = coinsMap.get(key).slice().reverse()
     const DCandleHistory = coinsMap.get(Dkey).slice().reverse()
-    const TinyCandleHistory = coinsMap.get(keyTiny).slice().reverse()
+    // const TinyCandleHistory = coinsMap.get(keyTiny).slice().reverse()
 
-    coinsMap.delete(keyHigh)
-    coinsMap.delete(Dkey)
+    // coinsMap.delete(keyHigh)
+    // coinsMap.delete(Dkey)
     // coinsMap.delete(key)
 
 
@@ -96,7 +96,7 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]) {
         HigherCandleHistory[0].indicators.trend === "bullish" && (HigherCandleHistory[1].indicators.adx > HigherCandleHistory[2].indicators.adx)
         && DCandleHistory[0].indicators.trend === "bullish" && (DCandleHistory[1].indicators.adx > DCandleHistory[2].indicators.adx)
         && CandleHistory[0].indicators.trend === "bullish" && (CandleHistory[1].indicators.adx > CandleHistory[2].indicators.adx)
-        && TinyCandleHistory[0].indicators.trend !== "bearish"
+        // && TinyCandleHistory[0].indicators.trend !== "bearish"
       )
     ) return
 
@@ -140,19 +140,19 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 
 
     //* regime check
-    const keyHigh = getKey(symbol, '60')
-    const key = getKey(symbol, '15')
-    const keyLow = getKey(symbol, '1')
+    const keyHigh = getKey(symbol, '240')
+    const key = getKey(symbol, '60')
+    const keyLow = getKey(symbol, '15')
     const keyTiny = getKey(symbol, '1')
     const HigherCandle = coinsMap.get(keyHigh).slice().reverse()
     const tinyCandle = coinsMap.get(keyTiny).slice().reverse()
     const LowerCandle = coinsMap.get(keyLow).slice().reverse()
     const Candle = coinsMap.get(key).slice().reverse()
 
-    coinsMap.delete(keyTiny)
-    coinsMap.delete(keyHigh)
-    coinsMap.delete(key)
-    coinsMap.delete(keyLow)
+    // coinsMap.delete(keyTiny)
+    // coinsMap.delete(keyHigh)
+    // coinsMap.delete(key)
+    // coinsMap.delete(keyLow)
 
 
     if (!(
@@ -337,7 +337,7 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
     //!trade execution
 
     addDeleteAfter(breakOutSymbols, symbol, 1000 * 60 * 60 * 2)
-    ExecuteTrade(lastHistory, "breakOut")
+    // ExecuteTrade(lastHistory, "breakOut")
 
     return true
 

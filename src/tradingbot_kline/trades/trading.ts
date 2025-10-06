@@ -36,6 +36,7 @@ new WebsocketClient(Options)
       const { symbol, orderStatus, side } = (res as orderTopic).data[0]
 
       if (side === "Sell" && orderStatus === "Filled") {
+
         CancelInvestment(symbol)
       }
     }
@@ -156,7 +157,7 @@ export async function handleTickers(res: tickersTopic) {
           symbol,
           qty: sellingQty,
         })
-        if (orderId) CancelInvestment(symbol, [slId, tpId])
+        if (orderId) CancelInvestment(symbol)
       } else {
         extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2
       }

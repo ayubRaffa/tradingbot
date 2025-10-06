@@ -8,7 +8,7 @@ import { TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
-import { updateHistory } from './candles_Process';
+import { coinsMap, updateHistory } from './candles_Process';
 import { getKey } from './utiles';
 import { traderBoy } from './alerts/telegram';
 
@@ -102,9 +102,12 @@ export async function loadCoinsInstruments() {
 
 export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", options?: { limit?: number, symbols?: string[], InConfirmed?: boolean }) {
 
+
   try {
     const s = options?.symbols || monitoredSymbols
     for await (const symbol of s) {
+      if (coinsMap.has(getKey(symbol, interval)))
+        return
       const response = await restClient.getKline({
         symbol,
         category: "spot",

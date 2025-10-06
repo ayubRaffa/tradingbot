@@ -112,35 +112,22 @@ export async function handleTickers(res: tickersTopic) {
   if (orderStatus === "Untriggered") {
     //set stp lss
     // update sl if stop lost change
-    const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
-    if (nextSL > entryPosition.LastSL) {
-      await orders.amendOrder({
-        symbol,
-        sellOrderId: slId,
-        nextSL
-      })
-      updateInvestedS(symbol, {
-        entryPosition: {
-          ...entryPosition,
-          LastSL: nextSL,
-        },
-        orderStatus: "Untriggered",
-      })
-    }
-
-    // take profit
-    // if ((lastPrice - entryPosition.entry) / entryPosition.entry > TRADING_CONF.ON_TAKE_PROFIT) {
-    // updateInvestedS(symbol, { orderStatus: "Waiting" })
-    // if (lastPrice >= entryPosition.Tp) {
-    //   const orderId = await orders.exit({
+    // const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
+    // if (nextSL > entryPosition.LastSL) {
+    //   traderBoy().send(`nextSL:${nextSL}`)
+    //   await orders.amendOrder({
     //     symbol,
-    //     qty: sellingQty,
+    //     sellOrderId: slId,
+    //     nextSL
     //   })
-    //   if (orderId) CancelInvestment(symbol)
-    //   return
+    //   updateInvestedS(symbol, {
+    //     entryPosition: {
+    //       ...entryPosition,
+    //       LastSL: nextSL,
+    //     },
+    //     orderStatus: "Untriggered",
+    //   })
     // }
-    // }
-
 
 
 
@@ -150,14 +137,15 @@ export async function handleTickers(res: tickersTopic) {
 
       const candlesHistory = coinsMap.get(key)
       const isLowerHigh = candlesHistory.find(c => c.kline.close > lastPrice)
-      logger.warn("🚀 ~ handleTickers ~ isLowerHigh:", isLowerHigh)
-      logger.warn('symbol', symbol)
       if (isLowerHigh) {
         const orderId = await orders.exit({
           symbol,
           qty: sellingQty,
         })
-        if (orderId) CancelInvestment(symbol)
+        if (orderId) {
+          if (orderId) traderBoy().send(`exit d t TIMEOUT reached, ${symbol}`)
+          CancelInvestment(symbol)
+        }
       } else {
         extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2
       }
@@ -228,4 +216,14 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
     await traderBoy().send(`error: ${JSON.stringify(error)}`)
     process.exit()
   }
+}
+
+export async function ExitTrade(symbol: string) {
+  const investedSymbol = investedSymbols.get(symbol)
+  const orderId = await orders.exit({
+    symbol,
+    qty: investedSymbol.sellingQty,
+  })
+  if (orderId) traderBoy().send(`exit d t red heiken candle detected, ${symbol}`)
+  CancelInvestment(symbol)
 }

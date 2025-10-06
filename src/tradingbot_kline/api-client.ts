@@ -100,7 +100,7 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", options?: { limit?: number, symbols?: string[], InConfirmed?: boolean }) {
+export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", options?: { limit?: number, symbols?: string[], InConfirmed?: boolean, omitHeiken?: boolean }) {
 
 
   try {
@@ -149,7 +149,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
 
         //todo  // if (!isNoisyMarket(klines)) {
         klines.forEach(kline => {
-          updateHistory(key, kline)
+          updateHistory(key, kline, options?.omitHeiken)
         })
 
         // }        else {

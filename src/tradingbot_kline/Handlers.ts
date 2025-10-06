@@ -6,7 +6,8 @@ import { BOT_CONFIG } from "./config";
 import { detectBarrier } from "./orderbook_barrierd";
 import { coinsMap } from "./candles_Process";
 import { getKey } from "./utiles";
-import { BreakOutStrategy, MultiFrameAdxStrategy, OverSoldStrategy } from "./strategies";
+import { BreakOutStrategy, ExitStrategy, MultiFrameAdxStrategy, OverSoldStrategy } from "./strategies";
+import { investedSymbols } from "./trades/risk-manager";
 
 
 
@@ -17,9 +18,15 @@ export async function handleKlineUpdate(data) {
 
   const History = coinsMap.get(getKey(symbol))
 
-  if (await BreakOutStrategy(symbol, History)) return
-  if (await MultiFrameAdxStrategy(symbol, History)) return
-  if (await OverSoldStrategy(symbol, History)) return
+  if (investedSymbols.has(symbol)) {
+    await ExitStrategy(symbol, History)
+  }
+
+
+  if (!(await BreakOutStrategy(symbol, History))) {
+    if (!(await MultiFrameAdxStrategy(symbol, History)))
+      await OverSoldStrategy(symbol, History)
+  }
   // DivergenceStrategy(symbol, History)
 
   ["1", "3", "5", "15", "60", "240", "D"]

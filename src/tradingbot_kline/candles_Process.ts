@@ -1,5 +1,5 @@
 import { BOT_CONFIG } from "./config";
-import { computeBollingerBand, computeADX, calculateATR_Wilders } from "./indicators";
+import { computeBollingerBand, computeADX, calculateATR_Wilders, toHeikenAshi } from "./indicators";
 import { CoinMapData, KlineAlert, KlineData } from "./types";
 
 
@@ -9,7 +9,7 @@ export const coinsMap = new Map<string, CoinMapData[]>()
 
 export const klineAlerts = new Map<string, KlineAlert>();
 
-export function updateHistory(key: string, kline: KlineData) {
+export function updateHistory(key: string, kline: KlineData, omitHeiken: boolean) {
   if (!coinsMap.has(key)) {
     coinsMap.set(key, []);
   }
@@ -23,8 +23,12 @@ export function updateHistory(key: string, kline: KlineData) {
     const { adx, trend } = computeADX(klinesHistory);
     const atr = calculateATR_Wilders(klinesHistory)
     const bbw = (band.upper - band.lower) / band.sma;
+
+    const heiken = !omitHeiken ? toHeikenAshi(klinesHistory) : undefined
+
     history.push({
       kline,
+      heiken,
       indicators: {
         trend,
         band,

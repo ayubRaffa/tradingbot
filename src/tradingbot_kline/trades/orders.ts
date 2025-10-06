@@ -142,7 +142,6 @@ export default {
     } catch (error) {
       logger.error("🚀 ~ cancelOrder ~ error:", error)
       await traderBoy().send(`error cancelOrder: ${error.toString()}`)
-      process.exit()
     }
   },
   exit: async function (params: { symbol: string, qty: number }) {
@@ -167,7 +166,6 @@ export default {
     } catch (error) {
       logger.error("🚀 ~ exitAll ~ error:", error)
       await traderBoy().send(`error exit: ${error}`)
-      process.exit()
     }
   }
 }

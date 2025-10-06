@@ -111,7 +111,7 @@ export interface indicators {
 
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
 
-export interface CoinMapData { kline: KlineData, indicators?: indicators, trades?: trades }
+export interface CoinMapData { kline: KlineData, indicators?: indicators, trades?: trades, heiken?: KlineData }
 
 interface trades {
   distribution: string,

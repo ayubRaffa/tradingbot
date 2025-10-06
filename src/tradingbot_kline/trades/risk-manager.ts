@@ -98,7 +98,7 @@ export const updateInvestedS = (symbol: string, values: values) => {
   addObjectToFile(getKey(symbol), d)
 }
 
-export async function CancelInvestment(symbol: string) {
+export function CancelInvestment(symbol: string) {
   unsubscribeFromTickers([symbol])
   const { slId, tpId } = investedSymbols.get(symbol) || {}
   if (slId)
@@ -140,7 +140,7 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
   const minSize = 1.5
   const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1)// + priceChange * 0.1
   const priceChangePct = priceChange * 100 / currentPrice
-  const stop = computeSteppedSL(entry, currentPrice, priceChangePct * 1.5)
+  const stop = computeSteppedSL(entry, currentPrice, priceChangePct * 2)
   const risk = entry - stop
   const dollarRisk = maxSize * riskPct / 100
   const size = Math.min(dollarRisk / risk, maxSize) * (1 - strategy_conf.EXCHANGE_FEE)

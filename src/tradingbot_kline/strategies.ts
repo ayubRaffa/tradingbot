@@ -343,7 +343,6 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
 
   } catch (error) {
     logger.error('Error handling Kline update:', error);
-    // await traderBoy().send(`error: ${JSON.stringify(error)}`)
-    process.exit(1)
+    await traderBoy().send(`error BreakOutStrategy: ${error.toString()}`)
   }
 }

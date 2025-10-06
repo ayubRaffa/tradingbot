@@ -22,9 +22,11 @@ export async function handleKlineUpdate(data) {
   if (await OverSoldStrategy(symbol, History)) return
   // DivergenceStrategy(symbol, History)
 
-  ["1", "3", "5", "15", "60", "240", "D"].forEach(i => {
+  ["1", "3", "5", "15", "60", "240", "D"]
+    .filter(e => e !== BOT_CONFIG.KLINE_INTERVAL)
+    .forEach(i => {
       coinsMap.delete(getKey(symbol, i))
-  })
+    })
 
 }
 

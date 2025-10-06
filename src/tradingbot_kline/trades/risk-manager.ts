@@ -100,7 +100,7 @@ export const updateInvestedS = (symbol: string, values: values) => {
 
 export async function CancelInvestment(symbol: string) {
   unsubscribeFromTickers([symbol])
-  const { slId, tpId } = investedSymbols.get(symbol)
+  const { slId, tpId } = investedSymbols.get(symbol) || {}
   if (slId)
     orders.cancelOrder({
       symbol,

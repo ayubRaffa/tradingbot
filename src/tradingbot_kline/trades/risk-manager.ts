@@ -1,5 +1,4 @@
 import { instruments, unsubscribeFromTickers } from "tradingbot_kline/api-client"
-import { TRADING_CONF } from "tradingbot_kline/config"
 import { RestClientV5 } from "bybit-api";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
@@ -8,10 +7,38 @@ import orders from "./orders";
 import { addObjectToFile, getKey } from "tradingbot_kline/utiles";
 
 
+interface InvestementValues {
+  sellingQty?: number,
+  // entryPrice?: number,,
+  orderId?: string,
+  triggerPrice?: number,
+  orderStatus: orderTopic["data"][number]["orderStatus"]
+  slId?: string
+  tpId?: string
+  entryPosition?: {
+    ts: number,
+    size: number,
+    LastSL: number,
+    entry: number,
+    xPercent: number,
+  }
+}
+
+
+const TRADING_CONF = {
+  RISK_PERCENT: 2, // Slightly reduced risk for better drawdown control
+  MAX_LOST_PER_TRADE: 0.05,
+  MIN_LOST_PER_TRADE: 0.02,
+  MAX_SIZE: 1, // 100% of the total size
+  // ON_TAKE_PROFIT: 0.05,//5%,
+  EXCHANGE_FEE: 0.011,
+  MAX_POSITION_HOLD: 1000 * 60 * 29,//29 min,
+  TIMEOUT_CANDLE_COUNT: 1//one candle
+}
 
 export let strategy_conf: typeof TRADING_CONF & { strategy: "MultiFrameAdx" | "breakOut" | "oversold" } = { ...TRADING_CONF, strategy: "MultiFrameAdx" }
 
-export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], tp: Record<typeof strategy_conf["strategy"], number>) {
+export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], /* tp: Record<typeof strategy_conf["strategy"], number> */) {
   switch (s) {
     case "MultiFrameAdx":
       strategy_conf = {
@@ -19,7 +46,7 @@ export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], 
         strategy: "MultiFrameAdx",
         MAX_POSITION_HOLD: 1000 * 60 * 30,
         MIN_LOST_PER_TRADE: 0.015,
-        ON_TAKE_PROFIT: tp.MultiFrameAdx,
+        // ON_TAKE_PROFIT: tp.MultiFrameAdx,
         TIMEOUT_CANDLE_COUNT: 2,
       }
       break;
@@ -29,7 +56,7 @@ export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], 
         strategy: "breakOut",
         MAX_POSITION_HOLD: 1000 * 60 * 15,
         // MAX_SIZE: 0.25,// 1/4 balance
-        ON_TAKE_PROFIT: tp.breakOut
+        // ON_TAKE_PROFIT: tp.breakOut
       }
       break;
     case "oversold":
@@ -38,7 +65,7 @@ export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], 
         MAX_POSITION_HOLD: 1000 * 60 * 30,
         MIN_LOST_PER_TRADE: 0.01,
         strategy: "oversold",
-        ON_TAKE_PROFIT: tp.oversold,
+        // ON_TAKE_PROFIT: tp.oversold,
         TIMEOUT_CANDLE_COUNT: 2,
       }
       break;
@@ -66,28 +93,12 @@ export const Options = {
 }
 
 
-interface values {
-  sellingQty?: number,
-  // entryPrice?: number,,
-  orderId?: string,
-  triggerPrice?: number,
-  orderStatus: orderTopic["data"][number]["orderStatus"]
-  slId?: string
-  tpId?: string
-  entryPosition?: {
-    ts: number,
-    size: number,
-    LastSL: number,
-    entry: number,
-    xPercent: number,
-    Tp: number
-  }
-}
-
-export const investedSymbols = new Map<string, values>()
 
 
-export const updateInvestedS = (symbol: string, values: values) => {
+export const investedSymbols = new Map<string, InvestementValues>()
+
+
+export const updateInvestedS = (symbol: string, values: InvestementValues) => {
   if (!investedSymbols.has(symbol)) investedSymbols.set(symbol, { orderStatus: "Waiting" })
   const d = investedSymbols.get(symbol)
   Object.keys(values).forEach(v => {
@@ -140,11 +151,11 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
   const minSize = 1.5
   const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1)// + priceChange * 0.1
   const priceChangePct = priceChange * 100 / currentPrice
-  const stop = computeSteppedSL(entry, currentPrice, priceChangePct * 2)
+  const stop = computeSteppedSL(entry, currentPrice, priceChangePct * 1.5)
   const risk = entry - stop
   const dollarRisk = maxSize * riskPct / 100
   const size = Math.min(dollarRisk / risk, maxSize) * (1 - strategy_conf.EXCHANGE_FEE)
-  const Tp = (1 + strategy_conf.ON_TAKE_PROFIT) * currentPrice
+  // const Tp = (1 + strategy_conf.ON_TAKE_PROFIT) * currentPrice
 
   if (size < minSize) {
     logger.error('size is smaller than the min size')
@@ -155,7 +166,7 @@ export async function decideEntry(currentPrice: number, high: number, priceChang
   //todo size > liquidity in 0.5% order book  then size = li
 
 
-  return { active: true, entry, partialTake: true, risk, stop, size, priceChangePct, Tp }
+  return { active: true, entry, partialTake: true, risk, stop, size, priceChangePct,/*  Tp */ }
 
 }
 

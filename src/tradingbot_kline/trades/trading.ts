@@ -4,7 +4,7 @@ import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, tickersTopic, walletTopic } from "./types";
 import { CoinMapData } from "tradingbot_kline/types";
 import { subscribeToTickers } from "tradingbot_kline/api-client";
-import { AvailableBalance, CancelInvestment, computeSteppedSL, decideEntry, investedSymbols, loadStrategyConfigurations, Options, strategy_conf, updateInvestedS } from "./risk-manager";
+import { AvailableBalance, CancelInvestment, decideEntry, investedSymbols, loadStrategyConfigurations, Options, strategy_conf, updateInvestedS } from "./risk-manager";
 import { getKey } from "../utiles";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
@@ -88,21 +88,21 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Filled") {
     console.log('Filled', symbol)
-    const [stopLostId, TakeProfitId] = await Promise.all([
+    const [stopLostId] = await Promise.all([
       orders.placeStopLoss({
         symbol,
         quantity: sellingQty,
         triggerPrice: entryPosition.LastSL
       }),
-      orders.placeTakeProfit({
-        symbol,
-        quantity: sellingQty,
-        triggerPrice: entryPosition.Tp
-      })
+      // orders.placeTakeProfit({
+      //   symbol,
+      //   quantity: sellingQty,
+      //   triggerPrice: entryPosition.Tp
+      // })
     ])
     updateInvestedS(symbol, {
       slId: stopLostId,
-      tpId: TakeProfitId,
+      // tpId: TakeProfitId,
       orderStatus: "Untriggered"
     })
     // CancelInvestment(symbol)
@@ -110,6 +110,16 @@ export async function handleTickers(res: tickersTopic) {
 
 
   if (orderStatus === "Untriggered") {
+    const history = coinsMap.get(getKey(symbol))
+    const close = history[history.length - 1].kline.close
+    if (lastPrice >= close * (1 + 0.05)) {
+      orders.exit({
+        symbol,
+        qty: sellingQty
+      })
+      traderBoy().send(`exit do to spike surge higher than 5%: ${symbol}`)
+      CancelInvestment(symbol)
+    }
     //set stp lss
     // update sl if stop lost change
     // const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
@@ -169,20 +179,20 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
 
   updateInvestedS(symbol, { orderStatus: "Unfilled" })
 
-  loadStrategyConfigurations(strategy, {
-    breakOut: 0.05,
-    MultiFrameAdx: (atr / close) * 1.5,
-    oversold: (atr / close) * 1.5 //(band.sma - close) / close
-  })
+  loadStrategyConfigurations(strategy,
+    /*    {
+      breakOut: 0.05,
+      MultiFrameAdx: (atr / close) * 1.5,
+      oversold: (atr / close) * 1.5 //(band.sma - close) / close
+    } */
+  )
 
-  console.log("🚀 ~ ExecuteTrade ~ atr:", atr)
-  console.log('strategy_conf.ON_TAKE_PROFIT', strategy_conf.ON_TAKE_PROFIT)
 
 
 
   const EntryData = await decideEntry(close, high, close - open)
   if (!EntryData) return
-  const { entry, size, stop, Tp } = EntryData
+  const { entry, size, stop,/*  Tp */ } = EntryData
   const ts = Date.now()
 
   updateInvestedS(symbol, {
@@ -190,7 +200,7 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
       entry,
       LastSL: stop,
       size,
-      Tp,
+      /*  Tp, */
       xPercent: Math.abs(stop - close / close) * 100,
       ts,
     },

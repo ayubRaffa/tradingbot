@@ -18,20 +18,22 @@ function safeAvg(arr: number[]): number {
 export function toHeikenAshi(candles: KlineData[]): KlineData {
   if (candles.length === 0) throw new Error("No candle data");
 
-  let haOpen = (candles[0].open + candles[0].close) / 2;
-  let haClose = (candles[0].open + candles[0].high + candles[0].low + candles[0].close) / 4;
-  let haHigh = Math.max(candles[0].high, haOpen, haClose);
-  let haLow = Math.min(candles[0].low, haOpen, haClose);
+  const prevCandles = [...candles].slice(-10)
 
-  for (let i = 1; i < candles.length; i++) {
-    const { open, high, low, close } = candles[i];
+  let haOpen = (prevCandles[0].open + prevCandles[0].close) / 2;
+  let haClose = (prevCandles[0].open + prevCandles[0].high + prevCandles[0].low + prevCandles[0].close) / 4;
+  let haHigh = Math.max(prevCandles[0].high, haOpen, haClose);
+  let haLow = Math.min(prevCandles[0].low, haOpen, haClose);
+
+  for (let i = 1; i < prevCandles.length; i++) {
+    const { open, high, low, close } = prevCandles[i];
     haClose = (open + high + low + close) / 4;
     haOpen = (haOpen + haClose) / 2;
     haHigh = Math.max(high, haOpen, haClose);
     haLow = Math.min(low, haOpen, haClose);
   }
 
-  return { ...candles[candles.length - 1], open: haOpen, high: haHigh, low: haLow, close: haClose };
+  return { ...prevCandles[prevCandles.length - 1], open: haOpen, high: haHigh, low: haLow, close: haClose };
 }
 
 

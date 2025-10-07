@@ -141,7 +141,6 @@ export default {
       return order.result.orderId
     } catch (error) {
       logger.error("🚀 ~ cancelOrder ~ error:", error)
-      await traderBoy().send(`error cancelOrder: ${error.toString()}`)
     }
   },
   exit: async function (params: { symbol: string, qty: number }) {

@@ -16,8 +16,8 @@ export function updateHistory(key: string, kline: KlineData, omitHeiken: boolean
 
   const history = coinsMap.get(key)
 
-  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 3) {
-    const klinesHistory = history.map(e => e.kline)
+  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 2) {
+    const klinesHistory = history.map(e => e.kline).concat(kline)//history including the now kline
 
     const band = computeBollingerBand(klinesHistory);
     const { adx, trend } = computeADX(klinesHistory);

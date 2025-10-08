@@ -4,7 +4,7 @@ import { GetKlineHistory, restClient } from "../api-client"
 import { coinsMap } from "../candles_Process"
 import { BOT_CONFIG } from "../config"
 import { handlePublicTrade } from "../Handlers"
-import { computeRSI_List, detectBullishDivergences, isVolumeSurge } from "../indicators"
+import { isVolumeSurge } from "../indicators"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
 import { ExecuteTrade } from "../trades/trading"
@@ -70,7 +70,10 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]) {
 
 
     //*previous candles bellow lower band
-    if (!(prevCandle.indicators.band.lower > prevCandle.heiken.low || ThirdCandle.indicators.band.lower > ThirdCandle.heiken.low)) return
+    if (
+      !(prevCandle.indicators.band.lower > prevCandle.heiken.low
+        || ThirdCandle.indicators.band.lower > ThirdCandle.heiken.low)
+    ) return
 
 
 
@@ -136,7 +139,7 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 
     const lastCandle = History[History.length - 1]
     const prevCandle = History[History.length - 1]
-    
+
     if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.002) return
 
     //green candle
@@ -207,7 +210,6 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
   try {
 
     const lastHistory = candlesHistory[candlesHistory.length - 1]
-    const prevCandle = candlesHistory[candlesHistory.length - 2]
     const fifthCandle = candlesHistory[candlesHistory.length - 5]
 
     // breakoutAnalyzed++

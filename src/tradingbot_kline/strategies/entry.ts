@@ -17,38 +17,38 @@ const breakOutSymbols: string[] = []
 const Options = (symbol: string) => ({ symbols: [symbol], InConfirmed: true, omitHeiken: true })
 
 
-export let detectedSignals = 0
-export let breakoutAnalyzed = 0
-export let triggeredAlerts = 0
+// export let detectedSignals = 0
+// export let breakoutAnalyzed = 0
+// export let triggeredAlerts = 0
 
 
-export async function DivergenceStrategy(symbol: string, History: CoinMapData[]) {
-  try {
+// export async function DivergenceStrategy(symbol: string, History: CoinMapData[]) {
+//   try {
 
-    const lastHistory = History[History.length - 1]
+//     const lastHistory = History[History.length - 1]
 
-    if (lastHistory.kline.close >= lastHistory.indicators.band.sma) return
+//     if (lastHistory.kline.close >= lastHistory.indicators.band.sma) return
 
-    if (lastHistory.indicators.trend !== "bearish") return
-
-
-
-    const candles = History.map(k => k.kline)
-    const rsi = computeRSI_List(candles.map(k => k.close), 14,)
-    const divergences = detectBullishDivergences(candles, rsi, 10, 0.005)
-    divergences.forEach(d => logger.info("divergences", d))
-    if (divergences.length) traderBoy().send(`
-    divergences  ${symbol}
-      `)
-
-    return true
-  } catch (error) {
-    logger.error("🚀 ~ DivergenceStrategy ~ error:", error)
-    await traderBoy().send(error.toString())
-  }
+//     if (lastHistory.indicators.trend !== "bearish") return
 
 
-}
+
+//     const candles = History.map(k => k.kline)
+//     const rsi = computeRSI_List(candles.map(k => k.close), 14,)
+//     const divergences = detectBullishDivergences(candles, rsi, 10, 0.005)
+//     divergences.forEach(d => logger.info("divergences", d))
+//     if (divergences.length) traderBoy().send(`
+//     divergences  ${symbol}
+//       `)
+
+//     return true
+//   } catch (error) {
+//     logger.error("🚀 ~ DivergenceStrategy ~ error:", error)
+//     await traderBoy().send(error.toString())
+//   }
+
+
+// }
 export async function OverSoldStrategy(symbol: string, History: CoinMapData[]) {
   try {
 
@@ -57,7 +57,7 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]) {
     const ThirdCandle = History[History.length - 3]
 
 
-    if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.004) return
+    if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.002) return
 
     // const [lastCandle, prevCandle, ThirdHistory, ForthHistory] = History.slice().reverse()
 
@@ -106,8 +106,8 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]) {
     if (
       !(
         HigherCandleHistory[0].indicators.trend === "bullish" && (HigherCandleHistory[1].indicators.adx > HigherCandleHistory[2].indicators.adx)
-        // && DCandleHistory[0].indicators.trend === "bullish" && (DCandleHistory[1].indicators.adx > DCandleHistory[2].indicators.adx)
-        && CandleHistory[0].indicators.trend !== "bearish"
+        // && DCandleHistory[0].indicators.trend === "bullish" && (DCandleHistory[0].indicators.adx > DCandleHistory[1].indicators.adx)
+        && CandleHistory[1].indicators.trend === "bullish" && (CandleHistory[1].indicators.adx > CandleHistory[2].indicators.adx)
         // && TinyCandleHistory[0].indicators.trend === "bullish" && (TinyCandleHistory[1].indicators.adx > TinyCandleHistory[2].indicators.adx)
       )
     ) return
@@ -120,7 +120,7 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]) {
       `
     )
 
-    ExecuteTrade(lastCandle, "oversold")
+    await ExecuteTrade(lastCandle, "oversold")
     return true
 
 
@@ -136,27 +136,27 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 
     const lastCandle = History[History.length - 1]
     const prevCandle = History[History.length - 1]
-
-    if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.004) return
+    
+    if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.002) return
 
     //green candle
-    if (lastCandle.heiken.close - lastCandle.heiken.open < 0) return
+    if (lastCandle.heiken.close - lastCandle.heiken.open <= 0) return
 
 
 
     // no lower wick || prev  red
-    if (lastCandle.heiken.open - lastCandle.heiken.low > 0) return
-    if (Math.abs(prevCandle.heiken.close - prevCandle.heiken.open) > lastCandle.heiken.close - lastCandle.heiken.open) return
+    if (lastCandle.heiken.open - lastCandle.heiken.low > 0 && prevCandle.heiken.open < prevCandle.heiken.close) return
+    // if (Math.abs(prevCandle.heiken.close - prevCandle.heiken.open) > lastCandle.heiken.close - lastCandle.heiken.open) return
 
 
 
-    if (!(lastCandle.indicators.trend === "bullish") && lastCandle[0].indicators.adx > lastCandle[1].indicators.adx) return
+    // if ((lastCandle[0].indicators.adx > lastCandle[1].indicators.adx)) return
 
     await Promise.all([
       GetKlineHistory("240", Options(symbol)),
       GetKlineHistory("60", Options(symbol)),
       GetKlineHistory("15", Options(symbol)),
-      GetKlineHistory("1", Options(symbol)),
+      // GetKlineHistory("1", Options(symbol)),
     ])
 
 
@@ -164,9 +164,9 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
     const keyHigh = getKey(symbol, '240')
     const key = getKey(symbol, '60')
     const keyLow = getKey(symbol, '15')
-    const keyTiny = getKey(symbol, '1')
+    // const keyTiny = getKey(symbol, '1')
     const HigherCandle = coinsMap.get(keyHigh).slice().reverse()
-    const tinyCandle = coinsMap.get(keyTiny).slice().reverse()
+    // const tinyCandle = coinsMap.get(keyTiny).slice().reverse()
     const LowerCandle = coinsMap.get(keyLow).slice().reverse()
     const Candle = coinsMap.get(key).slice().reverse()
 
@@ -179,7 +179,7 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
     if (!(
       Candle[0].indicators.trend === "bullish" && Candle[0].indicators.adx > Candle[1].indicators.adx
       && LowerCandle[0].indicators.trend === "bullish" && LowerCandle[0].indicators.adx > LowerCandle[1].indicators.adx
-      && tinyCandle[0].indicators.trend === "bullish" && tinyCandle[0].indicators.adx > tinyCandle[1].indicators.adx
+      // && tinyCandle[0].indicators.trend === "bullish" && tinyCandle[0].indicators.adx > tinyCandle[1].indicators.adx
       // && LowerCandle.kline.close > LowerCandle.kline.open
       && HigherCandle[0].indicators.trend === "bullish" && HigherCandle[0].indicators.adx > HigherCandle[1].indicators.adx
     )) return
@@ -188,11 +188,10 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 
     traderBoy().send(`
           MultiFrameAdxStrategy: ${symbol}
-          ${lastCandle.heiken.close}, pen ${lastCandle.heiken.open}
           `)
 
 
-    ExecuteTrade(lastCandle, "MultiFrameAdx")
+    await ExecuteTrade(lastCandle, "MultiFrameAdx")
 
     return true
 
@@ -209,8 +208,9 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
 
     const lastHistory = candlesHistory[candlesHistory.length - 1]
     const prevCandle = candlesHistory[candlesHistory.length - 2]
+    const fifthCandle = candlesHistory[candlesHistory.length - 5]
 
-    breakoutAnalyzed++
+    // breakoutAnalyzed++
 
     if (!lastHistory.indicators) throw Error("lastHistory.indicators")
 
@@ -231,7 +231,7 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
 
 
     //*atr spike
-    if (priceChange < prevCandle.indicators.atr * BOT_CONFIG.ATR_SPIKE_THRESHOLD && prevCandle.indicators.atr < 0.5 && !didBrokeOut)
+    if (priceChange < fifthCandle.indicators.atr * BOT_CONFIG.ATR_SPIKE_THRESHOLD && fifthCandle.indicators.atr < 0.5 && !didBrokeOut)
       return
 
 
@@ -246,7 +246,7 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
     //   return
 
 
-    detectedSignals++
+    // detectedSignals++
 
 
 
@@ -299,7 +299,7 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
 
     if (buyersNum + sellersNum < 60) return
 
-    triggeredAlerts++
+    // triggeredAlerts++
 
 
     //! final Decision
@@ -337,7 +337,7 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
     //!trade execution
 
     // addDeleteAfter(breakOutSymbols, symbol, 1000 * 60 * 60 * 2)
-    // ExecuteTrade(lastHistory, "breakOut")
+    await ExecuteTrade(lastHistory, "breakOut")
 
     return true
 

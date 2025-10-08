@@ -44,7 +44,7 @@ export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], 
       strategy_conf = {
         ...TRADING_CONF,
         strategy: "MultiFrameAdx",
-        MAX_POSITION_HOLD: 1000 * 60 * 30,
+        MAX_POSITION_HOLD: 1000 * 60 * 60,
         MIN_LOST_PER_TRADE: 0.015,
         // ON_TAKE_PROFIT: tp.MultiFrameAdx,
         TIMEOUT_CANDLE_COUNT: 2,
@@ -62,7 +62,7 @@ export function loadStrategyConfigurations(s: typeof strategy_conf["strategy"], 
     case "oversold":
       strategy_conf = {
         ...TRADING_CONF,
-        MAX_POSITION_HOLD: 1000 * 60 * 30,
+        MAX_POSITION_HOLD: 1000 * 60 * 60,
         MIN_LOST_PER_TRADE: 0.01,
         strategy: "oversold",
         // ON_TAKE_PROFIT: tp.oversold,

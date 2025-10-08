@@ -69,7 +69,6 @@ export async function handleTickers(res: tickersTopic) {
   }
 
   if (orderStatus === "Unfilled") {
-    console.log("lastPrice", lastPrice)
     if (lastPrice >= entryPosition.entry) {
       updateInvestedS(symbol, {
         orderStatus: "Waiting",
@@ -224,7 +223,7 @@ export async function ExecuteTrade(coinsMap: CoinMapData, strategy: "oversold" |
   } catch (error) {
     console.log("🚀 ~ ExecuteTrade:", error)
     await traderBoy().send(`error: ${JSON.stringify(error)}`)
-    process.exit()
+
   }
 }
 

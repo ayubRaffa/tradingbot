@@ -11,7 +11,7 @@ import { handleKlineUpdate } from './Handlers';
 import { sleep } from './utiles';
 import { handleTickers } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies';
+// import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 export let monitoredSymbols: string[] = [];
 
 export let displayInterval: NodeJS.Timeout
@@ -20,25 +20,25 @@ export let displayInterval: NodeJS.Timeout
 /**
  * Health check and performance monitoring
  */
-const startTime = Date.now();
+// const startTime = Date.now();
 
-function getPerformanceStats() {
-  const uptime = Date.now() - startTime;
-  const klinesPerMinute = (processedKlines / (uptime / 60000)).toFixed(2);
-  const signalRate = processedKlines > 0 ? (detectedSignals / processedKlines * 100).toFixed(2) : '0.00';
-  const alertRate = detectedSignals > 0 ? (triggeredAlerts / detectedSignals * 100).toFixed(2) : '0.00';
+// function getPerformanceStats() {
+//   const uptime = Date.now() - startTime;
+//   const klinesPerMinute = (processedKlines / (uptime / 60000)).toFixed(2);
+//   const signalRate = processedKlines > 0 ? (detectedSignals / processedKlines * 100).toFixed(2) : '0.00';
+//   const alertRate = detectedSignals > 0 ? (triggeredAlerts / detectedSignals * 100).toFixed(2) : '0.00';
 
-  return {
-    uptime: Math.floor(uptime / 1000) + 's',
-    processedKlines,
-    detectedSignals,
-    triggeredAlerts,
-    klinesPerMinute,
-    breakoutAnalyzed,
-    signalRate: signalRate + '%',
-    alertRate: alertRate + '%'
-  };
-}
+//   return {
+//     uptime: Math.floor(uptime / 1000) + 's',
+//     processedKlines,
+//     detectedSignals,
+//     triggeredAlerts,
+//     klinesPerMinute,
+//     breakoutAnalyzed,
+//     signalRate: signalRate + '%',
+//     alertRate: alertRate + '%'
+//   };
+// }
 
 
 export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
@@ -90,35 +90,35 @@ const wsEventHandlers = {
 
 
 // Update the displayStatus function to include regime information
-function displayStatus(): void {
-  const stats = getPerformanceStats();
-  // const activeAlerts = Array.from(klineAlerts.values()).filter(alert =>
-  //   Date.now() - alert.timestamp < BOT_CONFIG.ALERT_COOLDOWN_MS
-  // ).length;
+// function displayStatus(): void {
+//   const stats = getPerformanceStats();
+//   // const activeAlerts = Array.from(klineAlerts.values()).filter(alert =>
+//   //   Date.now() - alert.timestamp < BOT_CONFIG.ALERT_COOLDOWN_MS
+//   // ).length;
 
-  // const regime = getCurrentRegime();
-  // const circuitBreakerActive = checkCircuitBreaker();
+//   // const regime = getCurrentRegime();
+//   // const circuitBreakerActive = checkCircuitBreaker();
 
-  // clearConsole();
-  console.log('\n' + '═'.repeat(80));
-  console.log('📊 KLINE BREAKOUT MONITOR - SYSTEM STATUS');
-  console.log('═'.repeat(80));
-  console.log(`⏰ ${new Date().toLocaleTimeString()} | Uptime: ${stats.uptime}`);
-  console.log(`📈 Monitoring: ${monitoredSymbols.length} symbols`);
-  // console.log(`🌡️  Market Regime: ${regime.type.toUpperCase()} (Strength: ${regime.strength.toFixed(0)}/100)`);
-  // console.log(`📊 Volatility: ${regime.volatility.toFixed(2)}%`);
-  console.log(`📊 Processed: ${stats.processedKlines} klines (${stats.klinesPerMinute}/min)`);
-  console.log(`🚀 breakoutAnalysed: ${stats.breakoutAnalyzed} Klines`);
-  console.log(`🎯 Signals: ${stats.detectedSignals} (${stats.signalRate} of klines)`);
-  console.log(`🔔 Alerts: ${stats.triggeredAlerts} (${stats.alertRate} of signals)`);
-  // console.log(`🚨 Active: ${activeAlerts} alerts in cooldown`);
-  // console.log(`⚡ Circuit Breaker: ${circuitBreakerActive ? 'TRIGGERED' : 'OK'}`);
-  console.log('═'.repeat(80));
+//   // clearConsole();
+//   console.log('\n' + '═'.repeat(80));
+//   console.log('📊 KLINE BREAKOUT MONITOR - SYSTEM STATUS');
+//   console.log('═'.repeat(80));
+//   console.log(`⏰ ${new Date().toLocaleTimeString()} | Uptime: ${stats.uptime}`);
+//   console.log(`📈 Monitoring: ${monitoredSymbols.length} symbols`);
+//   // console.log(`🌡️  Market Regime: ${regime.type.toUpperCase()} (Strength: ${regime.strength.toFixed(0)}/100)`);
+//   // console.log(`📊 Volatility: ${regime.volatility.toFixed(2)}%`);
+//   console.log(`📊 Processed: ${stats.processedKlines} klines (${stats.klinesPerMinute}/min)`);
+//   console.log(`🚀 breakoutAnalysed: ${stats.breakoutAnalyzed} Klines`);
+//   console.log(`🎯 Signals: ${stats.detectedSignals} (${stats.signalRate} of klines)`);
+//   console.log(`🔔 Alerts: ${stats.triggeredAlerts} (${stats.alertRate} of signals)`);
+//   // console.log(`🚨 Active: ${activeAlerts} alerts in cooldown`);
+//   // console.log(`⚡ Circuit Breaker: ${circuitBreakerActive ? 'TRIGGERED' : 'OK'}`);
+//   console.log('═'.repeat(80));
 
 
 
-  console.log('═'.repeat(80));
-}
+//   console.log('═'.repeat(80));
+// }
 
 /**
  * Starts the monitoring process
@@ -162,8 +162,8 @@ async function startMonitoring(): Promise<void> {
     subscribeToKlines(monitoredSymbols);
 
 
-    displayInterval = setInterval(displayStatus, BOT_CONFIG.DISPLAY_INTERVAL_MS);
-    displayStatus()
+    // displayInterval = setInterval(displayStatus, BOT_CONFIG.DISPLAY_INTERVAL_MS);
+    // displayStatus()
 
 
     logger.info('\n✅ Monitoring started! Press Ctrl+C to stop.');

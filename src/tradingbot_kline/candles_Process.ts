@@ -9,14 +9,14 @@ export const coinsMap = new Map<string, CoinMapData[]>()
 
 export const klineAlerts = new Map<string, KlineAlert>();
 
-export function updateHistory(key: string, kline: KlineData, omitHeiken: boolean) {
+export function updateHistory(key: string, kline: KlineData, omitHeiken?: boolean) {
   if (!coinsMap.has(key)) {
     coinsMap.set(key, []);
   }
 
   const history = coinsMap.get(key)
 
-  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 2) {
+  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 3) {
     const klinesHistory = history.map(e => e.kline).concat(kline)//history including the now kline
 
     const band = computeBollingerBand(klinesHistory);

@@ -78,7 +78,6 @@ export default {
     } catch (error) {
       logger.error('Error placeTakeProfit:', error);
       await traderBoy().send(`error: placeTakeProfit: ${error.toString()}`)
-      process.exit(1)
     }
   },
   placeStopLoss: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {

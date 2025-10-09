@@ -7,10 +7,10 @@ import { detectBarrier } from "./orderbook_barrierd";
 import { coinsMap } from "./candles_Process";
 import { getKey, resetTimeout } from "./utiles";
 import { MultiFrameAdxStrategy, OverSoldStrategy } from "./strategies/entry";
-import { investedSymbols } from "./trades/risk-manager";
 import { RedHeikenExitStrategy } from "./strategies/exit";
 import { decidyInstrument } from "./trades/trading";
 import { Strateries } from "./trades/types";
+import { investedInstrument } from "./trades/risk-manager";
 
 
 export const Candidats: { str: Strateries["name"], symbol: string }[] = []
@@ -22,7 +22,7 @@ export async function handleKlineUpdate(data) {
 
   const CandlesHistory = coinsMap.get(getKey(symbol))
 
-  if (investedSymbols.has(symbol)) {
+  if (investedInstrument) {
     await RedHeikenExitStrategy(symbol, CandlesHistory)
   }
 

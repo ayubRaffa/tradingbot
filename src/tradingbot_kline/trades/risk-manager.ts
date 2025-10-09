@@ -10,7 +10,7 @@ import orders from "./orders";
 import { addObjectToFile, getKey } from "tradingbot_kline/utiles";
 
 interface InvestementValues {
-  // symbol: string;
+  symbol?: string;
   sellingQty?: number;
   // entryPrice?: number,,
   orderId?: string;
@@ -52,7 +52,7 @@ export function loadStrategyConfigurations(
         ...TRADING_CONF,
         strategy: "MultiFrameAdx",
         MAX_POSITION_HOLD: 1000 * 60 * 60,
-        MIN_LOST_PER_TRADE: 0.015,
+        MIN_LOST_PER_TRADE: 0.01,
         // ON_TAKE_PROFIT: tp.MultiFrameAdx,
         TIMEOUT_CANDLE_COUNT: 2,
       };
@@ -100,23 +100,24 @@ export const Options = {
 };
 
 
-// export let investedSymbols: InvestementValues | null = null;
-export const investedSymbols = new Map<string, InvestementValues>();
+export let investedInstrument: InvestementValues | null = null;
+// export const investedInstrument = new Map<string, InvestementValues>();
+
+
 export const updateInvestedS = (symbol: string, values: InvestementValues) => {
-  if (!investedSymbols.has(symbol))
-    investedSymbols.set(symbol, { orderStatus: "Waiting" });
-  const d = investedSymbols.get(symbol);
+  if (!investedInstrument)
+    investedInstrument = { orderStatus: "Waiting", symbol };
   Object.keys(values).forEach((v) => {
     if (values[v]) {
-      d[v] = values[v];
+      investedInstrument[v] = values[v];
     }
   });
-  addObjectToFile(getKey(symbol), d);
+  addObjectToFile(getKey(symbol), investedInstrument);
 };
 
 export async function CancelInvestment(symbol: string) {
   unsubscribeFromTickers([symbol]);
-  const { slId } = investedSymbols.get(symbol) || {};
+  const { slId } = investedInstrument || {};
   if (slId)
     await orders.cancelOrder({
       symbol,
@@ -127,7 +128,7 @@ export async function CancelInvestment(symbol: string) {
   //     symbol,
   //     orderId: tpId,
   //   });
-  investedSymbols.delete(symbol);
+  investedInstrument = null;
   logger.info("investment canceled", symbol);
 }
 

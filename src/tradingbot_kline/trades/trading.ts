@@ -2,14 +2,13 @@ import { WebsocketClient } from "bybit-api";
 import { BOT_CONFIG } from "tradingbot_kline/config";
 import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, Strateries, tickersTopic, walletTopic } from "./types";
-import { CoinMapData } from "tradingbot_kline/types";
 import { subscribeToTickers } from "tradingbot_kline/api-client";
 import {
   AvailableBalance,
   CancelInvestment,
   computeSteppedSL,
   decideEntry,
-  investedSymbols,
+  investedInstrument,
   loadStrategyConfigurations,
   Options,
   strategy_conf,
@@ -57,13 +56,18 @@ export async function handleTickers(res: tickersTopic) {
 
   const { symbol, lastPrice } = tickerData;
 
-  if (!investedSymbols.has(symbol)) {
+  if (!investedInstrument) {
     logger.error("symbol not stored");
     return;
     // process.exit(1)
   }
 
-  const { entryPosition, triggerPrice, orderStatus, sellingQty, slId } = investedSymbols.get(symbol);
+  const { entryPosition, triggerPrice, orderStatus, sellingQty, slId, symbol: investedS } = investedInstrument;
+
+  if (investedS !== symbol) {
+    await traderBoy().send(`investedS!==symbol ${investedS}!==${symbol}`)
+    process.exit(1)
+  }
 
   if (!orderStatus) return;
 
@@ -172,10 +176,10 @@ async function ExecuteTrade(
   traderBoy().send(`excuteTrade ${symbol},`)
 
   if (
-    investedSymbols.size /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */
+    investedInstrument /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */
   ) {
-    const { timedOut, sellingQty } = investedSymbols.values().next().value
-    const investedSymbol = investedSymbols.keys().next().value
+    const { timedOut, sellingQty, symbol: investedSymbol } = investedInstrument
+
     if (timedOut) {
       traderBoy().send(`symbole timedOut ${investedSymbol},`)
       await Promise.all([
@@ -208,6 +212,7 @@ async function ExecuteTrade(
   const ts = Date.now();
 
   updateInvestedS(symbol, {
+    symbol,
     entryPosition: {
       entry,
       LastSL: stop,
@@ -224,7 +229,7 @@ async function ExecuteTrade(
 
     setTimeout(() => {
       //if order did not execute after a period of time => cancel
-      if (investedSymbols.get(symbol)?.orderStatus === "Unfilled") {
+      if (investedInstrument.orderStatus === "Unfilled") {
         traderBoy().send(`investment cancled ${symbol}, `);
         CancelInvestment(symbol);
       }
@@ -236,10 +241,9 @@ async function ExecuteTrade(
 }
 
 export async function ExitTrade(symbol: string) {
-  const investedSymbol = investedSymbols.get(symbol);
   const orderId = await orders.exit({
     symbol,
-    qty: investedSymbol.sellingQty,
+    qty: investedInstrument.sellingQty,
   });
   if (orderId)
     traderBoy().send(`exit d t red heiken candle detected, ${symbol}`);

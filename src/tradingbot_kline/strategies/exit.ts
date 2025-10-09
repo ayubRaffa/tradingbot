@@ -9,7 +9,8 @@ export async function RedHeikenExitStrategy(symbol: string, History: CoinMapData
     const lastCandle = History[History.length - 1]
 
 
-    if ((lastCandle.heiken.open - lastCandle.heiken.close) / lastCandle.heiken.close > 0.003) {
+
+    if ((lastCandle.heiken.open - lastCandle.heiken.close) / lastCandle.heiken.close > 0.002) {
       await ExitTrade(symbol)
     }
 

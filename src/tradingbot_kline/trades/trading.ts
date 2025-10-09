@@ -1,12 +1,13 @@
 import { WebsocketClient } from "bybit-api";
 import { BOT_CONFIG } from "tradingbot_kline/config";
 import logger from "tradingbot_kline/logger";
-import { executionTopic, orderTopic, tickersTopic, walletTopic } from "./types";
+import { executionTopic, orderTopic, Strateries, tickersTopic, walletTopic } from "./types";
 import { CoinMapData } from "tradingbot_kline/types";
 import { subscribeToTickers } from "tradingbot_kline/api-client";
 import {
   AvailableBalance,
   CancelInvestment,
+  computeSteppedSL,
   decideEntry,
   investedSymbols,
   loadStrategyConfigurations,
@@ -18,6 +19,7 @@ import { getKey } from "../utiles";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
+import { Candidats } from "tradingbot_kline/Handlers";
 
 let extraTime = 0;
 
@@ -109,7 +111,7 @@ export async function handleTickers(res: tickersTopic) {
   if (orderStatus === "Untriggered") {
     const history = coinsMap.get(getKey(symbol));
     const close = history[history.length - 1].kline.close;
-    if (lastPrice >= close * (1 + 0.05)) {
+    if (lastPrice >= close * (1 + 0.03)) {
       orders.exit({
         symbol,
         qty: sellingQty,
@@ -119,22 +121,22 @@ export async function handleTickers(res: tickersTopic) {
     }
     //set stp lss
     // update sl if stop lost change
-    // const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
-    // if (nextSL > entryPosition.LastSL) {
-    //   traderBoy().send(`nextSL:${nextSL}`)
-    //   await orders.amendOrder({
-    //     symbol,
-    //     sellOrderId: slId,
-    //     nextSL
-    //   })
-    //   updateInvestedS(symbol, {
-    //     entryPosition: {
-    //       ...entryPosition,
-    //       LastSL: nextSL,
-    //     },
-    //     orderStatus: "Untriggered",
-    //   })
-    // }
+    const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
+    if (nextSL > entryPosition.LastSL) {
+      traderBoy().send(`nextSL:${nextSL}`)
+      await orders.amendOrder({
+        symbol,
+        sellOrderId: slId,
+        nextSL
+      })
+      updateInvestedS(symbol, {
+        entryPosition: {
+          ...entryPosition,
+          LastSL: nextSL,
+        },
+        orderStatus: "Untriggered",
+      })
+    }
 
     //seize prfit
     if (
@@ -159,20 +161,23 @@ export async function handleTickers(res: tickersTopic) {
   }
 }
 
-export async function ExecuteTrade(
-  coinsMap: CoinMapData,
-  strategy: "oversold" | "breakOut" | "MultiFrameAdx"
+async function ExecuteTrade(
+  symbol: string,
+  strategy: Strateries["name"]
 ) {
-  const { close, open, symbol, high } = coinsMap.kline;
+  const coin = coinsMap.get(getKey(symbol))
+  const { close, open, high } = coin[coin.length - 1].kline;
   // const { band, atr } = coinsMap.indicators;
+
+  traderBoy().send(`excuteTrade ${symbol},`)
 
   if (
     investedSymbols.size /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */
   ) {
-    logger.warn(` already investin`, symbol);
     const { timedOut, sellingQty } = investedSymbols.values().next().value
+    const investedSymbol = investedSymbols.keys().next().value
     if (timedOut) {
-      const investedSymbol = investedSymbols.keys().next().value
+      traderBoy().send(`symbole timedOut ${investedSymbol},`)
       await Promise.all([
         orders.exit({
           symbol: investedSymbol,
@@ -180,8 +185,10 @@ export async function ExecuteTrade(
         }),
         CancelInvestment(investedSymbol)
       ])
-      traderBoy().send(`exit d t TIMEOUT reached, ${investedSymbol}`);
-    } else return;
+    } else {
+      traderBoy().send(`already investing in ${investedSymbol},`)
+      return
+    };
   }
 
   updateInvestedS(symbol, { orderStatus: "Unfilled" });
@@ -217,8 +224,10 @@ export async function ExecuteTrade(
 
     setTimeout(() => {
       //if order did not execute after a period of time => cancel
-      if (investedSymbols.get(symbol)?.orderStatus === "Unfilled")
+      if (investedSymbols.get(symbol)?.orderStatus === "Unfilled") {
+        traderBoy().send(`investment cancled ${symbol}, `);
         CancelInvestment(symbol);
+      }
     }, strategy_conf.TIMEOUT_CANDLE_COUNT * +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 - 5_000);
   } catch (error) {
     console.log("🚀 ~ ExecuteTrade:", error);
@@ -234,5 +243,19 @@ export async function ExitTrade(symbol: string) {
   });
   if (orderId)
     traderBoy().send(`exit d t red heiken candle detected, ${symbol}`);
-  CancelInvestment(symbol);
+  await CancelInvestment(symbol);
+}
+
+
+export function decidyInstrument(candidats: typeof Candidats) {
+
+  traderBoy().send(`${candidats.length} , ${JSON.stringify(candidats.map(e => e.symbol))}`)
+
+  const { candidat } = candidats.map(c => {
+    const indicators = coinsMap.get(getKey(c.symbol)).slice().pop().indicators
+    return { atrPersent: indicators.atr / indicators.band.sma, candidat: c }
+  }).sort((a, b) => b.atrPersent - a.atrPersent)[0]
+
+
+  ExecuteTrade(candidat.symbol, candidat.str)
 }

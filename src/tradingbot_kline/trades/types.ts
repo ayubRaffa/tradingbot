@@ -2,6 +2,10 @@
  * Type definitions for execution module
  */
 
+export interface Strateries {
+  name: "oversold" | "breakOut" | "MultiFrameAdx"
+}
+
 export interface TradeOrder {
   status?: "filled" | "failed"
   symbol: string;
@@ -162,7 +166,7 @@ export interface walletTopic {
     totalMaintenanceMargin: "0",
     totalInitialMarginByMp: "0",
     totalMaintenanceMarginByMp: "0",
-    coin: Object[],
+    coin: object[],
     accountLTV: "0",
     accountType: "UNIFIED",
   }[]

@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { BOT_CONFIG } from './config';
+import { log } from 'console';
 
 /**
  * Utility functions for Kline-based trading bot
@@ -90,3 +91,34 @@ export function addDeleteAfter(list: string[], value: string, deleteAfter: numbe
 }
 
 export function getKey(symbol: string, interval: string = BOT_CONFIG.KLINE_INTERVAL) { return `${symbol}.${interval}` }
+
+
+let timeoutId: NodeJS.Timeout | null = null;
+let count = 0
+function startTimeout(duration: number, onTimeout: () => void) {
+  // Clear any existing timeout
+
+  if (timeoutId) {
+    clearTimeout(timeoutId);
+  }
+  count++
+  timeoutId = setTimeout(() => {
+    console.log("count", count);
+    count = 0
+    onTimeout();
+  }, duration);
+}
+
+export function resetTimeout(duration: number, onTimeout: () => void) {
+  // This function is called when we receive WebSocket data.
+  // It resets the timeout.
+  startTimeout(duration, onTimeout);
+}
+
+// Usage:
+// Start the initial timeout when you open the WebSocket.
+// Then, every time you receive a message, call resetTimeout.
+
+// Example:
+// startTimeout(60000, () => console.log('No data for 1 minute'));
+// In your WebSocket message handler: resetTimeout(60000, () => console.log('No data for 1 minute'));

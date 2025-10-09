@@ -5,31 +5,28 @@ import { TradeBuffer } from "./types";
 import { BOT_CONFIG } from "./config";
 import { detectBarrier } from "./orderbook_barrierd";
 import { coinsMap } from "./candles_Process";
-import { getKey } from "./utiles";
-import {  MultiFrameAdxStrategy, OverSoldStrategy } from "./strategies/entry";
+import { getKey, resetTimeout } from "./utiles";
+import { MultiFrameAdxStrategy, OverSoldStrategy } from "./strategies/entry";
 import { investedSymbols } from "./trades/risk-manager";
 import { RedHeikenExitStrategy } from "./strategies/exit";
+import { decidyInstrument } from "./trades/trading";
+import { Strateries } from "./trades/types";
 
 
+export const Candidats: { str: Strateries["name"], symbol: string }[] = []
 
 
 export async function handleKlineUpdate(data) {
   const symbol = processKlineRawData(data);
   if (!symbol) return;
 
-  const History = coinsMap.get(getKey(symbol))
+  const CandlesHistory = coinsMap.get(getKey(symbol))
 
   if (investedSymbols.has(symbol)) {
-    await RedHeikenExitStrategy(symbol, History)
+    await RedHeikenExitStrategy(symbol, CandlesHistory)
   }
 
-
-  // if (!(await BreakOutStrategy(symbol, History))) {
-  if (!(await MultiFrameAdxStrategy(symbol, History))) {
-    await OverSoldStrategy(symbol, History)
-  }
-  // }
-  // DivergenceStrategy(symbol, History)
+  const s = await MultiFrameAdxStrategy(symbol, CandlesHistory)/*  || await OverSoldStrategy(symbol, CandlesHistory) */;
 
   ["1", "3", "5", "15", "60", "240", "D"]
     .filter(e => e !== BOT_CONFIG.KLINE_INTERVAL)
@@ -37,9 +34,16 @@ export async function handleKlineUpdate(data) {
       coinsMap.delete(getKey(symbol, i))
     })
 
+  if (!s) return
+
+  Candidats.push({ str: s, symbol })
+
+  resetTimeout(1500, () => decidyInstrument(Candidats))
+
+
+
+
 }
-
-
 
 
 

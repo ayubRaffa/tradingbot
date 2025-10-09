@@ -124,7 +124,6 @@ export default {
     } catch (error) {
       logger.error('Error execution amentOrder:', error);
       await traderBoy().send(`error amendOrder:  ${error.toString()}`)
-      process.exit()
     }
   },
   cancelOrder: async function (params: { symbol: string, orderId: string }) {

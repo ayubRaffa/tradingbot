@@ -5,11 +5,12 @@ import {
 import { RestClientV5 } from "bybit-api";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
-import { orderTopic } from "./types";
+import { orderTopic, Strateries } from "./types";
 import orders from "./orders";
 import { addObjectToFile, getKey } from "tradingbot_kline/utiles";
 
 interface InvestementValues {
+  // symbol: string;
   sellingQty?: number;
   // entryPrice?: number,,
   orderId?: string;
@@ -39,7 +40,7 @@ const TRADING_CONF = {
 };
 
 export let strategy_conf: typeof TRADING_CONF & {
-  strategy: "MultiFrameAdx" | "breakOut" | "oversold";
+  strategy: Strateries["name"];
 } = { ...TRADING_CONF, strategy: "MultiFrameAdx" };
 
 export function loadStrategyConfigurations(
@@ -98,8 +99,9 @@ export const Options = {
   // enable_time_sync: false,
 };
 
-export const investedSymbols = new Map<string, InvestementValues>();
 
+// export let investedSymbols: InvestementValues | null = null;
+export const investedSymbols = new Map<string, InvestementValues>();
 export const updateInvestedS = (symbol: string, values: InvestementValues) => {
   if (!investedSymbols.has(symbol))
     investedSymbols.set(symbol, { orderStatus: "Waiting" });
@@ -211,12 +213,12 @@ export function computeSteppedSL(
   }
 
   // For every additional 2x% above entry, SL moves up by +x% of entry
-  const gainFromEntry = currentPrice - entryPrice;
-  const stepSize = entryPrice * 2 * x;
-  if (gainFromEntry >= stepSize) {
-    const steps = Math.floor(gainFromEntry / stepSize); // how many 4x% blocks passed
-    sl = entryPrice * (1 + steps * x);
-  }
+  // const gainFromEntry = currentPrice - entryPrice;
+  // const stepSize = entryPrice * 2 * x;
+  // if (gainFromEntry >= stepSize) {
+  //   const steps = Math.floor(gainFromEntry / stepSize); // how many 4x% blocks passed
+  //   sl = entryPrice * (1 + steps * x);
+  // }
 
   return sl;
 }

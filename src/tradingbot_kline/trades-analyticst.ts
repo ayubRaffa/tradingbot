@@ -3,7 +3,7 @@ import { restClient, subscribeToPublicTrade, unsubscribeToPublicTrade } from "./
 import { coinsMap } from "./candles_Process";
 import { BOT_CONFIG } from "./config";
 import { handleOrderBook } from "./Handlers";
-import { ExecuteTrade } from "./trades/trading";
+// import { ExecuteTrade } from "./trades/trading";
 import { CoinMapData, TradeBuffer } from "./types"
 import { getKey } from "./utiles";
 
@@ -55,7 +55,7 @@ export async function analysis(PrevCandle: CoinMapData, lastCandle: CoinMapData)
 
   if (hasBarrier && direction === "resistance") return
 
-  return ExecuteTrade(lastCandle.kline)
+  // return ExecuteTrade(lastCandle.kline)
 
 
 }

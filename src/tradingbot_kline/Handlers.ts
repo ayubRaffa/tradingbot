@@ -13,40 +13,51 @@ import { Strateries } from "./trades/types";
 import { investedInstrument } from "./trades/risk-manager";
 
 
-export const Candidats: { str: Strateries["name"], symbol: string }[] = []
+export let Candidats: { str: Strateries["name"], symbol: string }[] = []
 
 
 export async function handleKlineUpdate(data) {
   const symbol = processKlineRawData(data);
   if (!symbol) return;
 
-  const CandlesHistory = coinsMap.get(getKey(symbol))
-
-  if (investedInstrument) {
-    await RedHeikenExitStrategy(symbol, CandlesHistory)
-  }
-
-  const s = await MultiFrameAdxStrategy(symbol, CandlesHistory)/*  || await OverSoldStrategy(symbol, CandlesHistory) */;
-
-  ["1", "3", "5", "15", "60", "240", "D"]
-    .filter(e => e !== BOT_CONFIG.KLINE_INTERVAL)
-    .forEach(i => {
-      coinsMap.delete(getKey(symbol, i))
-    })
-
-  if (!s) return
-
-  Candidats.push({ str: s, symbol })
-
-  resetTimeout(1500, () => decidyInstrument(Candidats))
-
-
+  resetTimeout(1000, AnalyzeKline)
 
 
 }
 
 
+async function AnalyzeKline() {
 
+  if (investedInstrument && investedInstrument.orderStatus !== "Unfilled") {
+    const CandlesHistory = coinsMap.get(getKey(investedInstrument.symbol))
+    await RedHeikenExitStrategy(investedInstrument.symbol, CandlesHistory)
+  }
+
+  const entries = coinsMap.entries()
+
+
+  for await (const [symbol, CandlesHistory] of entries) {
+    //run strategies
+    const s = await MultiFrameAdxStrategy(symbol, CandlesHistory);/*  || await OverSoldStrategy(symbol, CandlesHistory) */;
+
+      ; (["1", "3", "5", "15", "60", "240", "D"])
+        .filter(e => e !== BOT_CONFIG.KLINE_INTERVAL)
+        .forEach(i => {
+          coinsMap.delete(getKey(symbol, i))
+        })
+
+    if (s)
+      Candidats.push({ str: s, symbol })
+  }
+
+  if (Candidats.length)
+    decidyInstrument(Candidats)
+
+  Candidats = []
+  // const CandlesHistory = coinsMap.get(getKey(symbol))
+
+
+}
 
 
 

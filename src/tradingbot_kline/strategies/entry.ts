@@ -57,7 +57,7 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): 
     const ThirdCandle = History[History.length - 3]
 
 
-    // if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.002) return
+    if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.001) return
 
     // const [lastCandle, prevCandle, ThirdHistory, ForthHistory] = History.slice().reverse()
 
@@ -141,7 +141,7 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
     const lastCandle = History[History.length - 1]
     const prevCandle = History[History.length - 1]
 
-    // if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.002) return
+    if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.001) return
 
     //green candle
     if (lastCandle.heiken.close - lastCandle.heiken.open <= 0) return

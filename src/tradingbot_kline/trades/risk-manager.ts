@@ -107,6 +107,13 @@ export let investedInstrument: InvestementValues | null = null;
 export const updateInvestedS = (symbol: string, values: InvestementValues) => {
   if (!investedInstrument)
     investedInstrument = { orderStatus: "Waiting", symbol };
+
+  if (investedInstrument?.symbol !== symbol) {
+    traderBoy().send(`investedInstrument?.symbol !== symbol ${investedInstrument?.symbol} ${symbol} `)
+    process.exit()
+    return
+  }
+
   Object.keys(values).forEach((v) => {
     if (values[v]) {
       investedInstrument[v] = values[v];
@@ -117,6 +124,11 @@ export const updateInvestedS = (symbol: string, values: InvestementValues) => {
 
 export async function CancelInvestment(symbol: string) {
   unsubscribeFromTickers([symbol]);
+  if (investedInstrument?.symbol !== symbol) {
+    traderBoy().send(`CancelInvestment investedInstrument?.symbol !== symbol ${investedInstrument?.symbol} ${symbol} `)
+    return
+  }
+
   const { slId } = investedInstrument || {};
   if (slId)
     await orders.cancelOrder({

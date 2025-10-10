@@ -65,8 +65,8 @@ export async function handleTickers(res: tickersTopic) {
   const { entryPosition, triggerPrice, orderStatus, sellingQty, slId, symbol: investedS } = investedInstrument;
 
   if (investedS !== symbol) {
-    await traderBoy().send(`investedS!==symbol ${investedS}!==${symbol}`)
-    process.exit(1)
+    traderBoy().send(`investedS!==symbol ${investedS}!==${symbol}`)
+    return
   }
 
   if (!orderStatus) return;
@@ -179,23 +179,23 @@ async function ExecuteTrade(
     investedInstrument /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */
   ) {
     const { timedOut, sellingQty, symbol: investedSymbol } = investedInstrument
+    traderBoy().send(`${JSON.stringify(investedInstrument)}`)
 
-    if (timedOut) {
-      traderBoy().send(`symbole timedOut ${investedSymbol},`)
-      await Promise.all([
-        orders.exit({
-          symbol: investedSymbol,
-          qty: sellingQty,
-        }),
-        CancelInvestment(investedSymbol)
-      ])
-    } else {
+    if (!timedOut) {
       traderBoy().send(`already investing in ${investedSymbol},`)
       return
-    };
+    }
+    traderBoy().send(`symbole timedOut ${investedSymbol},`)
+    await Promise.all([
+      orders.exit({
+        symbol: investedSymbol,
+        qty: sellingQty,
+      }),
+      CancelInvestment(investedSymbol)
+    ])
   }
 
-  updateInvestedS(symbol, { orderStatus: "Unfilled" });
+  // updateInvestedS(symbol, { orderStatus: "Unfilled" });
 
   loadStrategyConfigurations(
     strategy
@@ -212,7 +212,6 @@ async function ExecuteTrade(
   const ts = Date.now();
 
   updateInvestedS(symbol, {
-    symbol,
     entryPosition: {
       entry,
       LastSL: stop,
@@ -241,12 +240,11 @@ async function ExecuteTrade(
 }
 
 export async function ExitTrade(symbol: string) {
-  const orderId = await orders.exit({
+  traderBoy().send(`exit d t red heiken candle detected, ${symbol}`);
+  await orders.exit({
     symbol,
     qty: investedInstrument.sellingQty,
   });
-  if (orderId)
-    traderBoy().send(`exit d t red heiken candle detected, ${symbol}`);
   await CancelInvestment(symbol);
 }
 

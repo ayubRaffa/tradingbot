@@ -147,7 +147,6 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
     if (lastCandle.heiken.close - lastCandle.heiken.open <= 0) return
 
 
-
     // no lower wick || prev  red
     if (lastCandle.heiken.open - lastCandle.heiken.low > 0 && prevCandle.heiken.open < prevCandle.heiken.close) return
     // if (Math.abs(prevCandle.heiken.close - prevCandle.heiken.open) > lastCandle.heiken.close - lastCandle.heiken.open) return
@@ -169,7 +168,7 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
     const key = getKey(symbol, '60')
     const keyLow = getKey(symbol, '15')
     // const keyTiny = getKey(symbol, '1')
-    const HigherCandle = coinsMap.get(keyHigh).slice().reverse()
+    const HigherCandle = coinsMap.get(keyHigh)?.slice()?.reverse()
     // const tinyCandle = coinsMap.get(keyTiny).slice().reverse()
     const LowerCandle = coinsMap.get(keyLow).slice().reverse()
     const Candle = coinsMap.get(key).slice().reverse()
@@ -185,8 +184,10 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
       && LowerCandle[0].indicators.trend === "bullish" && LowerCandle[0].indicators.adx > LowerCandle[1].indicators.adx
       // && tinyCandle[0].indicators.trend === "bullish" && tinyCandle[0].indicators.adx > tinyCandle[1].indicators.adx
       // && LowerCandle.kline.close > LowerCandle.kline.open
-      && HigherCandle[0].indicators.trend === "bullish" && HigherCandle[0].indicators.adx > HigherCandle[1].indicators.adx
     )) return
+
+    if (HigherCandle && (HigherCandle[0].indicators.trend === "bearish" && HigherCandle[0].indicators.adx > HigherCandle[1].indicators.adx))
+      return
 
 
 

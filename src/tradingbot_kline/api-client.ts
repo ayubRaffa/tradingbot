@@ -12,7 +12,7 @@ import { coinsMap, updateHistory } from './candles_Process';
 import { getKey } from './utiles';
 import { traderBoy } from './alerts/telegram';
 
-export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
+export let instruments: Record<string, { symbol: string, status: string, quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 
 let wsClient = new WebsocketClient({ testnet: false });
@@ -48,7 +48,7 @@ export async function getSymbols(): Promise<TickerData[]> {
     if (response.retCode !== 0) {
       throw new Error(`API Error: ${response.retMsg}`);
     }
-    const stableCoins = ["USDT", "USDC", "BUSDT", "PYUSD", "GUSD", "FDUSD", "TUSD"]
+    const stableCoins = ["USDCUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
     // Filter and process symbols based on volume
     const symbolData = response.result.list
@@ -83,7 +83,7 @@ export async function loadCoinsInstruments() {
   const res = await restClient.getInstrumentsInfo({ category: "spot" });
   const map: typeof instruments = {};
   for (const instrument of res.result.list) {
-    const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
+    const { symbol, status, lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
 
     map[instrument.symbol] = {
       minOrderAmt: +minOrderAmt,
@@ -92,7 +92,10 @@ export async function loadCoinsInstruments() {
       minOrderQty: +minOrderQty,
       basePrecision: +basePrecision,
       tickSize: +tickSize,
-      quotePrecision: +quotePrecision
+      quotePrecision: +quotePrecision,
+      symbol,
+      status
+
     }
   }
   instruments = map;

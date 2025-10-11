@@ -70,7 +70,8 @@ export function loadStrategyConfigurations(
       strategy_conf = {
         ...TRADING_CONF,
         MAX_POSITION_HOLD: 1000 * 60 * 60,
-        MIN_LOST_PER_TRADE: 0.01,
+        MAX_LOST_PER_TRADE: 0.015,
+        MIN_LOST_PER_TRADE: 0.005,
         strategy: "oversold",
         // ON_TAKE_PROFIT: tp.oversold,
         TIMEOUT_CANDLE_COUNT: 2,

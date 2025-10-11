@@ -228,7 +228,7 @@ async function ExecuteTrade(
 
     setTimeout(() => {
       //if order did not execute after a period of time => cancel
-      if (investedInstrument.orderStatus === "Unfilled") {
+      if (investedInstrument?.orderStatus === "Unfilled") {
         traderBoy().send(`investment cancled ${symbol}, `);
         CancelInvestment(symbol);
       }

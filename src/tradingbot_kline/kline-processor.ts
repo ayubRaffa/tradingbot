@@ -3,8 +3,14 @@
  */
 import { KlineData } from './types';
 import logger from './logger';
-import { updateHistory } from './candles_Process';
-import { getKey } from './utiles';
+import { updateHistory, coinsMap } from './candles_Process';
+import { getKey, getSymbol } from './utiles';
+import { investedInstrument } from './trades/risk-manager';
+import { RedHeikenExitStrategy } from './strategies/exit';
+import { MultiFrameAdxStrategy, OverSoldStrategy } from './strategies/entry';
+import { BOT_CONFIG } from './config';
+import { Candidats } from 'tradingbot_kline/Handlers';
+import { decidyInstrument } from './trades/trading';
 
 
 
@@ -64,47 +70,33 @@ export function processKlineRawData(data): string | null {
 }
 
 
-// export function detectBreakoutSignal(symbol: string, atrPercent: number): BreakoutSignal | null {
-//   // Only process confirmed (closed) candles
+export async function AnalyzeKline() {
 
-//   const klines = CandleKline.get(symbol).map(e => e.kline)
+  if (investedInstrument && investedInstrument.orderStatus !== "Unfilled") {
+    const CandlesHistory = coinsMap.get(getKey(investedInstrument.symbol))
+    await RedHeikenExitStrategy(investedInstrument.symbol, CandlesHistory)
+  }
 
-//   const lastClosed = klines[klines.length - 1]
-
-//   const historicalKlines = [...klines].slice(0, -3)
-
-//   breakoutAnalyzed++
+  const entries = coinsMap.entries()
 
 
-//   const volumes = historicalKlines.map(k => k.volume);
+  for await (const [key, CandlesHistory] of entries) {
+    const symbol = getSymbol(key)
+    //run strategies
+    const s = await MultiFrameAdxStrategy(symbol, CandlesHistory) || await OverSoldStrategy(symbol, CandlesHistory)
+
+    if (s) Candidats.push({ str: s, symbol })
+
+      ; (["1", "3", "5", "15", "60", "240", "D"]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
+        coinsMap.delete(getKey(symbol, i))
+      })
+  }
+
+  if (Candidats.length)
+    decidyInstrument(Candidats)
+
+  Candidats.length = 0
+  // const CandlesHistory = coinsMap.get(getKey(symbol))
 
 
-//   const volumeSpike = calculateVolumeSpike(lastClosed.volume, volumes);
-
-
-//   if (volumeSpike < BOT_CONFIG.VOLUME_SPIKE_THRESHOLD) return //todo make threshold dynamic
-
-
-
-//   const priceChangeWithWick = (lastClosed.high - lastClosed.low) / lastClosed.low * 100
-//   const priceChange = (lastClosed.close - lastClosed.low) / lastClosed.low * 100
-
-//   if (priceChangeWithWick < (BOT_CONFIG.PRICE_BREAKOUT_THRESHOLD * atrPercent) || priceChangeWithWick < 1) return null
-
-
-//   detectedSignals++
-
-
-//   return {
-//     symbol,
-//     timestamp: lastClosed.timestamp,
-//     price: lastClosed.close,
-//     atrPercent,
-//     volume: lastClosed.volume,
-//     volumeRatio: volumeSpike,
-//     priceChange,
-//     indicatorStrength: 0,
-//     confidence: 0,
-//   };
-
-// }
+}

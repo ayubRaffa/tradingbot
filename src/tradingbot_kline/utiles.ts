@@ -91,6 +91,7 @@ export function addDeleteAfter(list: string[], value: string, deleteAfter: numbe
 }
 
 export function getKey(symbol: string, interval: string = BOT_CONFIG.KLINE_INTERVAL) { return `${symbol}.${interval}` }
+export function getSymbol(key: string) { return key.split(".")[0] }
 
 
 let timeoutId: NodeJS.Timeout | null = null;

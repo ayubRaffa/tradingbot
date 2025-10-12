@@ -11,6 +11,7 @@ import { monitoredSymbols, updateMonitoredSymbol } from './main';
 import { coinsMap, updateHistory } from './candles_Process';
 import { getKey } from './utiles';
 import { traderBoy } from './alerts/telegram';
+import { PrivateWsClient } from './trades/trading';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
@@ -68,7 +69,6 @@ export async function getSymbols(): Promise<TickerData[]> {
       }))
       .sort((a, b) => b.turnover24h - a.turnover24h) // Sort by volume descending
       .slice(0, limit);
-    console.log("🚀 ~ getSymbols ~ symbolData:", symbolData.length)
 
     updateMonitoredSymbol(symbolData.map(e => e.symbol))
 
@@ -249,8 +249,11 @@ export function closeWebSocket(): void {
   if (wsClient) {
     wsClient.closeAll();
     wsClient = null;
-    logger.info('WebSocket connection closed');
   }
+  if (PrivateWsClient) {
+    PrivateWsClient.closeAll();
+  }
+  logger.info('WebSocket connection closed');
 }
 
 

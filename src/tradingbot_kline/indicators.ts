@@ -3,9 +3,10 @@
  */
 
 
+import { coinsMap } from './candles_Process';
 import { BOT_CONFIG } from './config';
 import logger from './logger';
-import { BollingerBand, KlineData } from './types';
+import { BollingerBand, CoinMapData, KlineData } from './types';
 
 
 
@@ -15,7 +16,7 @@ function safeAvg(arr: number[]): number {
 }
 
 
-export function toHeikenAshi(candles: KlineData[]): KlineData {
+export function toHeikenAshi(candles: KlineData[]): { open: number, high: number, low: number, close: number } {
   if (candles.length === 0) throw new Error("No candle data");
 
   const prevCandles = [...candles].slice(-10)
@@ -33,7 +34,7 @@ export function toHeikenAshi(candles: KlineData[]): KlineData {
     haLow = Math.min(low, haOpen, haClose);
   }
 
-  return { ...prevCandles[prevCandles.length - 1], open: haOpen, high: haHigh, low: haLow, close: haClose };
+  return { open: haOpen, high: haHigh, low: haLow, close: haClose };
 }
 
 
@@ -331,7 +332,7 @@ export function detectBullishDivergences(
   return divs
 }
 
-export function directionalAgreement(btc: KlineData[], coin: KlineData[], returnCount: number,lenght:number) {
+export function directionalAgreement(btc: KlineData[] | CoinMapData["heiken"][], coin: KlineData[] | CoinMapData["heiken"][], returnCount: number, lenght: number) {
   const results: number[] = []
   let delayedCoin = [...coin].slice(-lenght)
   const Btc = [...btc].slice(-lenght)

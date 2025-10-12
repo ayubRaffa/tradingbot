@@ -32,7 +32,7 @@ interface InvestementValues {
 const TRADING_CONF = {
   RISK_PERCENT: 2.5, // Slightly reduced risk for better drawdown control
   MAX_LOST_PER_TRADE: 0.05,
-  MIN_LOST_PER_TRADE: 0.02,
+  MIN_LOST_PER_TRADE: 0.01,
   MAX_SIZE: 1, // 100% of the total size
   // ON_TAKE_PROFIT: 0.05,//5%,
   EXCHANGE_FEE: 0.011,
@@ -179,7 +179,8 @@ export async function decideEntry(
   const minSize = 1.5;
   const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1); // + priceChange * 0.1
   const priceChangePct = (priceChange * 100) / currentPrice;
-  const stop = computeSteppedSL(entry, currentPrice, priceChangePct * 1.5);
+  const xPercent = priceChangePct * 1.5
+  const stop = computeSteppedSL(entry, currentPrice, xPercent);
   const risk = entry - stop;
   const dollarRisk = (maxSize * riskPct) / 100;
   const size =
@@ -201,7 +202,7 @@ export async function decideEntry(
     risk,
     stop,
     size,
-    priceChangePct /*  Tp */,
+    xPercent /*  Tp */,
   };
 }
 
@@ -227,8 +228,8 @@ export function computeSteppedSL(
   let sl = entryPrice * (1 - x);
 
   // If price has moved up at least x% → move SL to break-even
-  if (currentPrice >= entryPrice * (1 + x)) {
-    sl = entryPrice;
+  if (currentPrice >= entryPrice * (1 + x) * (1.002)) {
+    sl = entryPrice * (1.001);
   }
 
   // For every additional 2x% above entry, SL moves up by +x% of entry

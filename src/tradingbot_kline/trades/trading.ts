@@ -19,37 +19,36 @@ import { getKey } from "../utiles";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
-import { Candidats } from "tradingbot_kline/Handlers";
-import { directionalAgreement } from "tradingbot_kline/indicators";
 
 let extraTime = 0;
 
-new WebsocketClient(Options)
-  .on("update", async (res) => {
-    if (res.topic === "wallet")
-      AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
+export const PrivateWsClient = new WebsocketClient(Options)
 
-    if (res.topic === "execution") {
-      const { symbol, side, orderId, execPrice, execFee, execQty } = (
-        res as executionTopic
-      ).data[0];
-      if (side === "Buy")
-        updateInvestedS(symbol, {
-          orderId,
-          triggerPrice: +execPrice,
-          orderStatus: "Filled",
-          // usdtValue: +execValue,
-          sellingQty: +execQty - +execFee,
-        });
-    }
-    if (res.topic === "order") {
-      const { symbol, orderStatus, side } = (res as orderTopic).data[0];
+PrivateWsClient.on("update", async (res) => {
+  if (res.topic === "wallet")
+    AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
 
-      if (side === "Sell" && orderStatus === "Filled") {
-        CancelInvestment(symbol);
-      }
+  if (res.topic === "execution") {
+    const { symbol, side, orderId, execPrice, execFee, execQty } = (
+      res as executionTopic
+    ).data[0];
+    if (side === "Buy")
+      updateInvestedS(symbol, {
+        orderId,
+        triggerPrice: +execPrice,
+        orderStatus: "Filled",
+        // usdtValue: +execValue,
+        sellingQty: +execQty - +execFee,
+      });
+  }
+  if (res.topic === "order") {
+    const { symbol, orderStatus, side } = (res as orderTopic).data[0];
+
+    if (side === "Sell" && orderStatus === "Filled") {
+      CancelInvestment(symbol);
     }
-  })
+  }
+})
   .subscribe(["order", "wallet", "execution"], "v5Private");
 
 export async function handleTickers(res: tickersTopic) {
@@ -117,7 +116,7 @@ export async function handleTickers(res: tickersTopic) {
   if (orderStatus === "Untriggered") {
     const history = coinsMap.get(getKey(symbol));
     const close = history[history.length - 1].kline.close;
-    if (lastPrice >= close * (1 + 0.03)) {
+    if (lastPrice >= close * (1 + 0.05)) {
       orders.exit({
         symbol,
         qty: sellingQty,
@@ -130,7 +129,7 @@ export async function handleTickers(res: tickersTopic) {
     if (!brokeEven) {
       const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
       if (nextSL > entryPosition.LastSL) {
-        traderBoy().send(`nextSL:${nextSL}`)
+        traderBoy().send(`nextSL:${nextSL}, triggerprice:${triggerPrice}`)
         await orders.amendOrder({
           symbol,
           sellOrderId: slId,
@@ -141,7 +140,7 @@ export async function handleTickers(res: tickersTopic) {
             ...entryPosition,
             LastSL: nextSL,
           },
-          brokeEven: true,
+          brokeEven: nextSL >= triggerPrice,
           orderStatus: "Untriggered",
         })
       }
@@ -170,7 +169,7 @@ export async function handleTickers(res: tickersTopic) {
   }
 }
 
-async function ExecuteTrade(
+export async function ExecuteTrade(
   symbol: string,
   strategy: Strateries["name"]
 ) {
@@ -178,7 +177,6 @@ async function ExecuteTrade(
   const { close, open, high } = coin[coin.length - 1].kline;
   // const { band, atr } = coinsMap.indicators;
 
-  traderBoy().send(`excuteTrade ${symbol},`)
 
   if (
     investedInstrument /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */
@@ -210,7 +208,8 @@ async function ExecuteTrade(
 
   const EntryData = await decideEntry(close, high, close - open);
   if (!EntryData) return;
-  const { entry, size, stop /*  Tp */ } = EntryData;
+  const { entry, size, stop /*  Tp */, xPercent } = EntryData;
+  traderBoy().send(`stop ${stop}`)
   const ts = Date.now();
 
   createInvestmentS(symbol)
@@ -221,11 +220,13 @@ async function ExecuteTrade(
       LastSL: stop,
       size,
       /*  Tp, */
-      xPercent: Math.abs(stop - close / close) * 100,
+      xPercent,  //Math.abs(stop - close / close) * 100,
       ts,
     },
     orderStatus: "Unfilled",
   });
+
+  traderBoy().send(`excuteTrade ${symbol},`)
 
   try {
     subscribeToTickers([symbol]);
@@ -255,22 +256,5 @@ export async function ExitTrade(symbol: string) {
 }
 
 
-export function decidyInstrument(candidats: typeof Candidats) {
 
-
-  const { candidat } = candidats.map(c => {
-    const { indicators, kline } = coinsMap.get(getKey(c.symbol)).slice().pop()
-    return { atrPersent: indicators.atr / kline.close, candidat: c }
-  }).sort((a, b) => b.atrPersent - a.atrPersent)[0]
-
-  const btc = coinsMap.get(getKey("BTCUSDT")).map(e => e.heiken).filter(e => !!e)
-  const coin = coinsMap.get(getKey(candidat.symbol)).map(e => e.heiken).filter(e => !!e)
-
-  if (btc.length >= 20 && coin.length >= 20) {
-    const agreement = directionalAgreement(btc, coin, 5, 20)
-    traderBoy().send(`${candidat.symbol} ,${agreement}`)
-  }
-
-  ExecuteTrade(candidat.symbol, candidat.str)
-}
 

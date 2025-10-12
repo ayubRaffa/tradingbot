@@ -7,16 +7,21 @@ import { CoinMapData } from "tradingbot_kline/types"
 export async function RedHeikenExitStrategy(symbol: string, History: CoinMapData[]) {
   try {
 
-    const lastCandle = History[History.length - 1]
+    let redCandles = [...History].filter(e => e.heiken).reverse().map(e => e.heiken.open - e.heiken.close > 0 ? e : null)
+    redCandles = redCandles.slice(0, redCandles.indexOf(null))
+    if (redCandles.length) {
+      const d = redCandles[redCandles.length - 1].heiken.open - redCandles[0].heiken.close
+      traderBoy().send(`🚀 ~ RedHeikenExitStrategy ~  d: ${d}
+        atr: ${History[History.length - redCandles.length].indicators.atr}
+        lenght:${redCandles.length}`)
+      if (d >= (History[History.length - redCandles.length].indicators.atr || 0))
+        await ExitTrade(symbol)
+    }
 
     if (!investedInstrument.brokeEven)
       return
 
-    if (lastCandle.heiken.open - lastCandle.heiken.close < (lastCandle.indicators.atr || 0))
-      return
 
-
-    await ExitTrade(symbol)
 
     return true
   } catch (error) {

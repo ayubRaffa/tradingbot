@@ -57,8 +57,8 @@ export default {
   placeTakeProfit: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
     try {
       const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
-      logger.info("🚀 ~ price: placeTakeProfit", price)
-      logger.info("🚀 ~ qty: placeTakeProfit", qty)
+      logger.info(`placeTakeProfit price: ${price}`);
+      logger.info(`placeTakeProfit qty: ${qty}`);
 
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",
@@ -83,8 +83,8 @@ export default {
   placeStopLoss: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
     try {
       const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
-      logger.info("🚀 ~ price:", price)
-      logger.info("🚀 ~ qty:", qty)
+      logger.info(`price: ${price}`);
+      logger.info(`qty: ${qty}`);
 
       const order = await new RestClientV5(Options).submitOrder({
         category: "spot",
@@ -97,19 +97,19 @@ export default {
         triggerDirection: 2,
         // timeInForce: "GTC"
       })
-      logger.info("🚀 ~ submit sell Order ~ order:", order)
+      logger.info(`placesl order: ${order}`);
       if (!order.result?.orderId) throw order
       return order.result.orderId
 
     } catch (error) {
-      logger.error('Error processing Kline update:', error);
+      logger.error(`placesl error: ${error}`);
       await traderBoy().send(`error: placeMarketOrder,  ${JSON.stringify(error)}`)
       process.exit(1)
     }
   },
   amendOrder: async function (params: { symbol: string, sellOrderId: string, nextSL: number }) {
     const { price: newSL } = prepareOrder(params.symbol, params.nextSL, 0)
-    logger.info("🚀 ~ newSL:", newSL)
+    logger.info(`newSL ${newSL}`)
     try {
       const order = await new RestClientV5(Options).amendOrder({
         category: "spot",
@@ -117,12 +117,12 @@ export default {
         orderId: params.sellOrderId,
         triggerPrice: newSL.toString(),
       })
-      logger.info("🚀 ~ amendOrder ~ order:", order)
+      logger.info(`amendorder order: ${order}`);
       if (!order.result?.orderId) throw order
 
       return order.result.orderId
     } catch (error) {
-      logger.error('Error execution amentOrder:', error);
+      logger.error(`amend order error: ${error}`);
       await traderBoy().send(`error amendOrder:   ${JSON.stringify(error)}`)
     }
   },
@@ -134,11 +134,12 @@ export default {
         orderId: params.orderId,
         orderFilter: "StopOrder",
       })
-      logger.info("🚀 ~ cancelOrder ~ order:", order)
+      logger.info(`cancelorder: ${order}`);
       if (!order.result?.orderId) throw order
       return order.result.orderId
     } catch (error) {
-      logger.error("🚀 ~ cancelOrder ~ error:", error)
+      logger.error(`cancel order error: ${error}`);
+
     }
   },
   exit: async function (params: { symbol: string, qty: number }) {
@@ -155,13 +156,13 @@ export default {
         // timeInForce:"IOC",
         qty: qty.toString(),
       })
-      logger.info("🚀 ~ exitAll ~ order:", order)
+      logger.info(`exit order: ${order}`);
       if (!order.result?.orderId) throw order
 
       return order.result.orderId
 
     } catch (error) {
-      logger.error("🚀 ~ exitAll ~ error:", error)
+      logger.error(`exit error: ${error}`);
       await traderBoy().send(`error exit: ${JSON.stringify(error)}`)
     }
   }

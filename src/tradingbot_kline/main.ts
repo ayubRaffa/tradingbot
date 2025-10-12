@@ -136,17 +136,15 @@ async function startMonitoring(): Promise<void> {
     await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL,)
 
 
-    console.log('monitoredSymbols.length', monitoredSymbols.length)
     await traderBoy().send(`
       ${monitoredSymbols.length}
-      ${monitoredSymbols.toString()}
       `)
+    // ${monitoredSymbols.toString()}
 
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols met the criteria');
     }
 
-    monitor()
 
     logger.info(monitoredSymbols.length)
 
@@ -183,13 +181,7 @@ async function startMonitoring(): Promise<void> {
   }
 }
 
-async function monitor() {
-  // await bollingerEdge('15', BOT_CONFIG.LIMIT_HISTORY)
-  // setInterval(async () => {
-  //   bollingerEdge('15', 1)
-  // }, 1000 * 60 * 15);
 
-}
 
 // Start the application
 startMonitoring().catch(logger.error);

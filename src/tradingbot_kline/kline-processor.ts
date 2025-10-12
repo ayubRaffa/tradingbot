@@ -1,6 +1,3 @@
-/**
- * Processes Kline data and detects breakout signals
- */
 import { KlineData } from './types';
 import logger from './logger';
 import { updateHistory, coinsMap } from './candles_Process';
@@ -10,9 +7,10 @@ import { RedHeikenExitStrategy } from './strategies/exit';
 import { MultiFrameAdxStrategy, OverSoldStrategy } from './strategies/entry';
 import { BOT_CONFIG } from './config';
 import { Candidats } from 'tradingbot_kline/Handlers';
-import { decidyInstrument } from './trades/trading';
+import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { GetKlineHistory } from './api-client';
+import { isNoisyMarket } from './regime';
+import { directionalAgreement } from './indicators';
 
 
 
@@ -103,4 +101,32 @@ export async function AnalyzeKline() {
   // const CandlesHistory = coinsMap.get(getKey(symbol))
 
 
+}
+
+
+function decidyInstrument(candidats: typeof Candidats) {
+
+  traderBoy().send(`candidats: ${candidats.map(e => e.symbol).join(" , ")}`);
+
+  const filtredCondidats = candidats.map(c => {
+    const history = coinsMap.get(getKey(c.symbol))
+    const { indicators, kline } = history.slice().pop()
+    const isNoisy = isNoisyMarket(history.map(e => e.kline))
+    return { atrPersent: indicators.atr / kline.close, candidat: c, isNoisy }
+  }).filter(e => !e.isNoisy)
+
+  const { candidat } = filtredCondidats.length ? filtredCondidats.sort((a, b) => b.atrPersent - a.atrPersent)[0] : {}
+  if (!candidat) return
+
+  const btc = coinsMap.get(getKey("BTCUSDT")).map(e => e.heiken).filter(e => !!e)
+  const coin = coinsMap.get(getKey(candidat.symbol)).map(e => e.heiken).filter(e => !!e)
+
+  if (btc.length >= 20 && coin.length >= 20) {
+    const agreement = directionalAgreement(btc, coin, 5, 20)
+    traderBoy().send(`${candidat.symbol} ,${agreement}`)
+  }
+
+
+
+  ExecuteTrade(candidat.symbol, candidat.str)
 }

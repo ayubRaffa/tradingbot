@@ -330,3 +330,22 @@ export function detectBullishDivergences(
 
   return divs
 }
+
+export function directionalAgreement(btc: KlineData[], coin: KlineData[], returnCount: number,lenght:number) {
+  const results: number[] = []
+  let delayedCoin = [...coin].slice(-lenght)
+  const Btc = [...btc].slice(-lenght)
+  for (let j = 1; j <= returnCount; j++) {
+    delayedCoin = delayedCoin.slice(1)
+    let same = 0;
+    const total = Math.min(Btc.length, delayedCoin.length);
+    for (let i = 0; i < total; i++) {
+      const dirBTC = Btc[i].close > Btc[i].open ? 1 : Btc[i].close < Btc[i].open ? -1 : 0;
+      const dirCoin = delayedCoin[i].close > delayedCoin[i].open ? 1 : delayedCoin[i].close < delayedCoin[i].open ? -1 : 0;
+      if (dirBTC === dirCoin) same++;
+    }
+    results.push(+(same / total).toFixed(2)); // percentage of same-direction moves
+  }
+  return results
+
+}

@@ -1,5 +1,6 @@
 import { traderBoy } from "tradingbot_kline/alerts/telegram"
 import logger from "tradingbot_kline/logger"
+import { investedInstrument } from "tradingbot_kline/trades/risk-manager"
 import { ExitTrade } from "tradingbot_kline/trades/trading"
 import { CoinMapData } from "tradingbot_kline/types"
 
@@ -8,13 +9,14 @@ export async function RedHeikenExitStrategy(symbol: string, History: CoinMapData
 
     const lastCandle = History[History.length - 1]
 
+    if (!investedInstrument.brokeEven)
+      return
+
+    if (lastCandle.heiken.open - lastCandle.heiken.close < (lastCandle.indicators.atr || 0))
+      return
 
 
-    if ((lastCandle.heiken.open - lastCandle.heiken.close) / lastCandle.heiken.close > 0.002) {
-      await ExitTrade(symbol)
-    }
-
-
+    await ExitTrade(symbol)
 
     return true
   } catch (error) {

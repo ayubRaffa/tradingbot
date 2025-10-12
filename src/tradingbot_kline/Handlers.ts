@@ -13,11 +13,9 @@ export const Candidats: { str: Strateries["name"], symbol: string }[] = []
 
 
 export async function handleKlineUpdate(data) {
-  const symbol = processKlineRawData(data);
-  if (!symbol) return;
+  if (!processKlineRawData(data)) return;
 
-  resetTimeout(700, AnalyzeKline)
-
+  resetTimeout(500, AnalyzeKline)
 
 }
 

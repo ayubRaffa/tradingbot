@@ -2,6 +2,16 @@
  * Type definitions for Kline-based trading bot
  */
 
+export interface Instruments {
+  status: string,
+  quotePrecision: number,
+  tickSize: number,
+  basePrecision: number,
+  maxOrderQty: number,
+  minOrderQty: number,
+  minOrderAmt: number,
+  maxOrderAmt: number
+}
 
 export interface KlineData {
   symbol: string;

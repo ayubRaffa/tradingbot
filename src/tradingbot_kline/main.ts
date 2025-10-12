@@ -3,8 +3,7 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, unsubscribeToPublicTrade } from './api-client';
-import { processedKlines } from './kline-processor';
+import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket } from './api-client';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
 import { handleKlineUpdate } from './Handlers';
@@ -69,22 +68,18 @@ const wsEventHandlers = {
     console.log("🚀 ~ message:", message)
   },
   open: () => {
-    logger.info('WebSocket connected to Bybit Kline stream');
-    console.log('✅ WebSocket connected to Bybit Kline stream');
+    logger.info('✅ WebSocket connected to Bybit Kline stream');
   },
   response: (data) => {
     if (data.op === 'subscribe') {
-      logger.info('Subscribed to Kline stream', { requestId: data.req_id });
-      console.log('✅ Subscribed to Kline stream:', data.req_id || 'unknown');
+      logger.info('✅ Subscribed to Kline stream', { requestId: data.req_id });
     }
   },
   error: (error: Error) => {
     logger.error('WebSocket error', { error: error.message });
-    console.error('WebSocket error:', error.message);
   },
   close: () => {
     logger.warn('WebSocket connection closed');
-    console.log('WebSocket connection closed');
   }
 };
 
@@ -144,6 +139,7 @@ async function startMonitoring(): Promise<void> {
     console.log('monitoredSymbols.length', monitoredSymbols.length)
     await traderBoy().send(`
       ${monitoredSymbols.length}
+      ${monitoredSymbols.toString()}
       `)
 
     if (monitoredSymbols.length === 0) {

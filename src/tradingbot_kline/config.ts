@@ -11,7 +11,7 @@ export const BOT_CONFIG = {
   BOLLINGER_PERIOD: 80,
   STD_DEV_MULTIPLIER: 2.5,
   VOLUME_AVERAGE_PERIOD: 50,// periods for volume average
-  MAX_MONITORED_SYMBOLS: 700, // Reduced to focus on top symbols
+  MAX_MONITORED_SYMBOLS: 800, // Reduced to focus on top symbols
   DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
   KLINE_INTERVAL: '3',
   LIMIT_HISTORY: 85,

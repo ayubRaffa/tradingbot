@@ -22,7 +22,7 @@ export function updateHistory(
 
   const history = coinsMap.get(key);
 
-  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 3) {
+  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 5) {
     const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
 
     const band = computeBollingerBand(klinesHistory);

@@ -19,6 +19,7 @@ interface InvestementValues {
   slId?: string;
   /*   tpId?: string; */
   timedOut?: boolean;
+  brokeEven?: boolean
   entryPosition?: {
     ts: number;
     size: number;
@@ -29,7 +30,7 @@ interface InvestementValues {
 }
 
 const TRADING_CONF = {
-  RISK_PERCENT: 2, // Slightly reduced risk for better drawdown control
+  RISK_PERCENT: 2.5, // Slightly reduced risk for better drawdown control
   MAX_LOST_PER_TRADE: 0.05,
   MIN_LOST_PER_TRADE: 0.02,
   MAX_SIZE: 1, // 100% of the total size
@@ -53,6 +54,7 @@ export function loadStrategyConfigurations(
         strategy: "MultiFrameAdx",
         MAX_POSITION_HOLD: 1000 * 60 * 60,
         MIN_LOST_PER_TRADE: 0.01,
+        MAX_LOST_PER_TRADE: 0.03,
         // ON_TAKE_PROFIT: tp.MultiFrameAdx,
         TIMEOUT_CANDLE_COUNT: 2,
       };
@@ -70,7 +72,7 @@ export function loadStrategyConfigurations(
       strategy_conf = {
         ...TRADING_CONF,
         MAX_POSITION_HOLD: 1000 * 60 * 60,
-        MAX_LOST_PER_TRADE: 0.015,
+        MAX_LOST_PER_TRADE: 0.02,
         MIN_LOST_PER_TRADE: 0.005,
         strategy: "oversold",
         // ON_TAKE_PROFIT: tp.oversold,
@@ -104,14 +106,17 @@ export const Options = {
 export let investedInstrument: InvestementValues | null = null;
 // export const investedInstrument = new Map<string, InvestementValues>();
 
+export const createInvestmentS = (symbol: string) => {
+  if (investedInstrument) {
+    traderBoy().send(`investedins already exist: ${investedInstrument.toString()}`)
+    return
+  }
+  investedInstrument = { orderStatus: "Waiting", symbol };
+}
 
 export const updateInvestedS = (symbol: string, values: InvestementValues) => {
-  if (!investedInstrument)
-    investedInstrument = { orderStatus: "Waiting", symbol };
-
-  if (investedInstrument?.symbol !== symbol) {
+  if (!investedInstrument || investedInstrument?.symbol !== symbol) {
     traderBoy().send(`investedInstrument?.symbol !== symbol ${investedInstrument?.symbol} ${symbol} `)
-    process.exit()
     return
   }
 
@@ -268,7 +273,6 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   // align qty
   let qty = rawQty;
   qty = floorToStep(qty, basePrecision);
-  console.log("🚀 ~ prepareOrder ~ qty:", qty);
 
   //todo // enforce notional
   // const notional = price * qty;

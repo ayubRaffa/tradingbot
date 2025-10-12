@@ -7,6 +7,7 @@ import {
   AvailableBalance,
   CancelInvestment,
   computeSteppedSL,
+  createInvestmentS,
   decideEntry,
   investedInstrument,
   loadStrategyConfigurations,
@@ -19,6 +20,7 @@ import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { Candidats } from "tradingbot_kline/Handlers";
+import { directionalAgreement } from "tradingbot_kline/indicators";
 
 let extraTime = 0;
 
@@ -62,7 +64,7 @@ export async function handleTickers(res: tickersTopic) {
     // process.exit(1)
   }
 
-  const { entryPosition, triggerPrice, orderStatus, sellingQty, slId, symbol: investedS } = investedInstrument;
+  const { entryPosition, triggerPrice, orderStatus, sellingQty, slId, symbol: investedS, brokeEven } = investedInstrument;
 
   if (investedS !== symbol) {
     traderBoy().send(`investedS!==symbol ${investedS}!==${symbol}`)
@@ -125,21 +127,24 @@ export async function handleTickers(res: tickersTopic) {
     }
     //set stp lss
     // update sl if stop lost change
-    const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
-    if (nextSL > entryPosition.LastSL) {
-      traderBoy().send(`nextSL:${nextSL}`)
-      await orders.amendOrder({
-        symbol,
-        sellOrderId: slId,
-        nextSL
-      })
-      updateInvestedS(symbol, {
-        entryPosition: {
-          ...entryPosition,
-          LastSL: nextSL,
-        },
-        orderStatus: "Untriggered",
-      })
+    if (!brokeEven) {
+      const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
+      if (nextSL > entryPosition.LastSL) {
+        traderBoy().send(`nextSL:${nextSL}`)
+        await orders.amendOrder({
+          symbol,
+          sellOrderId: slId,
+          nextSL
+        })
+        updateInvestedS(symbol, {
+          entryPosition: {
+            ...entryPosition,
+            LastSL: nextSL,
+          },
+          brokeEven: true,
+          orderStatus: "Untriggered",
+        })
+      }
     }
 
     //seize prfit
@@ -179,12 +184,9 @@ async function ExecuteTrade(
     investedInstrument /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */
   ) {
     const { timedOut, sellingQty, symbol: investedSymbol } = investedInstrument
-    traderBoy().send(`${JSON.stringify(investedInstrument)}`)
 
-    if (!timedOut) {
-      traderBoy().send(`already investing in ${investedSymbol},`)
-      return
-    }
+    if (!timedOut) return
+
     traderBoy().send(`symbole timedOut ${investedSymbol},`)
     await Promise.all([
       orders.exit({
@@ -210,6 +212,8 @@ async function ExecuteTrade(
   if (!EntryData) return;
   const { entry, size, stop /*  Tp */ } = EntryData;
   const ts = Date.now();
+
+  createInvestmentS(symbol)
 
   updateInvestedS(symbol, {
     entryPosition: {
@@ -241,23 +245,32 @@ async function ExecuteTrade(
 
 export async function ExitTrade(symbol: string) {
   traderBoy().send(`exit d t red heiken candle detected, ${symbol}`);
-  await orders.exit({
-    symbol,
-    qty: investedInstrument.sellingQty,
-  });
-  await CancelInvestment(symbol);
+  await Promise.all([
+    orders.exit({
+      symbol,
+      qty: investedInstrument.sellingQty,
+    }),
+    CancelInvestment(symbol)
+  ])
 }
 
 
 export function decidyInstrument(candidats: typeof Candidats) {
 
-  traderBoy().send(`${candidats.length} , ${JSON.stringify(candidats.map(e => e.symbol))}`)
 
   const { candidat } = candidats.map(c => {
-    const indicators = coinsMap.get(getKey(c.symbol)).slice().pop().indicators
-    return { atrPersent: indicators.atr / indicators.band.sma, candidat: c }
+    const { indicators, kline } = coinsMap.get(getKey(c.symbol)).slice().pop()
+    return { atrPersent: indicators.atr / kline.close, candidat: c }
   }).sort((a, b) => b.atrPersent - a.atrPersent)[0]
 
+  const btc = coinsMap.get(getKey("BTCUSDT")).map(e => e.heiken).filter(e => !!e)
+  const coin = coinsMap.get(getKey(candidat.symbol)).map(e => e.heiken).filter(e => !!e)
+
+  if (btc.length >= 20 && coin.length >= 20) {
+    const agreement = directionalAgreement(btc, coin, 5, 20)
+    traderBoy().send(`${candidat.symbol} ,${agreement}`)
+  }
 
   ExecuteTrade(candidat.symbol, candidat.str)
 }
+

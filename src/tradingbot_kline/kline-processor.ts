@@ -11,13 +11,15 @@ import { MultiFrameAdxStrategy, OverSoldStrategy } from './strategies/entry';
 import { BOT_CONFIG } from './config';
 import { Candidats } from 'tradingbot_kline/Handlers';
 import { decidyInstrument } from './trades/trading';
+import { traderBoy } from './alerts/telegram';
+import { GetKlineHistory } from './api-client';
 
 
 
 export let processedKlines = 0
 
 
-export function processKlineRawData(data): string | null {
+export function processKlineRawData(data): boolean | null {
   if (!data || !data.topic || !data.data) return null;
 
   try {
@@ -38,8 +40,8 @@ export function processKlineRawData(data): string | null {
     if (!isClosed) return null
 
 
-    if (!kline.close && !kline.close && !kline[4] || (!kline.high && !kline.h && !kline[2])) {
-      console.log("kline", kline)
+    if (!kline.close && !kline[4] || (!kline.high && !kline.h && !kline[2])) {
+      traderBoy().send(`kline missing,${symbol} ${kline?.toString()}`)
       return null
     }
 
@@ -59,10 +61,7 @@ export function processKlineRawData(data): string | null {
     // Update history
     updateHistory(getKey(symbol), klineData)
 
-
-
-    logger.debug('Processed Kline data', { symbol: klineData.symbol, timestamp: klineData.timestamp })
-    return symbol
+    return true
   } catch (error) {
     logger.error('Error processing Kline data:', error);
     return null;
@@ -77,12 +76,15 @@ export async function AnalyzeKline() {
     await RedHeikenExitStrategy(investedInstrument.symbol, CandlesHistory)
   }
 
-  const entries = coinsMap.entries()
+
+
+  const entries = Array.from(coinsMap.entries())
 
 
   for await (const [key, CandlesHistory] of entries) {
     const symbol = getSymbol(key)
     //run strategies
+    // squeezeStrategy(symbol, CandlesHistory)
     const s = await MultiFrameAdxStrategy(symbol, CandlesHistory) || await OverSoldStrategy(symbol, CandlesHistory)
 
     if (s) Candidats.push({ str: s, symbol })
@@ -90,6 +92,8 @@ export async function AnalyzeKline() {
       ; (["1", "3", "5", "15", "60", "240", "D"]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
         coinsMap.delete(getKey(symbol, i))
       })
+
+
   }
 
   if (Candidats.length)

@@ -12,7 +12,7 @@ import { coinsMap, updateHistory } from './candles_Process';
 import { getKey } from './utiles';
 import { traderBoy } from './alerts/telegram';
 
-export let instruments: Record<string, { symbol: string, status: string, quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
+export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 
 let wsClient = new WebsocketClient({ testnet: false });
@@ -66,8 +66,9 @@ export async function getSymbols(): Promise<TickerData[]> {
         volume24h: parseFloat(ticker.volume24h),
         turnover24h: parseFloat(ticker.turnover24h || '0')
       }))
-      .sort((a, b) => b.volume24h - a.volume24h) // Sort by volume descending
+      .sort((a, b) => b.turnover24h - a.turnover24h) // Sort by volume descending
       .slice(0, limit);
+    console.log("🚀 ~ getSymbols ~ symbolData:", symbolData.length)
 
     updateMonitoredSymbol(symbolData.map(e => e.symbol))
 
@@ -83,7 +84,7 @@ export async function loadCoinsInstruments() {
   const res = await restClient.getInstrumentsInfo({ category: "spot" });
   const map: typeof instruments = {};
   for (const instrument of res.result.list) {
-    const { symbol, status, lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
+    const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
 
     map[instrument.symbol] = {
       minOrderAmt: +minOrderAmt,
@@ -92,10 +93,7 @@ export async function loadCoinsInstruments() {
       minOrderQty: +minOrderQty,
       basePrecision: +basePrecision,
       tickSize: +tickSize,
-      quotePrecision: +quotePrecision,
-      symbol,
-      status
-
+      quotePrecision: +quotePrecision
     }
   }
   instruments = map;
@@ -103,7 +101,7 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", options?: { limit?: number, symbols?: string[], InConfirmed?: boolean, omitHeiken?: boolean }) {
+export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", options?: { limit?: number, symbols?: string[], UnConfirmed?: boolean, omitHeiken?: boolean }) {
 
 
   try {
@@ -130,7 +128,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
         // throw new Error(`API Error: ${response.retMsg}`);
       } else {
 
-        if (!options?.InConfirmed) candlesList?.slice(1)
+        if (!options?.UnConfirmed) candlesList?.slice(1)
 
         const klineData = (k: OHLCVKlineV5) => ({
           symbol,

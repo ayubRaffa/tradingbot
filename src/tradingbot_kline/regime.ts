@@ -1,15 +1,42 @@
-import { KlineData } from "./types";
+import { traderBoy } from "./alerts/telegram";
+import { OHLC, KlineData } from "./types";
 
-function isNoisyByWicks(candles: KlineData[], threshold = 2, lookback = 20): boolean {
-  const ratios = candles.slice(-lookback).map(c => {
+/* function isNoisyByWicks(candles: KlineData[], window:number, threshold:number): boolean {
+  const ratios = candles.slice(-window).map(c => {
     const body = Math.abs(c.close - c.open);
     const wick = (c.high - c.low);
     return body === 0 ? 1 : wick / body;
   });
   const avg = ratios.reduce((a, b) => a + b, 0) / ratios.length;
-  return avg > threshold;
-}
+  traderBoy().send(`isNoisyByWicks: ${avg} threshold:${threshold},  ${candles[0].symbol}`);
 
+  return avg > threshold;
+} */
+
+function WicksNoisy(candles: OHLC[], window: number): number {
+  const ratios = candles.slice(-window).map(c => {
+    const upperWick = c.high - Math.max(c.close, c.open);
+    const lowerWick = Math.min(c.close, c.open) - c.low;
+    const range = c.high - c.low || 1; // prevent div by 0
+    return (upperWick + lowerWick) / range;
+  });
+  const avg = ratios.reduce((a, b) => a + b, 0) / ratios.length;
+
+  return avg;
+}
+function WickDispersionNoisy(candles: OHLC[], window: number,): number {
+  const ratios = candles.slice(-window).map(c => {
+    const upperWick = c.high - Math.max(c.close, c.open);
+    const lowerWick = Math.min(c.close, c.open) - c.low;
+    const range = c.high - c.low || 1;
+    return (upperWick + lowerWick) / range;
+  });
+  const mean = ratios.reduce((a, b) => a + b, 0) / ratios.length;
+  const variance = ratios.reduce((a, b) => a + (b - mean) ** 2, 0) / ratios.length;
+  const std = Math.sqrt(variance);
+
+  return std;
+}
 function isNoisyByATR(candles: KlineData[], threshold = 0.05, lookback = 14): boolean {
   const trs: number[] = [];
   for (let i = 1; i < lookback; i++) {
@@ -27,24 +54,80 @@ function isNoisyByATR(candles: KlineData[], threshold = 0.05, lookback = 14): bo
   return atr / avgPrice > threshold;
 }
 
-function isNoisyByVolume(candles: KlineData[], threshold = 1.5, lookback = 20): boolean {
-  const vols = candles.slice(-lookback).map(c => c.volume);
-  const mean = vols.reduce((a, b) => a + b, 0) / vols.length;
-  const variance = vols.reduce((a, b) => a + (b - mean) ** 2, 0) / vols.length;
-  const stdev = Math.sqrt(variance);
-  return (stdev / mean) > threshold;
+
+function InconsistentVolatility(
+  candles: OHLC[],
+  window: number,
+): number {
+  if (candles.length < window + 1) {
+    traderBoy().send(`candles.length < window +1: ${candles.length}`);
+  };
+
+  const pctChanges: number[] = [];
+  for (let i = 1; i < candles.length; i++) {
+    const prev = candles[i - 1].close;
+    const curr = candles[i].close;
+    const change = (curr - prev) / prev;
+    pctChanges.push(Math.abs(change));
+  }
+
+  const recent = pctChanges.slice(-window);
+  const mean = recent.reduce((a, b) => a + b, 0) / recent.length;
+  const variance = recent.reduce((a, b) => a + (b - mean) ** 2, 0) / recent.length;
+  const std = Math.sqrt(variance);
+  const ratio = mean === 0 ? 0 : std / mean;
+
+  // return true if regime is inconsistent
+  return ratio;
 }
 
-export function isNoisyMarket(candles: KlineData[]): boolean {
-  return (
-    isNoisyByWicks(candles)
-    // || isNoisyByVolume(candles)
-    // || isNoisyByATR(candles)
-  );
+
+
+
+export function isNoisyMarket(candles: OHLC[], symbol?: string): boolean {
+  const NoisyByWicks = WicksNoisy(candles, 14)
+  const NoisyByWickDispersion = WickDispersionNoisy(candles, 14)
+  const VolatilityInconsistent = InconsistentVolatility(candles, 14)
+
+  if (symbol)
+    traderBoy().send(`  ${symbol}
+  noisyByWicks 0.7: ${NoisyByWicks}
+  NoisyByWickDispersion 0.5: ${NoisyByWickDispersion}
+  VolatilityInconsistent 1.1: ${VolatilityInconsistent}
+  `);
+
+  return NoisyByWicks > 0.75 // || NoisyByWickDispersion > 0.5 || VolatilityInconsistent > 1.1;
 }
 
 /* import { KlineData } from "./types";
+// measure volatility inconsistency
+function volatilityInconsistency(candles: KlineData[], window: number): number | null {
+  if (candles.length < window + 1) return null;
 
+  // 1. percentage changes
+  const pctChanges = [];
+  for (let i = 1; i < candles.length; i++) {
+    const prev = candles[i - 1].close;
+    const curr = candles[i].close;
+    const change = (curr - prev) / prev;
+    pctChanges.push(Math.abs(change));
+  }
+
+  // 2. take last N values
+  const recent = pctChanges.slice(-window);
+
+  // 3. mean and std
+  const mean =
+    recent.reduce((sum, v) => sum + v, 0) / recent.length;
+
+  const variance =
+    recent.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / recent.length;
+
+  const std = Math.sqrt(variance);
+
+  // 4. normalized volatility inconsistency ratio
+  return mean === 0 ? 0 : std / mean;
+}
 // Wick-based noise as percentage of wick-to-body ratio
 function wickNoisePercent(candles: KlineData[], lookback = 20): number {
   const ratios = candles.slice(-lookback).map(c => {

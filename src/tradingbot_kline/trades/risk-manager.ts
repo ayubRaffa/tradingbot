@@ -5,44 +5,17 @@ import {
 import { RestClientV5 } from "bybit-api";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
-import { orderTopic, Strateries } from "./types";
+import { InvestementValues, Strateries } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getKey } from "tradingbot_kline/utiles";
+import { addObjectToFile, floorToStep, getKey } from "tradingbot_kline/utiles";
+import { default_Conf, WsOptions } from "./config";
 
-interface InvestementValues {
-  symbol?: string;
-  sellingQty?: number;
-  // entryPrice?: number,,
-  orderId?: string;
-  triggerPrice?: number;
-  orderStatus: orderTopic["data"][number]["orderStatus"];
-  slId?: string;
-  /*   tpId?: string; */
-  timedOut?: boolean;
-  brokeEven?: boolean
-  entryPosition?: {
-    ts: number;
-    size: number;
-    LastSL: number;
-    entry: number;
-    xPercent: number;
-  };
-}
 
-const TRADING_CONF = {
-  RISK_PERCENT: 2.5, // Slightly reduced risk for better drawdown control
-  MAX_LOST_PER_TRADE: 0.05,
-  MIN_LOST_PER_TRADE: 0.01,
-  MAX_SIZE: 1, // 100% of the total size
-  // ON_TAKE_PROFIT: 0.05,//5%,
-  EXCHANGE_FEE: 0.011,
-  MAX_POSITION_HOLD: 1000 * 60 * 29, //29 min,
-  TIMEOUT_CANDLE_COUNT: 1, //one candle
-};
 
-export let strategy_conf: typeof TRADING_CONF & {
+
+export let strategy_conf: typeof default_Conf & {
   strategy: Strateries["name"];
-} = { ...TRADING_CONF, strategy: "MultiFrameAdx" };
+} = { ...default_Conf, strategy: "MultiFrameAdx" };
 
 export function loadStrategyConfigurations(
   s: (typeof strategy_conf)["strategy"] /* tp: Record<typeof strategy_conf["strategy"], number> */
@@ -50,27 +23,24 @@ export function loadStrategyConfigurations(
   switch (s) {
     case "MultiFrameAdx":
       strategy_conf = {
-        ...TRADING_CONF,
+        ...default_Conf,
         strategy: "MultiFrameAdx",
         MAX_POSITION_HOLD: 1000 * 60 * 60,
-        MIN_LOST_PER_TRADE: 0.01,
-        MAX_LOST_PER_TRADE: 0.03,
         // ON_TAKE_PROFIT: tp.MultiFrameAdx,
         TIMEOUT_CANDLE_COUNT: 2,
       };
       break;
-    case "breakOut":
+    case "movingAverageX":
       strategy_conf = {
-        ...TRADING_CONF,
-        strategy: "breakOut",
-        MAX_POSITION_HOLD: 1000 * 60 * 15,
+        ...default_Conf,
+        strategy: "movingAverageX",
         // MAX_SIZE: 0.25,// 1/4 balance
         // ON_TAKE_PROFIT: tp.breakOut
       };
       break;
     case "oversold":
       strategy_conf = {
-        ...TRADING_CONF,
+        ...default_Conf,
         MAX_POSITION_HOLD: 1000 * 60 * 60,
         MAX_LOST_PER_TRADE: 0.02,
         MIN_LOST_PER_TRADE: 0.005,
@@ -82,25 +52,7 @@ export function loadStrategyConfigurations(
   }
 }
 
-const api =
-  process.env.TRADING_MODE === "LIVE"
-    ? {
-      demoTrading: false,
-      key: process.env.BYBIT_LIVE_KEY,
-      secret: process.env.BYBIT_LIVE_SECRET,
-    }
-    : {
-      demoTrading: true,
-      key: process.env.BYBIT_DEMO_KEY,
-      secret: process.env.BYBIT_DEMO_SECRET,
-    };
 
-export const Options = {
-  key: api.key,
-  secret: api.secret,
-  demoTrading: api.demoTrading,
-  // enable_time_sync: false,
-};
 
 
 export let investedInstrument: InvestementValues | null = null;
@@ -125,17 +77,19 @@ export const updateInvestedS = (symbol: string, values: InvestementValues) => {
       investedInstrument[v] = values[v];
     }
   });
-  addObjectToFile(getKey(symbol), investedInstrument);
+  // addObjectToFile(getKey(symbol), investedInstrument);
 };
 
 export async function CancelInvestment(symbol: string) {
-  unsubscribeFromTickers([symbol]);
   if (investedInstrument?.symbol !== symbol) {
     traderBoy().send(`CancelInvestment investedInstrument?.symbol !== symbol ${investedInstrument?.symbol} ${symbol} `)
     return
   }
 
-  const { slId } = investedInstrument || {};
+  const slId = investedInstrument?.slId;
+  investedInstrument = null;
+  unsubscribeFromTickers([symbol]);
+
   if (slId)
     await orders.cancelOrder({
       symbol,
@@ -146,16 +100,13 @@ export async function CancelInvestment(symbol: string) {
   //     symbol,
   //     orderId: tpId,
   //   });
-  investedInstrument = null;
   logger.info("investment canceled", symbol);
 }
 
-export const AvailableBalance: (
-  newBalance?: number
-) => number | Promise<number> = async (b) => {
+export const AvailableBalance: (newBalance?: number) => number | Promise<number> = async (b) => {
   if (b) return b;
   try {
-    const res = await new RestClientV5(Options).getWalletBalance({
+    const res = await new RestClientV5(WsOptions).getWalletBalance({
       accountType: "UNIFIED",
     });
     return +res.result.list[0].totalAvailableBalance;
@@ -171,15 +122,16 @@ const maxSizeFn = async () =>
 export async function decideEntry(
   currentPrice: number,
   high: number,
-  priceChange: number
+  priceChange: number,
+  atr: number
 ) {
-  const riskPct = strategy_conf.RISK_PERCENT; // qte willing to loss every trade
+  const riskPct = strategy_conf.RISK_CAPITAL * 100; // qte willing to loss every trade
 
   const maxSize = await maxSizeFn();
   const minSize = 1.5;
   const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1); // + priceChange * 0.1
-  const priceChangePct = (priceChange * 100) / currentPrice;
-  const xPercent = priceChangePct * 1.5
+  const atrPct = (atr * 100) / currentPrice;
+  const xPercent = atrPct * 1.5
   const stop = computeSteppedSL(entry, currentPrice, xPercent);
   const risk = entry - stop;
   const dollarRisk = (maxSize * riskPct) / 100;
@@ -206,14 +158,6 @@ export async function decideEntry(
   };
 }
 
-/**
- * Compute stepped stop loss price based on your break-even + moonshot logic
- *
- * @param entryPrice  Entry price of the trade
- * @param currentPrice  Current market price
- * @param xPercent  Step size in percent (e.g. 2 for 2%)
- * @returns New stop loss price
- */
 
 export function computeSteppedSL(
   entryPrice: number,
@@ -228,8 +172,8 @@ export function computeSteppedSL(
   let sl = entryPrice * (1 - x);
 
   // If price has moved up at least x% → move SL to break-even
-  if (currentPrice >= entryPrice * (1 + x) * (1.002)) {
-    sl = entryPrice * (1.001);
+  if (currentPrice >= entryPrice * (1 + x) * (1 + strategy_conf.EXCHANGE_FEE)) {
+    sl = entryPrice * (1 + strategy_conf.EXCHANGE_FEE);
   }
 
   // For every additional 2x% above entry, SL moves up by +x% of entry
@@ -243,19 +187,6 @@ export function computeSteppedSL(
   return sl;
 }
 
-// floor to step size
-function floorToStep(value: number, step: number): number {
-  const multiplier = 1 / step;
-  const precision = Math.round(Math.log10(multiplier));
-  return Number(
-    (Math.floor(value * multiplier) / multiplier).toFixed(precision)
-  );
-}
-
-// function FloorQtyToPrecision(value: number, precision: number): number {
-//   const factor = Math.pow(10, precision);
-//   return Math.floor(value * factor) / factor;
-// }
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   const instrument = instruments[symbol];

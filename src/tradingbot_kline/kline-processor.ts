@@ -4,13 +4,12 @@ import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utiles';
 import { investedInstrument } from './trades/risk-manager';
 import { RedHeikenExitStrategy } from './strategies/exit';
-import { MultiFrameAdxStrategy, OverSoldStrategy } from './strategies/entry';
+import { movingAverageXStrategy, MultiFrameAdxStrategy, OverSoldStrategy, testStrategy } from './strategies/entry';
 import { BOT_CONFIG } from './config';
 import { Candidats } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
 import { isNoisyMarket } from './regime';
-import { directionalAgreement } from './indicators';
 
 
 
@@ -66,28 +65,54 @@ export function processKlineRawData(data): boolean | null {
   }
 }
 
-
+let v = true
 export async function AnalyzeKline() {
 
-  if (investedInstrument && investedInstrument.orderStatus !== "Unfilled") {
-    const CandlesHistory = coinsMap.get(getKey(investedInstrument.symbol))
-    await RedHeikenExitStrategy(investedInstrument.symbol, CandlesHistory)
+  // if (
+  //   investedInstrument
+  //   && investedInstrument.orderStatus !== "Unfilled"
+  //   && investedInstrument.brokeEven
+  // ) {
+  //   const CandlesHistory = coinsMap.get(getKey(investedInstrument.symbol))
+  //   await RedHeikenExitStrategy(investedInstrument.symbol, CandlesHistory)
+  // }
+
+  if (
+    investedInstrument
+    && !investedInstrument.timedOut
+  ) return
+
+
+  let entries = Array.from(coinsMap.entries())
+
+  entries = entries.filter(([k, CandlesHistory], i) => !isNoisyMarket(CandlesHistory.map(e => e.heiken), /* i < 20 && i > 10 && k */))
+
+  const atrSorted = entries
+    .sort((a, b) => b[1][b[1].length - 1].indicators.atr / b[1][b[1].length - 1].kline.close - a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close)
+  if (v) {
+    v = false
+    traderBoy().send(`atrSorted: 
+      ${atrSorted[0][0]}
+      ${atrSorted[1][0]}
+      ${atrSorted[2][0]}
+      `);
   }
 
+  const highAtr = atrSorted.filter(a => a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close > 0.0015)
 
 
-  const entries = Array.from(coinsMap.entries())
-
-
-  for await (const [key, CandlesHistory] of entries) {
+  for await (const [key, CandlesHistory] of highAtr) {
     const symbol = getSymbol(key)
-    //run strategies
-    // squeezeStrategy(symbol, CandlesHistory)
-    const s = await MultiFrameAdxStrategy(symbol, CandlesHistory) || await OverSoldStrategy(symbol, CandlesHistory)
+
+
+
+    const s = await MultiFrameAdxStrategy(symbol, CandlesHistory)
+      || await movingAverageXStrategy(symbol, CandlesHistory)
+      || await testStrategy(symbol, CandlesHistory)
 
     if (s) Candidats.push({ str: s, symbol })
 
-      ; (["1", "3", "5", "15", "60", "240", "D"]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
+      ; (["1", "3", "5", "15", "30", "60", "240"]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
         coinsMap.delete(getKey(symbol, i))
       })
 
@@ -104,27 +129,38 @@ export async function AnalyzeKline() {
 }
 
 
-function decidyInstrument(candidats: typeof Candidats) {
+async function decidyInstrument(candidats: typeof Candidats) {
 
-  traderBoy().send(`candidats: ${candidats.map(e => e.symbol).join(" , ")}`);
+  // traderBoy().send(`candidats: ${candidats.map(e => e.symbol).join(" , ")}`);
 
+
+
+  //*filter noisy regims
   const filtredCondidats = candidats.map(c => {
     const history = coinsMap.get(getKey(c.symbol))
     const { indicators, kline } = history.slice().pop()
-    const isNoisy = isNoisyMarket(history.map(e => e.kline))
-    return { atrPersent: indicators.atr / kline.close, candidat: c, isNoisy }
-  }).filter(e => !e.isNoisy)
+    // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
+    return { atrPersent: indicators.atr / kline.close, candidat: c }
+  })
+  // .filter(e => !e.isNoisy)
 
   const { candidat } = filtredCondidats.length ? filtredCondidats.sort((a, b) => b.atrPersent - a.atrPersent)[0] : {}
   if (!candidat) return
 
-  const btc = coinsMap.get(getKey("BTCUSDT")).map(e => e.heiken).filter(e => !!e)
-  const coin = coinsMap.get(getKey(candidat.symbol)).map(e => e.heiken).filter(e => !!e)
 
-  if (btc.length >= 20 && coin.length >= 20) {
-    const agreement = directionalAgreement(btc, coin, 5, 20)
-    traderBoy().send(`${candidat.symbol} ,${agreement}`)
-  }
+  //* btc directional agreement
+  // await Promise.all([
+  //   GetKlineHistory("1", { symbols: [candidat.symbol], preorityzeHeiken: true }),
+  //   GetKlineHistory("1", { symbols: ["BTCUSDT"], preorityzeHeiken: true })
+  // ])
+
+  // const btc = coinsMap.get(getKey("BTCUSDT", "1")).map(e => e.heiken).filter(e => !!e)
+  // const coin = coinsMap.get(getKey(candidat.symbol, "1")).map(e => e.heiken).filter(e => !!e)
+
+  // if (btc.length >= 25 && coin.length >= 25) {
+  //   const agreement = directionalAgreement(btc, coin, 3, 25)
+  //   traderBoy().send(`${candidat.symbol} ,${agreement}`)
+  // }
 
 
 

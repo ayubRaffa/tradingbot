@@ -8,14 +8,14 @@ export const BOT_CONFIG = {
   ATR_SPIKE_THRESHOLD: 10,
   PRICE_BREAKOUT_THRESHOLD: 2, // Used as a filter; 1% min price change (if applied)
   MIN_PRICE_CHANGE_PCT: 5,
-  BOLLINGER_PERIOD: 80,
+  BOLLINGER_PERIOD: 50,
   STD_DEV_MULTIPLIER: 2.5,
-  VOLUME_AVERAGE_PERIOD: 50,// periods for volume average
+  VOLUME_AVERAGE_PERIOD: 45,// periods for volume average
   MAX_MONITORED_SYMBOLS: 800, // Reduced to focus on top symbols
   DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
   KLINE_INTERVAL: '3',
-  LIMIT_HISTORY: 85,
-  ADX_PERIOD: 10,
+  LIMIT_HISTORY: 100,
+  ADX_PERIOD: 20,
   ST_ATR_PERIOD: 14,
   ST_MULTIPLIER: 3,
 } as const

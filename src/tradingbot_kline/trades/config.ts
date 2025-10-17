@@ -1,0 +1,30 @@
+const api =
+    process.env.TRADING_MODE === "LIVE"
+        ? {
+            demoTrading: false,
+            key: process.env.BYBIT_LIVE_KEY,
+            secret: process.env.BYBIT_LIVE_SECRET,
+        }
+        : {
+            demoTrading: true,
+            key: process.env.BYBIT_DEMO_KEY,
+            secret: process.env.BYBIT_DEMO_SECRET,
+        };
+
+export const WsOptions = {
+    key: api.key,
+    secret: api.secret,
+    demoTrading: api.demoTrading,
+    // enable_time_sync: false,
+};
+
+export const default_Conf = {
+    RISK_CAPITAL: 0.025, // Slightly reduced risk for better drawdown control
+    MAX_LOST_PER_TRADE: 0.07,
+    MIN_LOST_PER_TRADE: 0.01,
+    MAX_SIZE: 1, // 100% of the total size
+    // ON_TAKE_PROFIT: 0.05,//5%,
+    EXCHANGE_FEE: 0.0011,
+    MAX_POSITION_HOLD: 1000 * 60 * 29, //29 min,
+    TIMEOUT_CANDLE_COUNT: 1, //one candle
+};

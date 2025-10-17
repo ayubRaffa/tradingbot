@@ -101,7 +101,8 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D", options?: { limit?: number, symbols?: string[], UnConfirmed?: boolean, omitHeiken?: boolean }) {
+export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D",
+  options?: { limit?: number, symbols?: string[], UnConfirmed?: boolean, omitHeiken?: boolean }) {
 
 
   try {

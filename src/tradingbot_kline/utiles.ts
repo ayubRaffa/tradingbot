@@ -116,10 +116,31 @@ export function resetTimeout(duration: number, onTimeout: () => void) {
   startTimeout(duration, onTimeout);
 }
 
-// Usage:
-// Start the initial timeout when you open the WebSocket.
-// Then, every time you receive a message, call resetTimeout.
 
-// Example:
-// startTimeout(60000, () => console.log('No data for 1 minute'));
-// In your WebSocket message handler: resetTimeout(60000, () => console.log('No data for 1 minute'));
+// floor to step size
+export function floorToStep(value: number, step: number): number {
+  const multiplier = 1 / step;
+  const precision = Math.round(Math.log10(multiplier));
+  return Number(
+    (Math.floor(value * multiplier) / multiplier).toFixed(precision)
+  );
+}
+
+export function groupConsecutive(arr: number[]): number[][] {
+  if (arr.length === 0) return [];
+
+  const groups: number[][] = [];
+  let currentGroup: number[] = [arr[0]];
+
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] === arr[i - 1]) {
+      currentGroup.push(arr[i]);
+    } else {
+      groups.push(currentGroup);
+      currentGroup = [arr[i]];
+    }
+  }
+  groups.push(currentGroup);
+  return groups;
+}
+

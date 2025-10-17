@@ -4,6 +4,7 @@ import {
   computeADX,
   calculateATR_Wilders,
   toHeikenAshi,
+  calculateSMA,
 } from "./indicators";
 import { CoinMapData, KlineAlert, KlineData } from "./types";
 
@@ -14,7 +15,7 @@ export const klineAlerts = new Map<string, KlineAlert>();
 export function updateHistory(
   key: string,
   kline: KlineData,
-  omitHeiken?: boolean
+  omitHeiken?: boolean,
 ) {
   if (!coinsMap.has(key)) {
     coinsMap.set(key, []);
@@ -22,30 +23,33 @@ export function updateHistory(
 
   const history = coinsMap.get(key);
 
-  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 5) {
+  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 3) {
     const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
-
-    const band = computeBollingerBand(klinesHistory);
-    const { adx, trend } = computeADX(klinesHistory);
-    const atr = calculateATR_Wilders(klinesHistory);
-    const bbw = (band.upper - band.lower) / band.sma;
-
-    const heiken = !omitHeiken ? toHeikenAshi(klinesHistory) : undefined;
 
     history.push({
       kline,
-      heiken,
+      heiken: !omitHeiken ? toHeikenAshi(klinesHistory) : undefined,
       indicators: {
-        trend,
-        band,
-        atr,
-        adx,
-        bbw,
+        band: computeBollingerBand(klinesHistory),//: undefined,//todo
+        atr: calculateATR_Wilders(klinesHistory),
+        ...computeADX(klinesHistory),
+        ma: {
+          short: calculateSMA(klinesHistory, 8),
+          medium: calculateSMA(klinesHistory, 35),
+          long: calculateSMA(klinesHistory, BOT_CONFIG.LIMIT_HISTORY - 2),
+        }
       },
+    });
+  } else if (!omitHeiken) {
+    const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
+
+    history.push({
+      kline,
+      heiken: toHeikenAshi(klinesHistory),
     });
   } else history.push({ kline });
 
-  if (history.length > BOT_CONFIG.LIMIT_HISTORY * 2) {
+  if (history.length > BOT_CONFIG.LIMIT_HISTORY * 1.2) {
     coinsMap.set(key, history.slice(-BOT_CONFIG.LIMIT_HISTORY - 10));
   }
 }

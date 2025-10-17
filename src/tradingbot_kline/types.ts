@@ -25,6 +25,12 @@ export interface KlineData {
   turnover: number;
   confirm: boolean; // Whether the candle is closed
 }
+export interface OHLC {
+  open: number
+  high: number;
+  low: number;
+  close: number;// Whether the candle is closed
+}
 
 export interface BreakoutSignal {
   symbol: string;
@@ -110,8 +116,12 @@ export interface indicators {
   atr: number,
   /* trend14: "long" | "short", */
   trend: "bullish" | "bearish" | "range",
-  bbw: number,
-
+  // bbw: number,
+  ma: {
+    short: number,
+    long: number,
+    medium: number
+  }
   // regime: {
   //   atr: number
   //   trend: "long" | "short"

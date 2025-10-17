@@ -11,7 +11,6 @@ import {
   decideEntry,
   investedInstrument,
   loadStrategyConfigurations,
-  Options,
   strategy_conf,
   updateInvestedS,
 } from "./risk-manager";
@@ -19,10 +18,11 @@ import { getKey } from "../utiles";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
+import { WsOptions } from "./config";
 
 let extraTime = 0;
 
-export const PrivateWsClient = new WebsocketClient(Options)
+export const PrivateWsClient = new WebsocketClient(WsOptions)
 
 PrivateWsClient.on("update", async (res) => {
   if (res.topic === "wallet")
@@ -33,6 +33,14 @@ PrivateWsClient.on("update", async (res) => {
       res as executionTopic
     ).data[0];
     if (side === "Buy")
+      // if (!investedInstrument) {
+      //   const EntryData = await decideEntry(close, high, close - open);
+      //   if (!EntryData) return;
+      //   const { entry, size, stop /*  Tp */, xPercent } = EntryData;
+      //   traderBoy().send(`stop ${stop}`)
+      //   const ts = Date.now();
+      //   createInvestmentS(symbol)
+      // }
       updateInvestedS(symbol, {
         orderId,
         triggerPrice: +execPrice,
@@ -51,6 +59,7 @@ PrivateWsClient.on("update", async (res) => {
 })
   .subscribe(["order", "wallet", "execution"], "v5Private");
 
+
 export async function handleTickers(res: tickersTopic) {
   const tickerData = Array.isArray(res.data) ? res.data[0] : res.data;
   if (!tickerData || !tickerData.symbol) return;
@@ -63,7 +72,7 @@ export async function handleTickers(res: tickersTopic) {
     // process.exit(1)
   }
 
-  const { entryPosition, triggerPrice, orderStatus, sellingQty, slId, symbol: investedS, brokeEven } = investedInstrument;
+  const { entryPosition, triggerPrice, orderStatus, sellingQty, slId, symbol: investedS, brokeEven, highestPrice } = investedInstrument;
 
   if (investedS !== symbol) {
     traderBoy().send(`investedS!==symbol ${investedS}!==${symbol}`)
@@ -72,9 +81,7 @@ export async function handleTickers(res: tickersTopic) {
 
   if (!orderStatus) return;
 
-  if (orderStatus === "Waiting") {
-    console.log("symbol", symbol);
-  }
+
 
   if (orderStatus === "Unfilled") {
     if (lastPrice >= entryPosition.entry) {
@@ -92,7 +99,8 @@ export async function handleTickers(res: tickersTopic) {
   }
 
   if (orderStatus === "Filled") {
-    console.log("Filled", symbol);
+    traderBoy().send(`excuteTrade ${symbol},`)
+
     const [stopLostId] = await Promise.all([
       orders.placeStopLoss({
         symbol,
@@ -116,34 +124,51 @@ export async function handleTickers(res: tickersTopic) {
   if (orderStatus === "Untriggered") {
     const history = coinsMap.get(getKey(symbol));
     const close = history[history.length - 1].kline.close;
-    if (lastPrice >= close * (1 + 0.05)) {
+    if (lastPrice >= close * (1 + 0.075)) {
       orders.exit({
         symbol,
         qty: sellingQty,
       });
-      traderBoy().send(`exit do to spike surge higher than 5%: ${symbol}`);
+      traderBoy().send(`exit do to spike surge higher than 7.5%: ${symbol}`);
       CancelInvestment(symbol);
     }
     //set stp lss
     // update sl if stop lost change
-    if (!brokeEven) {
-      const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
-      if (nextSL > entryPosition.LastSL) {
-        traderBoy().send(`nextSL:${nextSL}, triggerprice:${triggerPrice}`)
-        await orders.amendOrder({
-          symbol,
-          sellOrderId: slId,
-          nextSL
-        })
+    const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
+    if (nextSL > entryPosition.LastSL) {
+      await orders.amendOrder({
+        symbol,
+        sellOrderId: slId,
+        nextSL
+      })
+      updateInvestedS(symbol, {
+        entryPosition: {
+          ...entryPosition,
+          LastSL: nextSL,
+        },
+        orderStatus,
+      })
+
+      if (!brokeEven && nextSL >= triggerPrice) {
         updateInvestedS(symbol, {
-          entryPosition: {
-            ...entryPosition,
-            LastSL: nextSL,
-          },
-          brokeEven: nextSL >= triggerPrice,
-          orderStatus: "Untriggered",
+          brokeEven: true,
+          orderStatus,
         })
+        traderBoy().send(`brokeEven: ${symbol}`);
       }
+    }
+
+
+    if (brokeEven) {
+      if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100 / 1.5))) {
+        traderBoy().send(`tailing stop exit: highestPrice ${highestPrice} lastPrice:${lastPrice} x:${entryPosition.xPercent}`);
+        orders.exit({
+          symbol,
+          qty: sellingQty
+        })
+        updateInvestedS(symbol, { orderStatus: "Waiting" })
+      }
+      else if (lastPrice > highestPrice) updateInvestedS(symbol, { highestPrice: lastPrice, orderStatus })
     }
 
     //seize prfit
@@ -156,7 +181,7 @@ export async function handleTickers(res: tickersTopic) {
 
       const candlesHistory = coinsMap.get(key);
       const isLowerHigh = candlesHistory.filter((c) => c.kline.close > lastPrice);
-      if (isLowerHigh.length > 1) {
+      if (isLowerHigh.length) {
         updateInvestedS(symbol, {
           timedOut: true,
           orderStatus: "Untriggered"
@@ -174,7 +199,7 @@ export async function ExecuteTrade(
   strategy: Strateries["name"]
 ) {
   const coin = coinsMap.get(getKey(symbol))
-  const { close, open, high } = coin[coin.length - 1].kline;
+  const lastHistory = coin[coin.length - 1];
   // const { band, atr } = coinsMap.indicators;
 
 
@@ -205,11 +230,10 @@ export async function ExecuteTrade(
       oversold: (atr / close) * 1.5 //(band.sma - close) / close
     } */
   );
-
-  const EntryData = await decideEntry(close, high, close - open);
+  const { kline: { high, close, open }, indicators: { atr } } = lastHistory
+  const EntryData = await decideEntry(close, high, close - open, atr);
   if (!EntryData) return;
   const { entry, size, stop /*  Tp */, xPercent } = EntryData;
-  traderBoy().send(`stop ${stop}`)
   const ts = Date.now();
 
   createInvestmentS(symbol)
@@ -226,7 +250,6 @@ export async function ExecuteTrade(
     orderStatus: "Unfilled",
   });
 
-  traderBoy().send(`excuteTrade ${symbol},`)
 
   try {
     subscribeToTickers([symbol]);
@@ -251,7 +274,7 @@ export async function ExitTrade(symbol: string) {
       symbol,
       qty: investedInstrument.sellingQty,
     }),
-    CancelInvestment(symbol)
+    // CancelInvestment(symbol)
   ])
 }
 

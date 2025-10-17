@@ -41,10 +41,10 @@ export function toHeikenAshi(candles: KlineData[]): { open: number, high: number
 export function computeADX(
   candlesArr: KlineData[],
   period = BOT_CONFIG.ADX_PERIOD
-): { adx: number; plusDI: number; minusDI: number; trend: "bullish" | "bearish" | "range" } {
+): { adx: number; trend: "bullish" | "bearish" | "range" } {
   const data = candlesArr.slice();
   if (data.length < period + 2) {
-    return { adx: 0, plusDI: 0, minusDI: 0, trend: "range" };
+    return { adx: 0, trend: "range" };
   }
 
   // 1) compute TR, +DM, -DM
@@ -92,7 +92,7 @@ export function computeADX(
   }
 
   if (DXs.length < period) {
-    return { adx: safeAvg(DXs), plusDI: lastPlusDI, minusDI: lastMinusDI, trend: "range" };
+    return { adx: safeAvg(DXs), trend: "range" };
   }
 
   let adx = DXs.slice(0, period).reduce((s, x) => s + x, 0) / period;
@@ -110,7 +110,7 @@ export function computeADX(
     trend = "bearish";
   }
 
-  return { adx, plusDI: lastPlusDI, minusDI: lastMinusDI, trend };
+  return { adx, trend };
 }
 
 
@@ -178,10 +178,10 @@ export function computeRSI(candles: KlineData[], period, N = 0,): number | null 
 /**
  * Calculates Simple Moving Average (SMA)
  */
-export function calculateSMA(prices: number[], period: number): number {
+export function calculateSMA(prices: KlineData[], period: number): number {
   if (prices.length < period) return 0;
 
-  const sum = prices.slice(-period).reduce((total, price) => total + price, 0);
+  const sum = prices.slice(-period).reduce((total, kline) => total + kline.close, 0);
   return sum / period;
 }
 

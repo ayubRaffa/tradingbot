@@ -9,7 +9,7 @@ import { isVolumeSurge } from "../indicators"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
 import { CoinMapData } from "../types"
-import { getKey } from "../utiles"
+import { getKey, groupConsecutive } from "../utiles"
 
 
 const breakOutSymbols: string[] = []
@@ -57,7 +57,6 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): 
     const ThirdCandle = History[History.length - 3]
 
 
-    if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.001) return
 
     // const [lastCandle, prevCandle, ThirdHistory, ForthHistory] = History.slice().reverse()
 
@@ -110,9 +109,10 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): 
       !(
         // HigherCandleHistory[1].indicators.trend === "bullish" && (HigherCandleHistory[1].indicators.adx > HigherCandleHistory[2].indicators.adx)
         // && DCandleHistory[0].indicators.trend === "bullish" && (DCandleHistory[0].indicators.adx > DCandleHistory[1].indicators.adx)
-        CandleHistory[1].indicators.trend === "bullish" && (CandleHistory[1].indicators.adx > CandleHistory[2].indicators.adx)
-        || CandleHistory[2].indicators.trend === "bullish" && (CandleHistory[2].indicators.adx > CandleHistory[3].indicators.adx)
+        // CandleHistory[1].indicators.trend === "bullish" && (CandleHistory[1].indicators.adx > CandleHistory[2].indicators.adx)
+        // || CandleHistory[2].indicators.trend === "bullish" && (CandleHistory[2].indicators.adx > CandleHistory[3].indicators.adx)
         // && TinyCandleHistory[0].indicators.trend === "bullish" && (TinyCandleHistory[1].indicators.adx > TinyCandleHistory[2].indicators.adx)
+        CandleHistory[0].indicators.trend === "bullish"
       )
     ) return
 
@@ -138,24 +138,25 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): 
 export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData[]): Promise<Strateries["name"]> {
   try {
     const lastCandle = History[History.length - 1]
-    const prevCandle = History[History.length - 1]
+    const prevCandle = History[History.length - 2]
 
-    if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.001) return
+    // if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.0015) return
 
     //green candle
     if (lastCandle.heiken.close - lastCandle.heiken.open <= 0) return
 
 
     // no lower wick || prev  red
-    if (lastCandle.heiken.open - lastCandle.heiken.low > 0 && prevCandle.heiken.open < prevCandle.heiken.close) return
+    // if (lastCandle.heiken.open - lastCandle.heiken.low > 0 && prevCandle.heiken.open < prevCandle.heiken.close) return
     // if (Math.abs(prevCandle.heiken.close - prevCandle.heiken.open) > lastCandle.heiken.close - lastCandle.heiken.open) return
 
 
+    if (lastCandle.indicators.ma.medium > lastCandle.kline.close) return
 
-    // if ((lastCandle[0].indicators.adx > lastCandle[1].indicators.adx)) return
+    if (/* lastCandle.indicators.trend === "bearish" || */ prevCandle.indicators.adx >= lastCandle.indicators.adx) return
 
     await Promise.all([
-      GetKlineHistory("240", Options(symbol)),
+      // GetKlineHistory("240", Options(symbol)),
       GetKlineHistory("60", Options(symbol)),
       GetKlineHistory("15", Options(symbol)),
       // GetKlineHistory("1", Options(symbol)),
@@ -167,16 +168,12 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
     const key = getKey(symbol, '60')
     const keyLow = getKey(symbol, '15')
     // const keyTiny = getKey(symbol, '1')
-    //!relied on by squeeze stratery
+
     // const HigherCandle = coinsMap.get(keyHigh)?.slice()?.reverse()
     // const tinyCandle = coinsMap.get(keyTiny).slice().reverse()
     const LowerCandle = coinsMap.get(keyLow).slice().reverse()
     const Candle = coinsMap.get(key).slice().reverse()
 
-    // coinsMap.delete(keyTiny)
-    // coinsMap.delete(keyHigh)
-    // coinsMap.delete(key)
-    // coinsMap.delete(keyLow)
 
 
     if (!(
@@ -348,35 +345,85 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
     await traderBoy().send(`error BreakOutStrategy: ${error.toString()}`)
   }
 }
-export async function squeezeStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {
+export async function movingAverageXStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {
   try {
 
-    const lastHistory = candlesHistory[candlesHistory.length - 1]
-
-    const keyHigh = getKey(symbol, "240")
-    const HigherCandle = coinsMap.get(keyHigh)?.slice()
-
-    if (!HigherCandle) {
-      traderBoy().send(`error : highercandle not defined`)
-      return
-    }
-
-    // const HigherBBW = HigherCandle[HigherCandle.length - 1].indicators.bbw
-
-    // if (HigherBBW <= lastHistory.indicators.bbw) {
-    //   traderBoy().send(`squeezed: HigherBBW ${HigherBBW} , lastHistory.indicators.bbw ${lastHistory.indicators.bbw}`)
-    // }
-
-    // if (candlesHistory.filter(e => e.indicators.bbw).length >= 120) {
-    //   const highestBBW = candlesHistory.sort((a, b) => b.indicators.bbw - a.indicators.bbw)[0].indicators.bbw
-    //   if (lastHistory.indicators.bbw >= highestBBW)
-    // }
 
 
-    return
+    const [lastHistory, , ThirdHistory] = candlesHistory.slice().reverse()
+    const { kline, indicators: { ma } } = lastHistory
+
+    if (ma.long >= ma.medium) return
+
+    if (ma.short < ma.medium) return
+
+    if (ThirdHistory.indicators.ma.medium <= ThirdHistory.indicators.ma.short) return
+
+
+    // traderBoy().send(`averages X: ${JSON.stringify(ma)} ${symbol}`);
+
+    return "movingAverageX"
 
   } catch (error) {
     logger.error('Error handling squeezeStrategy:', error);
-    await traderBoy().send(`error squeezeStrategy: ${error.toString()}`)
+    traderBoy().send(`error squeezeStrategy: ${error.toString()}`)
   }
 }
+export async function testStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {
+  try {
+
+
+
+    const lastHistory = candlesHistory[candlesHistory.length - 1]
+    const prevHistory = candlesHistory[candlesHistory.length - 2]
+
+    // if (lastHistory.indicators.atr / lastHistory.indicators.band.sma < 0.0015) return
+    if (lastHistory.indicators.ma.medium > lastHistory.kline.close) return
+
+    const group = groupConsecutive([...candlesHistory].slice(-25).map(e => {
+      if (!e.heiken) return null
+      if (e.heiken.close > e.heiken.open) return 1
+      return 2
+    }).filter(e => e)).slice(1, -1).filter(e => e.includes(1))
+
+    const clean = group.every(e => e.length >= 4)
+
+    if (!clean) return
+
+
+    // if (prevHistory.heiken.close > prevHistory.heiken.open) return
+
+    if (lastHistory.heiken.close <= lastHistory.heiken.open) return
+
+
+
+    await Promise.all([
+      // GetKlineHistory("D", Options(symbol)),
+      // GetKlineHistory("240", Options(symbol)),
+      GetKlineHistory("60", Options(symbol)),
+      // GetKlineHistory("1", Options(symbol)),
+    ])
+
+    const key = getKey(symbol, '60')
+
+    const HighHistory = coinsMap.get(key)
+
+    if (!HighHistory || !HighHistory.length) {
+      console.count(symbol + " candlesHistory undef");
+    }
+
+    if (HighHistory[HighHistory.length - 1].indicators.trend !== "bullish")
+      return
+
+
+
+    // traderBoy().send(`should go long: ${JSON.stringify(lastHistory.heiken)} ${symbol}`);
+
+    return "breakOut"
+
+  } catch (error) {
+    logger.error('Error handling squeezeStrategy:', error);
+    traderBoy().send(`error squeezeStrategy: ${error.toString()}`)
+  }
+}
+

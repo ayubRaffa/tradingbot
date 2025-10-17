@@ -1,17 +1,42 @@
 
 
 import { RestClientV5 } from "bybit-api";
-import { Options, prepareOrder } from "./risk-manager";
+import { prepareOrder } from "./risk-manager";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
+import { WsOptions } from "./config";
 
 export default {
+  placeTrallingStop: async function (params: { symbol: string, trigger: number, xpercent: number }) {
+    const { price: trailingStop } = prepareOrder(params.symbol, params.xpercent * params.trigger / 100, 0)
+    traderBoy().send(`trailingStop: ${trailingStop}`);
+    try {
+      const order = await new RestClientV5(WsOptions).setTradingStop({
+        category: "spot",
+        symbol: params.symbol,
+        trailingStop: trailingStop.toString(),
+        // price: params.closePrice.toString()
+        // orderFilter: "StopOrder",
+        positionIdx: 0
+      })
+      traderBoy().send(`order.result: ${order.result}`);
+      console.log("🚀 ~ placeOrder ~ order:", order.result)
+      if (!order.result) throw order
+
+      return order.result
+    } catch (error) {
+      logger.error("🚀 ~ placeMarketOrder:", error)
+      await traderBoy().send(`error placeMarketOrder: ${error.toString()}`)
+      return null
+      // process.exit(1)
+    }
+  },
   placeMarketOrder: async function (params: { symbol: string, qty: number }) {
     const { qty } = prepareOrder(params.symbol, 0, params.qty,)
     logger.info("🚀 ~ qty: placeMarketOrder", qty)
     logger.info("🚀 ~ params.qty: placeMarketOrder", params.qty)
     try {
-      const order = await new RestClientV5(Options).submitOrder({
+      const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
         orderType: 'Market',
         symbol: params.symbol,
@@ -37,7 +62,7 @@ export default {
   FindOrder: async function (params: { orderId: string }) {
     logger.info("🚀 ~ orderId:", params.orderId)
     try {
-      const response = await new RestClientV5(Options).getHistoricOrders({
+      const response = await new RestClientV5(WsOptions).getHistoricOrders({
         category: "spot",
         orderId: params.orderId,
         // orderFilter: "Order"
@@ -60,7 +85,7 @@ export default {
       logger.info(`placeTakeProfit price: ${price}`);
       logger.info(`placeTakeProfit qty: ${qty}`);
 
-      const order = await new RestClientV5(Options).submitOrder({
+      const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
         symbol: params.symbol,
         orderType: 'Market',
@@ -86,7 +111,7 @@ export default {
       logger.info(`price: ${price}`);
       logger.info(`qty: ${qty}`);
 
-      const order = await new RestClientV5(Options).submitOrder({
+      const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
         symbol: params.symbol,
         orderType: 'Market',
@@ -97,7 +122,7 @@ export default {
         triggerDirection: 2,
         // timeInForce: "GTC"
       })
-      logger.info(`placesl order: ${order}`);
+      logger.info(`placesl order: ${JSON.stringify(order)}`);
       if (!order.result?.orderId) throw order
       return order.result.orderId
 
@@ -111,13 +136,13 @@ export default {
     const { price: newSL } = prepareOrder(params.symbol, params.nextSL, 0)
     logger.info(`newSL ${newSL}`)
     try {
-      const order = await new RestClientV5(Options).amendOrder({
+      const order = await new RestClientV5(WsOptions).amendOrder({
         category: "spot",
         symbol: params.symbol,
         orderId: params.sellOrderId,
         triggerPrice: newSL.toString(),
       })
-      logger.info(`amendorder order: ${order}`);
+      logger.info(`amendorder order: ${JSON.stringify(order)}`);
       if (!order.result?.orderId) throw order
 
       return order.result.orderId
@@ -128,14 +153,14 @@ export default {
   },
   cancelOrder: async function (params: { symbol: string, orderId: string }) {
     try {
-      const order = await new RestClientV5(Options).cancelOrder({
+      const order = await new RestClientV5(WsOptions).cancelOrder({
         category: "spot",
         symbol: params.symbol,
         orderId: params.orderId,
         orderFilter: "StopOrder",
       })
-      logger.info(`cancelorder: ${order}`);
-      if (!order.result?.orderId) throw order
+      logger.info(`cancelorder: ${JSON.stringify(order)}`);
+      if (!order.result?.orderId) throw order.result
       return order.result.orderId
     } catch (error) {
       logger.error(`cancel order error: ${error}`);
@@ -148,7 +173,7 @@ export default {
     try {
       const { qty } = prepareOrder(params.symbol, 0, params.qty)
 
-      const order = await new RestClientV5(Options).submitOrder({
+      const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
         symbol: params.symbol,
         side: "Sell",
@@ -156,7 +181,7 @@ export default {
         // timeInForce:"IOC",
         qty: qty.toString(),
       })
-      logger.info(`exit order: ${order}`);
+      logger.info(`exit order: ${JSON.stringify(order)}`);
       if (!order.result?.orderId) throw order
 
       return order.result.orderId

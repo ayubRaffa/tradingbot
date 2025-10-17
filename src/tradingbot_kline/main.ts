@@ -133,7 +133,7 @@ async function startMonitoring(): Promise<void> {
     await loadCoinsInstruments();
 
     // fetch history candles
-    await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL,)
+    await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL)
 
 
     await traderBoy().send(`
@@ -169,6 +169,7 @@ async function startMonitoring(): Promise<void> {
 
       // isMonitoring = false;
       closeWebSocket();
+      traderBoy().send(`\n🛑 Monitoring stopped`);
 
       console.log('\n🛑 Monitoring stopped');
       process.exit(0);

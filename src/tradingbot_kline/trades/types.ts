@@ -3,7 +3,28 @@
  */
 
 export interface Strateries {
-  name: "oversold" | "breakOut" | "MultiFrameAdx"
+  name: "oversold" | "breakOut" | "MultiFrameAdx" | "movingAverageX"
+}
+
+export interface InvestementValues {
+  symbol?: string;
+  sellingQty?: number;
+  // entryPrice?: number,,
+  orderId?: string;
+  triggerPrice?: number;
+  orderStatus: orderTopic["data"][number]["orderStatus"];
+  slId?: string;
+  /*   tpId?: string; */
+  timedOut?: boolean;
+  brokeEven?: boolean
+  highestPrice?: number
+  entryPosition?: {
+    ts: number;
+    size: number;
+    LastSL: number;
+    entry: number;
+    xPercent: number;
+  };
 }
 
 export interface TradeOrder {

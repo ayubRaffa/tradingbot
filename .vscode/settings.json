@@ -17,5 +17,5 @@
     "**/Thumbs.db": true,
     "node_modules": true
   },
-  "CodeGPT.apiKey": "OpenAI"
+  "workbench.settings.openDefaultKeybindings": true
 }

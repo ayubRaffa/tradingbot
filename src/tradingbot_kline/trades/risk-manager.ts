@@ -7,7 +7,7 @@ import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { InvestementValues, Strateries } from "./types";
 import orders from "./orders";
-import { addObjectToFile, floorToStep, getKey } from "tradingbot_kline/utiles";
+import { floorToStep } from "tradingbot_kline/utiles";
 import { default_Conf, WsOptions } from "./config";
 
 
@@ -48,6 +48,9 @@ export function loadStrategyConfigurations(
         // ON_TAKE_PROFIT: tp.oversold,
         TIMEOUT_CANDLE_COUNT: 2,
       };
+      break;
+    default:
+      strategy_conf = { ...default_Conf, strategy: "maAlign" }
       break;
   }
 }

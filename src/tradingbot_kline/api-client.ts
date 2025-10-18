@@ -49,7 +49,7 @@ export async function getSymbols(): Promise<TickerData[]> {
     if (response.retCode !== 0) {
       throw new Error(`API Error: ${response.retMsg}`);
     }
-    const stableCoins = ["USDCUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
+    const stableCoins = ["USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
     // Filter and process symbols based on volume
     const symbolData = response.result.list

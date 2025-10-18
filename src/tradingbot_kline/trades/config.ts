@@ -25,6 +25,6 @@ export const default_Conf = {
     MAX_SIZE: 1, // 100% of the total size
     // ON_TAKE_PROFIT: 0.05,//5%,
     EXCHANGE_FEE: 0.0011,
-    MAX_POSITION_HOLD: 1000 * 60 * 29, //29 min,
+    MAX_POSITION_HOLD: 1000 * 60 * 60, //29 min,
     TIMEOUT_CANDLE_COUNT: 1, //one candle
 };

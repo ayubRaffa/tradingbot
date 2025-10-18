@@ -3,13 +3,12 @@ import logger from './logger';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utiles';
 import { investedInstrument } from './trades/risk-manager';
-import { RedHeikenExitStrategy } from './strategies/exit';
-import { movingAverageXStrategy, MultiFrameAdxStrategy, OverSoldStrategy, testStrategy } from './strategies/entry';
+import { maAlignStrategy, movingAverageXStrategy, MultiFrameAdxStrategy } from './strategies/entry';
 import { BOT_CONFIG } from './config';
 import { Candidats } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { isNoisyMarket } from './regime';
+import { Market } from './regime';
 
 
 
@@ -85,7 +84,7 @@ export async function AnalyzeKline() {
 
   let entries = Array.from(coinsMap.entries())
 
-  entries = entries.filter(([k, CandlesHistory], i) => !isNoisyMarket(CandlesHistory.map(e => e.heiken), /* i < 20 && i > 10 && k */))
+  entries = entries.filter(([, CandlesHistory]) => !Market(CandlesHistory.map(e => e.heiken)).isNoisy)
 
   const atrSorted = entries
     .sort((a, b) => b[1][b[1].length - 1].indicators.atr / b[1][b[1].length - 1].kline.close - a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close)
@@ -98,7 +97,7 @@ export async function AnalyzeKline() {
       `);
   }
 
-  const highAtr = atrSorted.filter(a => a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close > 0.0015)
+  const highAtr = atrSorted.filter(a => a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close > 0.002)
 
 
   for await (const [key, CandlesHistory] of highAtr) {
@@ -108,7 +107,9 @@ export async function AnalyzeKline() {
 
     const s = await MultiFrameAdxStrategy(symbol, CandlesHistory)
       || await movingAverageXStrategy(symbol, CandlesHistory)
-      || await testStrategy(symbol, CandlesHistory)
+      || await maAlignStrategy(symbol, CandlesHistory)
+    // || await testStrategy(symbol, CandlesHistory)
+
 
     if (s) Candidats.push({ str: s, symbol })
 

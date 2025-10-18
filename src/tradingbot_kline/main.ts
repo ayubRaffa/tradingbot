@@ -169,7 +169,7 @@ async function startMonitoring(): Promise<void> {
 
       // isMonitoring = false;
       closeWebSocket();
-      traderBoy().send(`\n🛑 Monitoring stopped`);
+      await traderBoy().send(`\n🛑 Monitoring stopped`);
 
       console.log('\n🛑 Monitoring stopped');
       process.exit(0);

@@ -72,7 +72,17 @@ export async function handleTickers(res: tickersTopic) {
     // process.exit(1)
   }
 
-  const { entryPosition, triggerPrice, orderStatus, sellingQty, slId, symbol: investedS, brokeEven, highestPrice } = investedInstrument;
+  const { entryPosition,
+    strategy,
+    triggerPrice,
+    orderStatus,
+    sellingQty,
+    slId, symbol:
+    investedS,
+    brokeEven,
+    timedOut,
+    highestPrice
+  } = investedInstrument;
 
   if (investedS !== symbol) {
     traderBoy().send(`investedS!==symbol ${investedS}!==${symbol}`)
@@ -99,7 +109,7 @@ export async function handleTickers(res: tickersTopic) {
   }
 
   if (orderStatus === "Filled") {
-    traderBoy().send(`excuteTrade ${symbol},`)
+    traderBoy().send(`excuteTrade ${symbol}, ${strategy}`)
 
     const [stopLostId] = await Promise.all([
       orders.placeStopLoss({
@@ -168,12 +178,13 @@ export async function handleTickers(res: tickersTopic) {
         })
         updateInvestedS(symbol, { orderStatus: "Waiting" })
       }
-      else if (lastPrice > highestPrice) updateInvestedS(symbol, { highestPrice: lastPrice, orderStatus })
+      else if (lastPrice > (highestPrice || 0)) updateInvestedS(symbol, { highestPrice: lastPrice, orderStatus })
     }
 
     //seize prfit
     if (
-      entryPosition.ts + strategy_conf.MAX_POSITION_HOLD + extraTime <
+      !timedOut &&
+      entryPosition.ts + strategy_conf.MAX_POSITION_HOLD - 2_500 + extraTime <
       Date.now()
     ) {
       // passed nH after entry
@@ -181,10 +192,10 @@ export async function handleTickers(res: tickersTopic) {
 
       const candlesHistory = coinsMap.get(key);
       const isLowerHigh = candlesHistory.filter((c) => c.kline.close > lastPrice);
-      if (isLowerHigh.length) {
+      if (isLowerHigh.length < 1) {
         updateInvestedS(symbol, {
           timedOut: true,
-          orderStatus: "Untriggered"
+          orderStatus
         })
       } else {
         extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2;
@@ -247,6 +258,7 @@ export async function ExecuteTrade(
       xPercent,  //Math.abs(stop - close / close) * 100,
       ts,
     },
+    strategy,
     orderStatus: "Unfilled",
   });
 

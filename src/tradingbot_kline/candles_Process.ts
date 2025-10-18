@@ -5,6 +5,7 @@ import {
   calculateATR_Wilders,
   toHeikenAshi,
   calculateSMA,
+  calculateEMA,
 } from "./indicators";
 import { CoinMapData, KlineAlert, KlineData } from "./types";
 
@@ -34,8 +35,8 @@ export function updateHistory(
         atr: calculateATR_Wilders(klinesHistory),
         ...computeADX(klinesHistory),
         ma: {
-          short: calculateSMA(klinesHistory, 8),
-          medium: calculateSMA(klinesHistory, 35),
+          short: calculateEMA(klinesHistory, 8),
+          medium: calculateEMA(klinesHistory, 35),
           long: calculateSMA(klinesHistory, BOT_CONFIG.LIMIT_HISTORY - 2),
         }
       },

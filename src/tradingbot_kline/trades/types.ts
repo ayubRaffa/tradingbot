@@ -3,7 +3,7 @@
  */
 
 export interface Strateries {
-  name: "oversold" | "breakOut" | "MultiFrameAdx" | "movingAverageX"
+  name: "oversold" | "breakOut" | "MultiFrameAdx" | "movingAverageX" | "maAlign"
 }
 
 export interface InvestementValues {
@@ -18,6 +18,7 @@ export interface InvestementValues {
   timedOut?: boolean;
   brokeEven?: boolean
   highestPrice?: number
+  strategy?: Strateries["name"]
   entryPosition?: {
     ts: number;
     size: number;

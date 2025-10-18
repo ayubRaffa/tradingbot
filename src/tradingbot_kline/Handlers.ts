@@ -1,6 +1,6 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { OrderbookResponseV5 } from "bybit-api";
-import { AnalyzeKline, processKlineRawData } from "./kline-processor";
+import { AnalyzeKline, processKlineRawData } from "./kline_processor";
 import { TradeBuffer } from "./types";
 import { BOT_CONFIG } from "./config";
 import { detectBarrier } from "./orderbook_barrierd";

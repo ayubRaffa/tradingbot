@@ -12,7 +12,7 @@ export interface InvestementValues {
   // entryPrice?: number,,
   orderId?: string;
   triggerPrice?: number;
-  orderStatus: orderTopic["data"][number]["orderStatus"];
+  orderStatus?: orderTopic["data"][number]["orderStatus"];
   slId?: string;
   /*   tpId?: string; */
   timedOut?: boolean;

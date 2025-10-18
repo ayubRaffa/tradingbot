@@ -136,7 +136,7 @@ export function computeBBWPercent(candles: KlineData[], length = 20, mult = 2): 
 // ----------------------
 // 4) Filter orderbook to the dynamic window around midPrice.
 // Purpose: focus on the immediate liquidity that will affect a breakout.
-function filterOrderbookWindow(orderbook: OrderBook, midPrice: number, windowPct: number) {
+export function filterOrderbookWindow(orderbook: OrderBook, midPrice: number, windowPct: number) {
   const upLimit = midPrice * (1 + windowPct / 100);
   const downLimit = midPrice * (1 - windowPct / 100);
 
@@ -158,7 +158,7 @@ function filterOrderbookWindow(orderbook: OrderBook, midPrice: number, windowPct
 
 // ----------------------
 // 6) Compute imbalance metrics. Purpose: quantify which side has more obstructive liquidity.
-function computeImbalance(
+export function computeImbalance(
   asks: OrderLevel[],
   bids: OrderLevel[],
   useWeighted = true

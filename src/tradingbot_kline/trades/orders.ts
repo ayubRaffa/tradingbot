@@ -7,30 +7,6 @@ import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { WsOptions } from "./config";
 
 export default {
-  placeTrallingStop: async function (params: { symbol: string, trigger: number, xpercent: number }) {
-    const { price: trailingStop } = prepareOrder(params.symbol, params.xpercent * params.trigger / 100, 0)
-    traderBoy().send(`trailingStop: ${trailingStop}`);
-    try {
-      const order = await new RestClientV5(WsOptions).setTradingStop({
-        category: "spot",
-        symbol: params.symbol,
-        trailingStop: trailingStop.toString(),
-        // price: params.closePrice.toString()
-        // orderFilter: "StopOrder",
-        positionIdx: 0
-      })
-      traderBoy().send(`order.result: ${order.result}`);
-      console.log("🚀 ~ placeOrder ~ order:", order.result)
-      if (!order.result) throw order
-
-      return order.result
-    } catch (error) {
-      logger.error("🚀 ~ placeMarketOrder:", error)
-      await traderBoy().send(`error placeMarketOrder: ${error.toString()}`)
-      return null
-      // process.exit(1)
-    }
-  },
   placeMarketOrder: async function (params: { symbol: string, qty: number }) {
     const { qty } = prepareOrder(params.symbol, 0, params.qty,)
     logger.info("🚀 ~ qty: placeMarketOrder", qty)
@@ -54,7 +30,7 @@ export default {
       return order.result.orderId
     } catch (error) {
       logger.error("🚀 ~ placeMarketOrder:", error)
-      await traderBoy().send(`error placeMarketOrder: ${error.toString()}`)
+      await traderBoy().send(`error placeMarketOrder: ${error.retMsg.toString()}`)
       return null
       // process.exit(1)
     }
@@ -102,7 +78,7 @@ export default {
 
     } catch (error) {
       logger.error('Error placeTakeProfit:', error);
-      await traderBoy().send(`error: placeTakeProfit:  ${JSON.stringify(error)}`)
+      await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
     }
   },
   placeStopLoss: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
@@ -128,7 +104,7 @@ export default {
 
     } catch (error) {
       logger.error(`placesl error: ${error}`);
-      await traderBoy().send(`error: placeMarketOrder,  ${JSON.stringify(error)}`)
+      await traderBoy().send(`error: placeMarketOrder,  ${error.retMsg}}`)
       process.exit(1)
     }
   },
@@ -148,7 +124,7 @@ export default {
       return order.result.orderId
     } catch (error) {
       logger.error(`amend order error: ${error}`);
-      await traderBoy().send(`error amendOrder:   ${JSON.stringify(error)}`)
+      await traderBoy().send(`error amendOrder:   ${error.retMsg}`)
     }
   },
   cancelOrder: async function (params: { symbol: string, orderId: string }) {
@@ -160,10 +136,10 @@ export default {
         orderFilter: "StopOrder",
       })
       logger.info(`cancelorder: ${JSON.stringify(order)}`);
-      if (!order.result?.orderId) throw order.result
+      if (!order.result?.orderId) throw order
       return order.result.orderId
     } catch (error) {
-      logger.error(`cancel order error: ${error}`);
+      logger.error(`cancel order error: ${error.retMsg}`);
 
     }
   },
@@ -187,7 +163,7 @@ export default {
       return order.result.orderId
 
     } catch (error) {
-      logger.error(`exit error: ${error}`);
+      logger.error(`exit error: ${error.retMsg}`);
       await traderBoy().send(`error exit: ${JSON.stringify(error)}`)
     }
   }

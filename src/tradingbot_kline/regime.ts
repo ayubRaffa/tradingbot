@@ -89,9 +89,13 @@ export function Market(candles: OHLC[], symbol?: string) {
   // `);
 
   return {
-    isNoisy: NoisyByWicks.avg > 0.7
+    isHighlyNoisy: NoisyByWicks.avg > 0.7
       || NoisyByWicks.std > 0.4
       || VolatilityInconsistent > 1.1
-      || ColorFlipRate > 0.4
+      || ColorFlipRate > 0.4,
+    isNoisy: NoisyByWicks.avg > 0.65
+      || NoisyByWicks.std > 0.3
+      || VolatilityInconsistent > 1
+      || ColorFlipRate > 0.3,
   }
 }

@@ -107,6 +107,7 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
     // if (lastCandle.indicators.atr / lastCandle.indicators.band.sma < 0.0015) return
 
     //green candle
+    if (lastCandle.kline.close <= lastCandle.kline.open) return
     if (lastCandle.heiken.close <= lastCandle.heiken.open) return
 
 
@@ -317,6 +318,7 @@ export async function maAlignStrategy(symbol: string, candlesHistory: CoinMapDat
     const [lastHistory, secondHistory, ThirdHistory, ForthHistory] = candlesHistory.slice().reverse()
     const { indicators: { ma, trend } } = lastHistory
 
+    if (lastHistory.kline.close <= lastHistory.kline.open) return
     if (lastHistory.heiken.close <= lastHistory.heiken.open) return
 
     if (trend !== "bullish") return
@@ -339,8 +341,8 @@ export async function maAlignStrategy(symbol: string, candlesHistory: CoinMapDat
     return "maAlign"
 
   } catch (error) {
-    logger.error('Error handling squeezeStrategy:', error);
-    traderBoy().send(`error squeezeStrategy: ${error.toString()}`)
+    logger.error('Error handling maAlignStrategy:', error);
+    traderBoy().send(`error maAlignStrategy: ${error.toString()}`)
   }
 }
 export async function movingAverageXStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {
@@ -349,8 +351,9 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
 
     const [lastHistory, , ThirdHistory, ForthHistory] = candlesHistory.slice().reverse()
-    const { heiken, indicators: { ma } } = lastHistory
+    const { heiken, indicators: { ma }, kline } = lastHistory
 
+    if (kline.close <= kline.open) return
     if (heiken.close <= heiken.open) return
 
 
@@ -370,8 +373,8 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
     return "movingAverageX"
 
   } catch (error) {
-    logger.error('Error handling squeezeStrategy:', error);
-    traderBoy().send(`error squeezeStrategy: ${error.toString()}`)
+    logger.error('Error handling movingAverageXStrategy:', error);
+    traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)
   }
 }
 // export async function testStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {

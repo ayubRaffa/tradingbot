@@ -7,7 +7,7 @@ import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { InvestementValues, Strateries } from "./types";
 import orders from "./orders";
-import { floorToStep } from "tradingbot_kline/utiles";
+import { addObjectToFile, floorToStep, getKey } from "tradingbot_kline/utiles";
 import { default_Conf, WsOptions } from "./config";
 
 
@@ -26,27 +26,19 @@ export function loadStrategyConfigurations(
         ...default_Conf,
         strategy: "MultiFrameAdx",
         MAX_POSITION_HOLD: 1000 * 60 * 60,
-        // ON_TAKE_PROFIT: tp.MultiFrameAdx,
-        TIMEOUT_CANDLE_COUNT: 2,
       };
       break;
     case "movingAverageX":
       strategy_conf = {
         ...default_Conf,
         strategy: "movingAverageX",
-        // MAX_SIZE: 0.25,// 1/4 balance
-        // ON_TAKE_PROFIT: tp.breakOut
       };
       break;
     case "oversold":
       strategy_conf = {
         ...default_Conf,
         MAX_POSITION_HOLD: 1000 * 60 * 60,
-        MAX_LOST_PER_TRADE: 0.02,
-        MIN_LOST_PER_TRADE: 0.005,
         strategy: "oversold",
-        // ON_TAKE_PROFIT: tp.oversold,
-        TIMEOUT_CANDLE_COUNT: 2,
       };
       break;
     default:
@@ -83,12 +75,11 @@ export const updateInvestedS = (symbol: string, values: InvestementValues) => {
   // addObjectToFile(getKey(symbol), investedInstrument);
 };
 
-export async function CancelInvestment(symbol: string) {
+export async function CancelInvestment(symbol: string, reason?: string) {
   if (investedInstrument?.symbol !== symbol) {
     traderBoy().send(`CancelInvestment investedInstrument?.symbol !== symbol ${investedInstrument?.symbol} ${symbol} `)
     return
   }
-
   const slId = investedInstrument?.slId;
   investedInstrument = null;
   unsubscribeFromTickers([symbol]);
@@ -103,7 +94,7 @@ export async function CancelInvestment(symbol: string) {
   //     symbol,
   //     orderId: tpId,
   //   });
-  logger.info("investment canceled", symbol);
+  traderBoy().send(`invest cancled: ${reason || ""}`);
 }
 
 export const AvailableBalance: (newBalance?: number) => number | Promise<number> = async (b) => {
@@ -134,7 +125,8 @@ export async function decideEntry(
   const minSize = 1.5;
   const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1); // + priceChange * 0.1
   const atrPct = (atr * 100) / currentPrice;
-  const xPercent = atrPct * 1.5
+  let xPercent = Math.max(atrPct * 1.5, strategy_conf.MIN_LOST_PER_TRADE_PCT)
+  xPercent = Math.min(Math.abs(xPercent), strategy_conf.MAX_LOST_PER_TRADE_PCT); //max lost in a trade
   const stop = computeSteppedSL(entry, currentPrice, xPercent);
   const risk = entry - stop;
   const dollarRisk = (maxSize * riskPct) / 100;
@@ -167,9 +159,7 @@ export function computeSteppedSL(
   currentPrice: number,
   xPercent: number
 ): number {
-  let x = Math.min(Math.abs(xPercent) / 100, strategy_conf.MAX_LOST_PER_TRADE); //max lost in a trade
-
-  x = Math.max(x, strategy_conf.MIN_LOST_PER_TRADE);
+  const x = xPercent / 100
 
   // Initial SL: entry - x%
   let sl = entryPrice * (1 - x);

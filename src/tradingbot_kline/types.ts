@@ -122,11 +122,7 @@ export interface indicators {
     long: number,
     medium: number
   }
-  // regime: {
-  //   atr: number
-  //   trend: "long" | "short"
-  //   adx: number
-  // }
+
 }
 
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
@@ -135,6 +131,7 @@ export interface CoinMapData {
   kline: KlineData,
   indicators?: indicators,
   trades?: trades,
+
   heiken?: { open: number, close: number, high: number, low: number }
 }
 

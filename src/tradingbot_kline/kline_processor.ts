@@ -1,4 +1,5 @@
-import { KlineData, OrderBook } from './types';
+/* eslint-disable no-unused-vars */
+import { KlineData } from './types';
 import logger from './logger';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utiles';
@@ -9,9 +10,7 @@ import { Candidats } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
 import { Market } from './regime';
-import { restClient } from './api-client';
-import { OrderbookResponseV5 } from 'bybit-api';
-
+import { GetKlineHistory, restClient } from './api-client';
 
 
 export let processedKlines = 0
@@ -66,7 +65,7 @@ export function processKlineRawData(data): boolean | null {
     }
 }
 
-let v = true
+// let v = true
 export async function AnalyzeKline() {
 
     // if (
@@ -85,23 +84,33 @@ export async function AnalyzeKline() {
 
 
     let entries = Array.from(coinsMap.entries())
+    entries = entries.filter(([k, CandlesHistory]) => {
+        const m = Market(CandlesHistory.map(e => e.heiken))
+        const hn = m.isHighlyNoisy
+        const n = m.isNoisy
+        const w = m.isWickNoisy
+        // if (n && !hn) traderBoy().send(`${k}: ${m.noises}`);
+        if (n && !w) traderBoy().send(`${k}: ${m.noises}`);
+        return !w
+    })
 
-    entries = entries.filter(([, CandlesHistory]) => !Market(CandlesHistory.map(e => e.heiken)).isHighlyNoisy)
+    // if (v) {
+    //     v = false
+    //     const atrSorted = entries
+    //         .sort((a, b) => b[1][b[1].length - 1].indicators.atr / b[1][b[1].length - 1].kline.close - a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close)
 
-    // const atrSorted = entries
-    //     .sort((a, b) => b[1][b[1].length - 1].indicators.atr / b[1][b[1].length - 1].kline.close - a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close)
+    //     //     const leastNoisyMarkets = entries
+    //     //         .filter(([, CandlesHistory]) => !Market(CandlesHistory.map(e => e.heiken)).isHighlyNoisy && CandlesHistory[CandlesHistory.length - 1].indicators.atr / CandlesHistory[CandlesHistory.length - 1].kline.close > 0.004)
+    //     traderBoy().send(`atrSorted: 
+    //       ${JSON.stringify(atrSorted.map(e => e[0]))}
+    //       `);
+    // }
 
 
-    if (v) {
-        v = false
-        const leastNoisyMarkets = entries
-            .filter(([, CandlesHistory]) => !Market(CandlesHistory.map(e => e.heiken)).isNoisy && CandlesHistory[CandlesHistory.length - 1].indicators.atr / CandlesHistory[CandlesHistory.length - 1].kline.close > 0.004)
-        traderBoy().send(`leastNoisyMarkets: 
-      ${JSON.stringify(leastNoisyMarkets.map(e => e[0]))}
-      `);
-    }
+
 
     const highAtr = entries.filter(a => a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close > 0.002)
+    traderBoy().send(`highAtr.length: ${highAtr.length}`);
 
 
     for await (const [key, CandlesHistory] of highAtr) {
@@ -155,11 +164,11 @@ async function decidyInstrument(candidats: typeof Candidats) {
 
     //* btc directional agreement
     // await Promise.all([
-    //   GetKlineHistory("1", { symbols: [candidat.symbol], preorityzeHeiken: true }),
-    //   GetKlineHistory("1", { symbols: ["BTCUSDT"], preorityzeHeiken: true })
+    //     //   GetKlineHistory("1", { symbols: [candidat.symbol] }),
+    //     GetKlineHistory("1", { symbols: ["BTCUSDT"] })
     // ])
 
-    // const btc = coinsMap.get(getKey("BTCUSDT", "1")).map(e => e.heiken).filter(e => !!e)
+
     // const coin = coinsMap.get(getKey(candidat.symbol, "1")).map(e => e.heiken).filter(e => !!e)
 
     // if (btc.length >= 25 && coin.length >= 25) {
@@ -169,53 +178,11 @@ async function decidyInstrument(candidats: typeof Candidats) {
 
 
 
+
+    const ha = coinsMap.get(getKey(candidat.symbol)).slice().map(e => e.heiken)
+    traderBoy().send(`market ${candidat.symbol}: ${Market(ha).noises}`);
+
+
     ExecuteTrade(candidat.symbol, candidat.str)
 }
 
-export async function getMaxPositionSize(symbol: string, lastPrice: number, windowPct: number) {
-
-    const { result } = await restClient.getOrderbook({ symbol, category: "spot", limit: 200 })
-
-
-    // const d: OrderbookResponseV5 = Array.isArray(msg.data) ? msg.data[0] : msg.data;
-    if (result && result.a && result.b) {
-        // convert strings to numbers and store
-        const asks = (result.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
-        const bids = (result.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
-
-
-        // if confirming, update last snapshot for later assessment
-
-        // return computeOrderbookImbalance({ bids, asks }, lastPrice, IMB_PCT, IMB_TOP_LEVELS);
-
-        // const asks = (d.a as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
-        // const bids = (d.b as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
-        //
-        const orderbook = { bids, asks };
-        const midPrice = lastPrice;
-        const candles = coinsMap.get(getKey(result.s)).map(e => e.kline)
-        const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
-
-        const upLimit = midPrice * (1 + windowPct / 100);
-        const downLimit = midPrice * (1 - windowPct / 100);
-
-        const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-        console.log("🚀 ~ getMaxPositionSize ~ asksInWindow:", asksInWindow)
-        const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
-        // const { asksInWindow, bidsInWindow } = filterOrderbookWindow(orderbook, midPrice, windowPrc)
-
-        const accumulatedAsksSizes = asksInWindow.reduce((a, c) => a + c[1], 0)
-        console.log("🚀 ~ getMaxPositionSize ~ accumulatedAsksSizes:", accumulatedAsksSizes)
-
-        return { accumulatedAsksSizes }
-
-    }
-}
-// function filterOrderbookWindow(orderbook: OrderBook, midPrice: number, windowPct: number) {
-//     const upLimit = midPrice * (1 + windowPct / 100);
-//     const downLimit = midPrice * (1 - windowPct / 100);
-
-//     const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-//     const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
-//     return { asksInWindow, bidsInWindow };
-// }

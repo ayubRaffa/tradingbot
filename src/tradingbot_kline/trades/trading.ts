@@ -19,7 +19,7 @@ import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { WsOptions } from "./config";
-import { getMaxPositionSize } from "tradingbot_kline/kline_processor";
+import { getMaxPositionSize } from "tradingbot_kline/indicators";
 
 let extraTime = 0;
 
@@ -98,13 +98,14 @@ export async function handleTickers(res: tickersTopic) {
     if (lastPrice >= entryPosition.entry) {
       const { accumulatedAsksSizes } = await getMaxPositionSize(symbol, lastPrice, entryPosition.xPercent / 10)
 
-      const qty = Math.min(accumulatedAsksSizes * lastPrice || entryPosition.size, entryPosition.size);
-      // todo  cancel if qty = 0
+      let qty = Math.min(accumulatedAsksSizes * lastPrice, entryPosition.size);
+      if (qty < 5) return CancelInvestment(symbol, "low liquidity")
+
+
 
       traderBoy().send(`
           accumulatedAsksSizes: ${accumulatedAsksSizes * lastPrice} usdt
-          size: ${entryPosition.size}
-          xpercent/10: ${entryPosition.xPercent / 10}
+          lastPrice: ${lastPrice}
          `);
 
       updateInvestedS(symbol, {
@@ -163,11 +164,6 @@ export async function handleTickers(res: tickersTopic) {
     const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
     if (nextSL > entryPosition.LastSL) {
       //todo await amendOrder
-      orders.amendOrder({
-        symbol,
-        sellOrderId: slId,
-        nextSL
-      })
       updateInvestedS(symbol, {
         entryPosition: {
           ...entryPosition,
@@ -175,6 +171,12 @@ export async function handleTickers(res: tickersTopic) {
         },
         orderStatus,
       })
+      orders.amendOrder({
+        symbol,
+        sellOrderId: slId,
+        nextSL
+      })
+
 
       if (!brokeEven && nextSL >= triggerPrice) {
         updateInvestedS(symbol, {

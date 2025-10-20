@@ -351,10 +351,12 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
 
     const [lastHistory, , ThirdHistory, ForthHistory] = candlesHistory.slice().reverse()
-    const { heiken, indicators: { ma }, kline } = lastHistory
+    const { heiken, indicators: { ma, trend }, kline } = lastHistory
 
     if (kline.close <= kline.open) return
     if (heiken.close <= heiken.open) return
+
+    if (trend === "bearish") return
 
 
     if (ma.long >= ma.medium) return

@@ -9,6 +9,7 @@ import { InvestementValues, Strateries } from "./types";
 import orders from "./orders";
 import { addObjectToFile, floorToStep, getKey } from "tradingbot_kline/utiles";
 import { default_Conf, WsOptions } from "./config";
+import { coinsMap } from "tradingbot_kline/candles_Process";
 
 
 
@@ -58,6 +59,7 @@ export const createInvestmentS = (symbol: string) => {
     traderBoy().send(`investedins already exist: ${investedInstrument.toString()}`)
     return
   }
+
   investedInstrument = { orderStatus: "Waiting", symbol };
 }
 
@@ -72,7 +74,6 @@ export const updateInvestedS = (symbol: string, values: InvestementValues) => {
       investedInstrument[v] = values[v];
     }
   });
-  // addObjectToFile(getKey(symbol), investedInstrument);
 };
 
 export async function CancelInvestment(symbol: string, reason?: string) {
@@ -81,11 +82,10 @@ export async function CancelInvestment(symbol: string, reason?: string) {
     return
   }
   const slId = investedInstrument?.slId;
-  investedInstrument = null;
   unsubscribeFromTickers([symbol]);
 
   if (slId)
-    await orders.cancelOrder({
+    orders.cancelOrder({
       symbol,
       orderId: slId,
     });
@@ -94,7 +94,17 @@ export async function CancelInvestment(symbol: string, reason?: string) {
   //     symbol,
   //     orderId: tpId,
   //   });
-  traderBoy().send(`invest cancled: ${reason || ""}`);
+  const key = getKey("BTCUSDT")
+  const btc = coinsMap.get(key)
+  if (btc) {
+    const { kline: { close }, indicators: { trend, adx, ma } } = btc[btc.length - 1]
+    addObjectToFile(getKey(symbol), { investedInstrument, btcMarket: { adx, trend, upTrend: ma.medium < close } });
+  } else traderBoy().send(`btc: ${btc}`);
+
+  investedInstrument = null;
+
+  if (reason)
+    traderBoy().send(`invest cancled: ${reason}`);
 }
 
 export const AvailableBalance: (newBalance?: number) => number | Promise<number> = async (b) => {
@@ -110,8 +120,17 @@ export const AvailableBalance: (newBalance?: number) => number | Promise<number>
   }
 };
 
-const maxSizeFn = async () =>
-  (await AvailableBalance()) * strategy_conf.MAX_SIZE;
+const maxSizeFn = async () => {
+  let multipl = strategy_conf.SIZE_MULTI
+  const key = getKey("BTCUSDT")
+  const btc = coinsMap.get(key)
+  if (btc) {
+    const { kline: { close }, indicators: { trend, ma } } = btc[btc.length - 1]
+    if (trend === "bearish" || ma.long > close)
+      multipl = multipl / 2
+  }
+  return (await AvailableBalance()) * multipl;
+}
 
 export async function decideEntry(
   currentPrice: number,
@@ -119,9 +138,14 @@ export async function decideEntry(
   priceChange: number,
   atr: number
 ) {
+
+
+
+
   const riskPct = strategy_conf.RISK_CAPITAL * 100; // qte willing to loss every trade
 
   const maxSize = await maxSizeFn();
+
   const minSize = 1.5;
   const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1); // + priceChange * 0.1
   const atrPct = (atr * 100) / currentPrice;

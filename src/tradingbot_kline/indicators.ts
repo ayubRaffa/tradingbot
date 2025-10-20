@@ -3,12 +3,52 @@
  */
 
 
+import { restClient } from './api-client';
 import { coinsMap } from './candles_Process';
 import { BOT_CONFIG } from './config';
 import logger from './logger';
 import { BollingerBand, CoinMapData, KlineData } from './types';
+import { getKey } from './utiles';
+
+export async function getMaxPositionSize(symbol: string, lastPrice: number, windowPct: number) {
+
+  const { result } = await restClient.getOrderbook({ symbol, category: "spot", limit: 200 })
 
 
+  // const d: OrderbookResponseV5 = Array.isArray(msg.data) ? msg.data[0] : msg.data;
+  if (result && result.a && result.b) {
+    // convert strings to numbers and store
+    const asks = (result.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+    const bids = (result.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+
+
+    // if confirming, update last snapshot for later assessment
+
+    // return computeOrderbookImbalance({ bids, asks }, lastPrice, IMB_PCT, IMB_TOP_LEVELS);
+
+    // const asks = (d.a as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
+    // const bids = (d.b as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
+    //
+    const orderbook = { bids, asks };
+    const midPrice = lastPrice;
+    const candles = coinsMap.get(getKey(result.s)).map(e => e.kline)
+    const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
+
+    const upLimit = midPrice * (1 + windowPct / 100);
+    const downLimit = midPrice * (1 - windowPct / 100);
+
+    const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+    console.log("🚀 ~ getMaxPositionSize ~ asksInWindow:", asksInWindow)
+    const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+    // const { asksInWindow, bidsInWindow } = filterOrderbookWindow(orderbook, midPrice, windowPrc)
+
+    const accumulatedAsksSizes = asksInWindow.reduce((a, c) => a + c[1], 0)
+    console.log("🚀 ~ getMaxPositionSize ~ accumulatedAsksSizes:", accumulatedAsksSizes)
+
+    return { accumulatedAsksSizes }
+
+  }
+}
 
 function safeAvg(arr: number[]): number {
   if (!arr.length) return 0;

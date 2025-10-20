@@ -58,7 +58,7 @@ function getColorFlipRate(candles: OHLC[], window: number): number {
 }
 
 
-export function Market(candles: OHLC[], symbol?: string) {
+export function Market(candles: OHLC[]) {
   const NoisyByWicks = WickDispersionAndAverageNoise(candles, 15)
   // const NoisyByWickDispersion = WickDispersionNoisy(candles, 15)
   const VolatilityInconsistent = InconsistentVolatility(candles, 15)
@@ -67,35 +67,25 @@ export function Market(candles: OHLC[], symbol?: string) {
 
 
 
-  // // Normalize each component to 0–1
-  // const colorScore = Math.min(ColorFlipRate / 0.4, 1);
-  // const bodyScore = 1 - Math.min(NoisyByWicks.avg / 0.72, 1); // small body = noisy
-  // const wickScore = Math.min(NoisyByWicks.std / 0.4, 1);
-  // const VolatilityScore = 1 - Math.min(VolatilityInconsistent / 1.1, 1); // small body = noisy
-
-  // // Weighted total noise score
-  // const totalNoise = (
-  //   0.3 * VolatilityScore +
-  //   0.25 * wickScore +
-  //   0.25 * bodyScore +
-  //   0.2 * colorScore
-  // );
-
-  // console.log(`  ${symbol}
-  // noisyByWicks 0.4: ${NoisyByWicks.avg}
-  // NoisyByWickDispersion 0.75: ${NoisyByWicks.std}
-  // VolatilityInconsistent 1.1: ${VolatilityInconsistent}
-  // ColorFlipRate 0.4: ${ColorFlipRate}
-  // `);
-
   return {
-    isHighlyNoisy: NoisyByWicks.avg > 0.7
+    isHighlyNoisy: NoisyByWicks.avg > 0.75
       || NoisyByWicks.std > 0.4
       || VolatilityInconsistent > 1.1
-      || ColorFlipRate > 0.4,
+      || ColorFlipRate > 0.35,
     isNoisy: NoisyByWicks.avg > 0.65
       || NoisyByWicks.std > 0.3
-      || VolatilityInconsistent > 1
+      || VolatilityInconsistent > 0.95
       || ColorFlipRate > 0.3,
+    isWickNoisy: NoisyByWicks.avg > 0.6
+      || NoisyByWicks.std > 0.35
+      || VolatilityInconsistent > 1.2
+      || ColorFlipRate > 0.3,
+    noises: `
+    NoisyByWicks: ${NoisyByWicks.avg}
+    std: ${NoisyByWicks.std}
+    VolatilityInconsistent: ${VolatilityInconsistent}
+    ColorFlipRate: ${ColorFlipRate}
+    
+    `
   }
 }

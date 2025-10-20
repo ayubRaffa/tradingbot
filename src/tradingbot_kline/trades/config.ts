@@ -22,7 +22,7 @@ export const default_Conf = {
     RISK_CAPITAL: 0.025, // Slightly reduced risk for better drawdown control
     MAX_LOST_PER_TRADE_PCT: 8,
     MIN_LOST_PER_TRADE_PCT: 1,
-    MAX_SIZE: 1, // 100% of the total size
+    SIZE_MULTI: 1, // 100% of the total size
     // ON_TAKE_PROFIT: 0.05,//5%,
     EXCHANGE_FEE: 0.001,
     MAX_POSITION_HOLD: 1000 * 60 * 60, //29 min,

@@ -8,6 +8,7 @@ import {
   calculateEMA,
 } from "./indicators";
 import { CoinMapData, KlineAlert, KlineData } from "./types";
+import { getKey } from "./utiles";
 
 export const coinsMap = new Map<string, CoinMapData[]>();
 
@@ -26,15 +27,16 @@ export function updateHistory(
 
   if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 3) {
     const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
-
+    const heiken = !omitHeiken ? toHeikenAshi(klinesHistory) : undefined
     history.push({
       kline,
-      heiken: !omitHeiken ? toHeikenAshi(klinesHistory) : undefined,
+      heiken,
       indicators: {
         band: computeBollingerBand(klinesHistory),//: undefined,//todo
         atr: calculateATR_Wilders(klinesHistory),
         ...computeADX(klinesHistory),
         ma: {
+          heikenMa: calculateSMA(history.map(e => e.heiken).concat(heiken), 8),
           short: calculateEMA(klinesHistory, 8),
           medium: calculateEMA(klinesHistory, 35),
           long: calculateSMA(klinesHistory, BOT_CONFIG.LIMIT_HISTORY - 2),
@@ -54,3 +56,15 @@ export function updateHistory(
     coinsMap.set(key, history.slice(-BOT_CONFIG.LIMIT_HISTORY - 10));
   }
 }
+
+
+export function isBtcTrending() {
+  const btc = coinsMap.get(getKey("BTCUSDT"))
+  if (btc) {
+    const { kline: { close }, indicators: { trend, ma } } = btc[btc.length - 1]
+    if (trend === "bearish" || ma.medium > ma.short)
+      return false
+    return true
+  }
+  return null
+};

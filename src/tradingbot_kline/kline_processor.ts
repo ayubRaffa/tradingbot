@@ -4,7 +4,7 @@ import logger from './logger';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utiles';
 import { investedInstrument } from './trades/risk-manager';
-import { maAlignStrategy, movingAverageXStrategy, MultiFrameAdxStrategy } from './strategies/entry';
+import { maAlignStrategy, movingAverageXStrategy, MultiFrameAdxStrategy, OverSoldStrategy } from './strategies/entry';
 import { BOT_CONFIG } from './config';
 import { Candidats } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
@@ -83,45 +83,30 @@ export async function AnalyzeKline() {
     ) return
 
 
-    let entries = Array.from(coinsMap.entries())
-    entries = entries.filter(([k, CandlesHistory]) => {
-        const m = Market(CandlesHistory.map(e => e.heiken))
-        const hn = m.isHighlyNoisy
-        const n = m.isNoisy
-        const w = m.isWickNoisy
-        // if (n && !hn) traderBoy().send(`${k}: ${m.noises}`);
-        if (n && !w) traderBoy().send(`${k}: ${m.noises}`);
-        return !w
-    })
+    const entries = Array.from(coinsMap.entries())
+        .filter(([, c]) => {
+            const m = Market(c.map(e => e.heiken))
+            const n = m.isNoisy
+            const isHighAtr = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close > 0.0015
 
-    // if (v) {
-    //     v = false
-    //     const atrSorted = entries
-    //         .sort((a, b) => b[1][b[1].length - 1].indicators.atr / b[1][b[1].length - 1].kline.close - a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close)
-
-    //     //     const leastNoisyMarkets = entries
-    //     //         .filter(([, CandlesHistory]) => !Market(CandlesHistory.map(e => e.heiken)).isHighlyNoisy && CandlesHistory[CandlesHistory.length - 1].indicators.atr / CandlesHistory[CandlesHistory.length - 1].kline.close > 0.004)
-    //     traderBoy().send(`atrSorted: 
-    //       ${JSON.stringify(atrSorted.map(e => e[0]))}
-    //       `);
-    // }
+            return !n && isHighAtr
+        })
 
 
 
-
-    const highAtr = entries.filter(a => a[1][a[1].length - 1].indicators.atr / a[1][a[1].length - 1].kline.close > 0.002)
-    traderBoy().send(`highAtr.length: ${highAtr.length}`);
+    traderBoy().send(`highAtr.length: ${entries.length}`);
 
 
-    for await (const [key, CandlesHistory] of highAtr) {
+    for await (const [key, c] of entries) {
         const symbol = getSymbol(key)
 
 
 
-        const s = await MultiFrameAdxStrategy(symbol, CandlesHistory)
-            || await movingAverageXStrategy(symbol, CandlesHistory)
-            || await maAlignStrategy(symbol, CandlesHistory)
-        // || await testStrategy(symbol, CandlesHistory)
+        const s = await MultiFrameAdxStrategy(symbol, c)
+            || await movingAverageXStrategy(symbol, c)
+            || await maAlignStrategy(symbol, c)
+            || await OverSoldStrategy(symbol,c)
+        // || await testStrategy(symbol, c)
 
 
         if (s) Candidats.push({ str: s, symbol })

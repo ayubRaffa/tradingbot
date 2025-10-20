@@ -7,7 +7,7 @@ import { restClient } from './api-client';
 import { coinsMap } from './candles_Process';
 import { BOT_CONFIG } from './config';
 import logger from './logger';
-import { BollingerBand, CoinMapData, KlineData } from './types';
+import { BollingerBand, CoinMapData, KlineData, OHLC } from './types';
 import { getKey } from './utiles';
 
 export async function getMaxPositionSize(symbol: string, lastPrice: number, windowPct: number) {
@@ -38,12 +38,10 @@ export async function getMaxPositionSize(symbol: string, lastPrice: number, wind
     const downLimit = midPrice * (1 - windowPct / 100);
 
     const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-    console.log("🚀 ~ getMaxPositionSize ~ asksInWindow:", asksInWindow)
     const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
     // const { asksInWindow, bidsInWindow } = filterOrderbookWindow(orderbook, midPrice, windowPrc)
 
     const accumulatedAsksSizes = asksInWindow.reduce((a, c) => a + c[1], 0)
-    console.log("🚀 ~ getMaxPositionSize ~ accumulatedAsksSizes:", accumulatedAsksSizes)
 
     return { accumulatedAsksSizes }
 
@@ -218,7 +216,7 @@ export function computeRSI(candles: KlineData[], period, N = 0,): number | null 
 /**
  * Calculates Simple Moving Average (SMA)
  */
-export function calculateSMA(prices: KlineData[], period: number): number {
+export function calculateSMA(prices: OHLC[], period: number): number {
   if (prices.length < period) return 0;
 
   const sum = prices.slice(-period).reduce((total, kline) => total + kline.close, 0);
@@ -228,7 +226,7 @@ export function calculateSMA(prices: KlineData[], period: number): number {
 /**
  * Calculates Exponential Moving Average (EMA)
  */
-export function calculateEMA(kline: KlineData[], period: number): number {
+export function calculateEMA(kline: OHLC[], period: number): number {
   const prices = kline.map(e => e.close)
   if (prices.length < period) return 0;
 

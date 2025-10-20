@@ -65,7 +65,7 @@ export function Market(candles: OHLC[]) {
   const ColorFlipRate = getColorFlipRate(candles, 15)
 
 
-
+  if (NoisyByWicks.avg === 0 || NoisyByWicks.std === 0) return { isHighlyNoisy: true, isNoisy: true, isWickNoisy: true }
 
   return {
     isHighlyNoisy: NoisyByWicks.avg > 0.75
@@ -77,9 +77,9 @@ export function Market(candles: OHLC[]) {
       || VolatilityInconsistent > 0.95
       || ColorFlipRate > 0.3,
     isWickNoisy: NoisyByWicks.avg > 0.6
-      || NoisyByWicks.std > 0.35
+      || NoisyByWicks.std > 0.3
       || VolatilityInconsistent > 1.2
-      || ColorFlipRate > 0.3,
+      || ColorFlipRate > 0.35,
     noises: `
     NoisyByWicks: ${NoisyByWicks.avg}
     std: ${NoisyByWicks.std}

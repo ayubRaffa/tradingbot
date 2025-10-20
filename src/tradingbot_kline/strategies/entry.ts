@@ -8,85 +8,46 @@ import logger from "../logger"
 import { CoinMapData } from "../types"
 import { getKey } from "../utiles"
 
-
-
 const Options = (symbol: string) => ({ symbols: [symbol], UnConfirmed: true, omitHeiken: true })
 
 
 export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): Promise<Strateries["name"]> {
   try {
 
-    const lastCandle = History[History.length - 1]
-    const prevCandle = History[History.length - 2]
-    const ThirdCandle = History[History.length - 3]
+    const [lastCandle, prevCandle, ThirdCandle] = History.slice().reverse()
 
+    if (lastCandle.indicators.ma.heikenMa < lastCandle.indicators.band.lower) return
 
-
-    // const [lastCandle, prevCandle, ThirdHistory, ForthHistory] = History.slice().reverse()
+    if (
+      prevCandle.indicators.ma.heikenMa > prevCandle.indicators.band.lower
+      && ThirdCandle.indicators.ma.heikenMa > ThirdCandle.indicators.band.lower
+    ) return
 
 
     //*green Candle
     if (lastCandle.heiken.close <= lastCandle.heiken.open) return
+    if (lastCandle.kline.close <= lastCandle.kline.open) return
 
     //*above lower band
     if (lastCandle.heiken.close <= lastCandle.indicators.band.lower) return
 
 
-    //*previous candles bellow lower band
-    if (
-      !(prevCandle.indicators.band.lower > prevCandle.heiken.low
-        || ThirdCandle.indicators.band.lower > ThirdCandle.heiken.low)
-    ) return
+    // //*previous candles bellow lower band
+    // if (
+    //   !(prevCandle.indicators.band.lower > prevCandle.heiken.low
+    //     || ThirdCandle.indicators.band.lower > ThirdCandle.heiken.low)
+    // ) return
 
-
-
-    // if (lastCandle.indicators.adx < 25) return
-
-    //*bb break
-    // if (!(lastCandle.indicators.band.lower > lastCandle.kline.open && lastCandle.indicators.band.lower < lastCandle.kline.close))
-    //   return
 
 
     await Promise.all([
-      // GetKlineHistory("D", Options(symbol)),
-      // GetKlineHistory("240", Options(symbol)),
       GetKlineHistory("60", Options(symbol)),
-      // GetKlineHistory("1", Options(symbol)),
     ])
 
-    // const keyHigh = getKey(symbol, '240')
     const key = getKey(symbol, '60')
-    // const Dkey = getKey(symbol, 'D')
-    // const keyTiny = getKey(symbol, '1')
-    // 
-    // const HigherCandleHistory = coinsMap.get(keyHigh).slice().reverse()
     const CandleHistory = coinsMap.get(key).slice().reverse()
-    // const DCandleHistory = coinsMap.get(Dkey).slice().reverse()
-    // const TinyCandleHistory = coinsMap.get(keyTiny).slice().reverse()
 
-    // coinsMap.delete(keyHigh)
-    // coinsMap.delete(Dkey)
-    // coinsMap.delete(key)
-
-
-    if (
-      !(
-        // HigherCandleHistory[1].indicators.trend === "bullish" && (HigherCandleHistory[1].indicators.adx > HigherCandleHistory[2].indicators.adx)
-        // && DCandleHistory[0].indicators.trend === "bullish" && (DCandleHistory[0].indicators.adx > DCandleHistory[1].indicators.adx)
-        // CandleHistory[1].indicators.trend === "bullish" && (CandleHistory[1].indicators.adx > CandleHistory[2].indicators.adx)
-        // || CandleHistory[2].indicators.trend === "bullish" && (CandleHistory[2].indicators.adx > CandleHistory[3].indicators.adx)
-        // && TinyCandleHistory[0].indicators.trend === "bullish" && (TinyCandleHistory[1].indicators.adx > TinyCandleHistory[2].indicators.adx)
-        CandleHistory[0].indicators.trend === "bullish"
-      )
-    ) return
-
-
-
-
-    // traderBoy().send(`
-    //   OverSoldStrategy: ${symbol}
-    //   `
-    // )
+    if (CandleHistory[0].indicators.trend === "bearish" && CandleHistory[1].indicators.trend === "bearish") return
 
 
     return "oversold"

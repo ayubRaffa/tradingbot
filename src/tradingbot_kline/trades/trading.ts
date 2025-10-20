@@ -34,14 +34,6 @@ PrivateWsClient.on("update", async (res) => {
       res as executionTopic
     ).data[0];
     if (side === "Buy")
-      // if (!investedInstrument) {
-      //   const EntryData = await decideEntry(close, high, close - open);
-      //   if (!EntryData) return;
-      //   const { entry, size, stop /*  Tp */, xPercent } = EntryData;
-      //   traderBoy().send(`stop ${stop}`)
-      //   const ts = Date.now();
-      //   createInvestmentS(symbol)
-      // }
       updateInvestedS(symbol, {
         orderId,
         triggerPrice: +execPrice,
@@ -98,7 +90,7 @@ export async function handleTickers(res: tickersTopic) {
     if (lastPrice >= entryPosition.entry) {
       const { accumulatedAsksSizes } = await getMaxPositionSize(symbol, lastPrice, entryPosition.xPercent / 10)
 
-      let qty = Math.min(accumulatedAsksSizes * lastPrice, entryPosition.size);
+      const qty = Math.min(accumulatedAsksSizes * lastPrice, entryPosition.size);
       if (qty < 5) return CancelInvestment(symbol, "low liquidity")
 
 
@@ -162,7 +154,7 @@ export async function handleTickers(res: tickersTopic) {
     //set stp lss
     // update sl if stop lost change
     const nextSL = computeSteppedSL(triggerPrice, +lastPrice, entryPosition.xPercent)
-    if (nextSL > entryPosition.LastSL) {
+    if (nextSL > entryPosition.LastSL + (1.001)) {
       //todo await amendOrder
       updateInvestedS(symbol, {
         entryPosition: {
@@ -237,10 +229,6 @@ export async function ExecuteTrade(
   symbol: string,
   strategy: Strateries["name"],
 ) {
-  const coin = coinsMap.get(getKey(symbol))
-  const lastHistory = coin[coin.length - 1];
-  // const { band, atr } = coinsMap.indicators;
-
 
   if (
     investedInstrument /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */
@@ -261,28 +249,8 @@ export async function ExecuteTrade(
 
   loadStrategyConfigurations(strategy);
 
-  const { kline: { high, close, open }, indicators: { atr } } = lastHistory
-  const EntryData = await decideEntry(close, high, close - open, atr);
-  if (!EntryData) return;
-  const { entry, size, stop /*  Tp */, xPercent } = EntryData;
-  const ts = Date.now();
-
-
-
   createInvestmentS(symbol)
 
-  updateInvestedS(symbol, {
-    entryPosition: {
-      entry,
-      LastSL: stop,
-      size,
-      /*  Tp, */
-      xPercent,
-      ts,
-    },
-    strategy,
-    orderStatus: "Unfilled",
-  });
 
 
   try {

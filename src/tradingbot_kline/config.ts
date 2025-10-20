@@ -9,7 +9,7 @@ export const BOT_CONFIG = {
   PRICE_BREAKOUT_THRESHOLD: 2, // Used as a filter; 1% min price change (if applied)
   MIN_PRICE_CHANGE_PCT: 5,
   BOLLINGER_PERIOD: 50,
-  STD_DEV_MULTIPLIER: 2.5,
+  STD_DEV_MULTIPLIER: 2,
   VOLUME_AVERAGE_PERIOD: 45,// periods for volume average
   MAX_MONITORED_SYMBOLS: 800, // Reduced to focus on top symbols
   DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display

@@ -118,6 +118,7 @@ export interface indicators {
   trend: "bullish" | "bearish" | "range",
   // bbw: number,
   ma: {
+    heikenMa: number,
     short: number,
     long: number,
     medium: number

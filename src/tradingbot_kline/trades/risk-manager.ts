@@ -9,7 +9,7 @@ import { InvestementValues, Strateries } from "./types";
 import orders from "./orders";
 import { addObjectToFile, floorToStep, getKey } from "tradingbot_kline/utiles";
 import { default_Conf, WsOptions } from "./config";
-import { coinsMap } from "tradingbot_kline/candles_Process";
+import { coinsMap, isBtcTrending } from "tradingbot_kline/candles_Process";
 
 
 
@@ -54,13 +54,34 @@ export function loadStrategyConfigurations(
 export let investedInstrument: InvestementValues | null = null;
 // export const investedInstrument = new Map<string, InvestementValues>();
 
-export const createInvestmentS = (symbol: string) => {
+export const createInvestmentS = async (symbol: string) => {
   if (investedInstrument) {
     traderBoy().send(`investedins already exist: ${investedInstrument.toString()}`)
     return
   }
 
-  investedInstrument = { orderStatus: "Waiting", symbol };
+  const coin = coinsMap.get(getKey(symbol))
+  const lastHistory = coin[coin.length - 1];
+
+  const { kline: { high, close, open }, indicators: { atr } } = lastHistory
+  const EntryData = await decideEntry(close, high, close - open, atr);
+  if (!EntryData) return;
+  const { entry, size, stop /*  Tp */, xPercent } = EntryData;
+  const ts = Date.now();
+
+
+  investedInstrument = {
+    orderStatus: "Unfilled",
+    symbol,
+    entryPosition: {
+      entry,
+      LastSL: stop,
+      size,
+      xPercent,
+      ts,
+    },
+    strategy: strategy_conf.strategy,
+  };
 }
 
 export const updateInvestedS = (symbol: string, values: InvestementValues) => {
@@ -122,13 +143,7 @@ export const AvailableBalance: (newBalance?: number) => number | Promise<number>
 
 const maxSizeFn = async () => {
   let multipl = strategy_conf.SIZE_MULTI
-  const key = getKey("BTCUSDT")
-  const btc = coinsMap.get(key)
-  if (btc) {
-    const { kline: { close }, indicators: { trend, ma } } = btc[btc.length - 1]
-    if (trend === "bearish" || ma.long > close)
-      multipl = multipl / 2
-  }
+  if (!isBtcTrending()) multipl = multipl / 2
   return (await AvailableBalance()) * multipl;
 }
 

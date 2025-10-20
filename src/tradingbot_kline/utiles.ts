@@ -144,3 +144,21 @@ export function groupConsecutive(arr: number[]): number[][] {
   return groups;
 }
 
+export function sliceIntoFour<T>(arr: T[]): T[][] {
+  const result: T[][] = [];
+  const chunkSize = Math.ceil(arr.length / 4);
+
+  for (let i = 0; i < arr.length; i += chunkSize) {
+    result.push(arr.slice(i, i + chunkSize));
+  }
+
+  // If array was perfectly divisible by 4, this will return 4 chunks
+  // If not, the last one might be smaller, or you might get < 4 chunks
+
+  // Ensure exactly 4 chunks (even if some are empty)
+  while (result.length < 4) {
+    result.push([]);
+  }
+
+  return result.slice(0, 4); // Trim extra if array was too small
+}

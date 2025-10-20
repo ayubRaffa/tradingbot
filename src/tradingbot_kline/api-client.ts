@@ -9,7 +9,7 @@ import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
 import { coinsMap, updateHistory } from './candles_Process';
-import { getKey } from './utiles';
+import { getKey, sliceIntoFour } from './utiles';
 import { traderBoy } from './alerts/telegram';
 import { PrivateWsClient } from './trades/trading';
 
@@ -106,70 +106,79 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
 
 
   try {
-    const s = options?.symbols || monitoredSymbols
-    for await (const symbol of s) {
-      if (coinsMap.has(getKey(symbol, interval)))
-        return
-      const response = await restClient.getKline({
-        symbol,
-        category: "spot",
-        limit: options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2,
-        interval,
-      })
+    const S = options?.symbols || monitoredSymbols
+    const slices = sliceIntoFour(S).filter(e => e && e.length)
+    await Promise.all([
+      f(slices[0]),
+      f(slices[1]),
+      f(slices[2]),
+      f(slices[3]),
+    ])
 
-      const candlesList = response.result.list
-
-
-      if (response.retCode !== 0
-        || !candlesList
-        || candlesList.length < BOT_CONFIG.LIMIT_HISTORY
-        // || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2
-      ) {
-        updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
-        // throw new Error(`API Error: ${response.retMsg}`);
-      } else {
-
-        if (!options?.UnConfirmed) candlesList?.slice(1)
-
-        const klineData = (k: OHLCVKlineV5) => ({
+    async function f(slice: string[]) {
+      if (!slice) return
+      for await (const symbol of slice) {
+        if (coinsMap.has(getKey(symbol, interval)))
+          return
+        const response = await restClient.getKline({
           symbol,
+          category: "spot",
+          limit: options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2,
           interval,
-          timestamp: parseFloat(k[0]),
-          open: parseFloat(k[1]),
-          high: parseFloat(k[2]),
-          low: parseFloat(k[3]),
-          close: parseFloat(k[4]),
-          volume: parseFloat(k[5]),
-          turnover: parseFloat(k[6]),
-          confirm: true,
         })
 
-        const key = getKey(symbol, interval)
+        const candlesList = response.result.list
 
 
-        const klines = candlesList.map(k => klineData(k)).reverse()
+        if (response.retCode !== 0
+          || !candlesList
+          || candlesList.length < BOT_CONFIG.LIMIT_HISTORY
+          // || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2
+        ) {
+          updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
+          // throw new Error(`API Error: ${response.retMsg}`);
+        } else {
 
-        //todo  // if (!isNoisyMarket(klines)) {
-        klines.forEach(kline => {
-          updateHistory(key, kline, options?.omitHeiken)
-        })
+          if (!options?.UnConfirmed) candlesList?.slice(1)
 
-        // }        else {
-        // updateMonitoredSymbol(monitoredSymbols.filter(s => s !== key))
-        // }
+          const klineData = (k: OHLCVKlineV5) => ({
+            symbol,
+            interval,
+            timestamp: parseFloat(k[0]),
+            open: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            low: parseFloat(k[3]),
+            close: parseFloat(k[4]),
+            volume: parseFloat(k[5]),
+            turnover: parseFloat(k[6]),
+            confirm: true,
+          })
+
+          const key = getKey(symbol, interval)
+
+
+          const klines = candlesList.map(k => klineData(k)).reverse()
+
+          //todo  // if (!isNoisyMarket(klines)) {
+          klines.forEach(kline => {
+            updateHistory(key, kline, options?.omitHeiken)
+          })
+
+          // }        else {
+          // updateMonitoredSymbol(monitoredSymbols.filter(s => s !== key))
+          // }
+
+        }
 
       }
+    };
 
-    }
-    // if (monitoredSymbols.length > BOT_CONFIG.MAX_MONITORED_SYMBOLS) {
-    //   monitoredSymbols.length = BOT_CONFIG.MAX_MONITORED_SYMBOLS
-    //   updateMonitoredSymbol(monitoredSymbols)
-    // }
     return true
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
     await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
+    process.exit(1)
   }
 }
 export function subscribeToTickers(symbols: string[]): boolean {

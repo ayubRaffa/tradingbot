@@ -1,14 +1,17 @@
+import { traderBoy } from "./alerts/telegram";
+import { GetKlineHistory } from "./api-client";
 import { BOT_CONFIG } from "./config";
 import {
   computeBollingerBand,
   computeADX,
   calculateATR_Wilders,
-  toHeikenAshi,
+  toHeikenAshy,
   calculateSMA,
   calculateEMA,
+  calculateSMMA,
 } from "./indicators";
 import { CoinMapData, KlineAlert, KlineData } from "./types";
-import { getKey } from "./utiles";
+import { getKey } from "./utils";
 
 export const coinsMap = new Map<string, CoinMapData[]>();
 
@@ -27,7 +30,7 @@ export function updateHistory(
 
   if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 3) {
     const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
-    const heiken = !omitHeiken ? toHeikenAshi(klinesHistory) : undefined
+    const heiken = !omitHeiken ? toHeikenAshy(klinesHistory) : undefined
     history.push({
       kline,
       heiken,
@@ -36,9 +39,9 @@ export function updateHistory(
         atr: calculateATR_Wilders(klinesHistory),
         ...computeADX(klinesHistory),
         ma: {
-          heikenMa: calculateSMA(history.map(e => e.heiken).concat(heiken), 8),
-          short: calculateEMA(klinesHistory, 8),
-          medium: calculateEMA(klinesHistory, 35),
+          heikenMa: heiken && calculateSMMA(history.map(e => e.heiken).concat(heiken).filter(e => e), 7),
+          short: calculateEMA(klinesHistory, 7),
+          medium: calculateSMA(klinesHistory, 35),
           long: calculateSMA(klinesHistory, BOT_CONFIG.LIMIT_HISTORY - 2),
         }
       },
@@ -48,7 +51,7 @@ export function updateHistory(
 
     history.push({
       kline,
-      heiken: toHeikenAshi(klinesHistory),
+      heiken: toHeikenAshy(klinesHistory),
     });
   } else history.push({ kline });
 
@@ -58,13 +61,18 @@ export function updateHistory(
 }
 
 
-export function isBtcTrending() {
-  const btc = coinsMap.get(getKey("BTCUSDT"))
+export async function BtcTrend() {
+  await GetKlineHistory("1", {
+    symbols: ["BTCUSDT"],
+  })
+  const k = getKey("BTCUSDT", "1")
+  const btc = coinsMap.get(k).slice()
+  coinsMap.delete(k)
   if (btc) {
-    const { kline: { close }, indicators: { trend, ma } } = btc[btc.length - 1]
-    if (trend === "bearish" || ma.medium > ma.short)
-      return false
-    return true
+    const { indicators: { trend, ma, adx } } = btc[btc.length - 1]
+    traderBoy().send(`btc: ${trend}, ${ma.short > ma.medium}, ${adx.toFixed(1)}`);
+    return { trend, adx, ma }
   }
-  return null
-};
+  traderBoy().send(`error btc: ${btc}`);
+  return { isErr: true }
+}

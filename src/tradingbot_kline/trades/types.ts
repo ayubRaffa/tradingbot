@@ -2,11 +2,11 @@
  * Type definitions for execution module
  */
 
-export interface Strateries {
+export interface Strategies {
   name: "oversold" | "breakOut" | "MultiFrameAdx" | "movingAverageX" | "maAlign"
 }
 
-export interface InvestementValues {
+export interface TradeValues {
   symbol?: string;
   sellingQty?: number;
   // entryPrice?: number,,
@@ -18,7 +18,8 @@ export interface InvestementValues {
   timedOut?: boolean;
   brokeEven?: boolean
   highestPrice?: number
-  strategy?: Strateries["name"]
+  strategy?: Strategies["name"],
+  exitReason?: string
   entryPosition?: {
     ts: number;
     size: number;
@@ -80,9 +81,6 @@ export interface ExecutionConfig {
   };
 }
 
-export interface SlippageModel {
-  calculateSlippage: (quantity: number, marketPrice: number, action: 'buy' | 'sell') => number;
-}
 
 export interface tickersTopic {
   "topic": "tickers.BTCUSDT",
@@ -126,7 +124,7 @@ export interface orderTopic {
     blockTradeId: "",
     side: "Buy" | "Sell",
     positionIdx: 0,
-    orderStatus: "Filled" | "Untriggered" | "Triggered" | "Unfilled" | "Waiting" | "initial",
+    orderStatus: "Filled" | "Untriggered" | "Triggered" | "Unfilled" | "Waiting" | "idle",
     cancelType: "UNKNOWN",
     rejectReason: "EC_NoError",
     timeInForce: "IOC",

@@ -9,16 +9,53 @@ import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
 import { coinsMap, updateHistory } from './candles_Process';
-import { getKey, sliceIntoFour } from './utiles';
+import { getKey, sliceIntoFour } from './utils';
 import { traderBoy } from './alerts/telegram';
-import { PrivateWsClient } from './trades/trading';
+import { handleTickers, PrivateWsClient } from './trades/trading';
+import { handleKlineUpdate } from './Handlers';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 
 let wsClient = new WebsocketClient({ testnet: false });
 
-export const restClient = new RestClientV5();
+export const restClient = new RestClientV5({ testnet: false, demoTrading: false });
+
+/**
+ * WebSocket event handlers
+ */
+let processTicker = true
+export const wsEventHandlers = {
+  update: async (data) => {
+    if (!data.topic) { console.log('no topic'); return };
+    if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
+    // if (data.topic.startsWith("publicTrade")) return handlePublicTradeUpdate(data);
+    if (data.topic.startsWith("tickers")) {
+      if (processTicker) {
+        processTicker = false
+        await handleTickers(data)
+        processTicker = true
+      }
+    };
+  },
+  message: (message) => {
+    console.log("🚀 ~ message:", message)
+  },
+  open: () => {
+    logger.info('✅ WebSocket connected to Bybit Kline stream');
+  },
+  response: (data) => {
+    if (data.op === 'subscribe') {
+      logger.info('✅ Subscribed to Kline stream', { requestId: data.req_id });
+    }
+  },
+  error: (error: Error) => {
+    logger.error('WebSocket error', { error: error.message });
+  },
+  close: () => {
+    logger.warn('WebSocket connection closed');
+  }
+};
 
 /**
  * Initializes WebSocket connection for Kline data
@@ -43,7 +80,6 @@ export async function getSymbols(): Promise<TickerData[]> {
 
     const response = await restClient.getTickers({
       category: 'linear',
-      // symbol: "PROVEUSDT"
     });
 
     if (response.retCode !== 0) {
@@ -57,7 +93,7 @@ export async function getSymbols(): Promise<TickerData[]> {
         const volume = parseFloat(ticker.turnover24h || '0');
         return volume >= minVolume
           && ticker.lastPrice
-          // && ticker.price24hPcnt
+          && ticker.price24hPcnt
           && !stableCoins.includes(ticker.symbol);
       })
       .map(ticker => ({
@@ -268,35 +304,6 @@ export function closeWebSocket(): void {
 
 
 
-// export function subscribeToOrderBook(symbols: string[]) {
-//   if (!wsClient) return false;
-//   const interval = BOT_CONFIG.ORDERBOOK_INTERVAL
-
-//   try {
-//     const topics = symbols.map(symbol => `orderbook.${interval}.${symbol}`);
-
-//     wsClient.subscribeV5(topics, 'spot');
-//     logger.info(`Subscribed to symbols orderbook.${interval} stream`);
-//     return true;
-//   } catch (error) {
-//     logger.error('Kline subscription error:', (error as Error).message);
-//     return false;
-//   }
-// }
-// export function unsubscribeToOrderBook(symbol: string) {
-//   if (!wsClient) return false;
-//   const interval = BOT_CONFIG.ORDERBOOK_INTERVAL
-
-//   try {
-
-//     wsClient.unsubscribeV5(`orderbook.${interval}.${symbol}`, 'spot');
-//     logger.info(` ${symbol} unSubscribed from  orderbook.50 stream`);
-//     return true;
-//   } catch (error) {
-//     logger.error('Kline unsubscription error:', (error as Error).message);
-//     return false;
-//   }
-// }
 export function subscribeToPublicTrade(symbol: string) {
   if (!wsClient) return false;
 

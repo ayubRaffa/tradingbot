@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { BOT_CONFIG } from './config';
-import { log } from 'console';
+import logger from './logger';
 
 /**
  * Utility functions for Kline-based trading bot
@@ -54,6 +54,22 @@ export function formatTime(timestamp: number): string {
 // Define the path for the storage file
 
 // Function to add an object to the array stored in the JSON file
+export const ReadJsonFile = async (key: string): Promise<{ brokeEven: boolean }[]> => {
+  try {
+    const filePath = path.join(__dirname, `/trades/json/${key}.json`);
+
+
+    if (!fs.existsSync(filePath)) return null
+
+    const fileContent = fs.readFileSync(filePath, 'utf-8');
+
+
+    return JSON.parse(fileContent);
+
+  } catch (error) {
+    logger.error('Error ReadJsonFile:', error);
+  }
+};
 export const addObjectToFile = async (key: string, newObject: object) => {
   try {
     const filePath = path.join(__dirname, `/trades/json/${key}.json`);
@@ -78,6 +94,9 @@ export const addObjectToFile = async (key: string, newObject: object) => {
     console.error('Error adding object to file:', error);
   }
 };
+
+
+
 
 export function addDeleteAfter(list: string[], value: string, deleteAfter: number) {
   if (!list.includes(value)) {

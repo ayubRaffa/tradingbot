@@ -1,10 +1,39 @@
 
 
 import { RestClientV5 } from "bybit-api";
-import { prepareOrder } from "./risk-manager";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { WsOptions } from "./config";
+import { floorToStep } from "tradingbot_kline/utils";
+import { instruments } from "tradingbot_kline/api-client";
+
+export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
+  const instrument = instruments[symbol];
+
+  const { basePrecision, tickSize, minOrderAmt, quotePrecision } = instrument;
+
+  let price = rawPrice;
+
+  if (rawPrice) {
+    price = floorToStep(price, quotePrecision);
+    price = floorToStep(price, tickSize);
+  }
+
+  if (!rawQty) return { price };
+
+  // align qty
+  let qty = rawQty;
+  qty = floorToStep(qty, basePrecision);
+
+  //todo // enforce notional
+  // const notional = price * qty;
+  // if (notional < minOrderAmt) {
+  //   // bump qty up to minimum notional
+  //   qty = floorToStep(minOrderAmt / price, qtyStep);
+  // }
+
+  return { price, qty };
+}
 
 export default {
   placeMarketOrder: async function (params: { symbol: string, qty: number }) {
@@ -110,7 +139,6 @@ export default {
   },
   amendOrder: async function (params: { symbol: string, sellOrderId: string, nextSL: number }) {
     const { price: newSL } = prepareOrder(params.symbol, params.nextSL, 0)
-    logger.info(`newSL ${newSL}`)
     try {
       const order = await new RestClientV5(WsOptions).amendOrder({
         category: "spot",

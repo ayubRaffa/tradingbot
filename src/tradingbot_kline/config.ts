@@ -15,7 +15,7 @@ export const BOT_CONFIG = {
   DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
   KLINE_INTERVAL: '3',
   LIMIT_HISTORY: 85,
-  ADX_PERIOD: 20,
+  ADX_PERIOD: 14,
   ST_ATR_PERIOD: 14,
   ST_MULTIPLIER: 3,
 } as const

@@ -1,21 +1,23 @@
 import {
-  instruments,
+
+  subscribeToTickers,
   unsubscribeFromTickers,
 } from "tradingbot_kline/api-client";
 import { RestClientV5 } from "bybit-api";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
-import { InvestementValues, Strateries } from "./types";
+import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, floorToStep, getKey } from "tradingbot_kline/utiles";
+import { addObjectToFile, getKey, ReadJsonFile } from "tradingbot_kline/utils";
 import { default_Conf, WsOptions } from "./config";
-import { coinsMap, isBtcTrending } from "tradingbot_kline/candles_Process";
+import { coinsMap, BtcTrend } from "tradingbot_kline/candles_Process";
+import { BOT_CONFIG } from "tradingbot_kline/config";
 
 
 
 
 export let strategy_conf: typeof default_Conf & {
-  strategy: Strateries["name"];
+  strategy: Strategies["name"];
 } = { ...default_Conf, strategy: "MultiFrameAdx" };
 
 export function loadStrategyConfigurations(
@@ -51,100 +53,150 @@ export function loadStrategyConfigurations(
 
 
 
-export let investedInstrument: InvestementValues | null = null;
-// export const investedInstrument = new Map<string, InvestementValues>();
+export let tradedInstrument: TradeValues | null = null;
 
-export const createInvestmentS = async (symbol: string) => {
-  if (investedInstrument) {
-    traderBoy().send(`investedins already exist: ${investedInstrument.toString()}`)
-    return
-  }
-
-  const coin = coinsMap.get(getKey(symbol))
-  const lastHistory = coin[coin.length - 1];
-
-  const { kline: { high, close, open }, indicators: { atr } } = lastHistory
-  const EntryData = await decideEntry(close, high, close - open, atr);
-  if (!EntryData) return;
-  const { entry, size, stop /*  Tp */, xPercent } = EntryData;
-  const ts = Date.now();
-
-
-  investedInstrument = {
-    orderStatus: "Unfilled",
-    symbol,
-    entryPosition: {
-      entry,
-      LastSL: stop,
-      size,
-      xPercent,
-      ts,
-    },
-    strategy: strategy_conf.strategy,
-  };
-}
-
-export const updateInvestedS = (symbol: string, values: InvestementValues) => {
-  if (!investedInstrument || investedInstrument?.symbol !== symbol) {
-    traderBoy().send(`investedInstrument?.symbol !== symbol ${investedInstrument?.symbol} ${symbol} `)
-    return
-  }
-
-  Object.keys(values).forEach((v) => {
-    if (values[v]) {
-      investedInstrument[v] = values[v];
+export const trade = {
+  create: async (symbol: string, entry?: number) => {
+    if (tradedInstrument) {
+      traderBoy().send(`trade already exist: ${tradedInstrument.toString()}`)
+      return
     }
-  });
-};
 
-export async function CancelInvestment(symbol: string, reason?: string) {
-  if (investedInstrument?.symbol !== symbol) {
-    traderBoy().send(`CancelInvestment investedInstrument?.symbol !== symbol ${investedInstrument?.symbol} ${symbol} `)
-    return
-  }
-  const slId = investedInstrument?.slId;
-  unsubscribeFromTickers([symbol]);
+    const coin = coinsMap.get(getKey(symbol))
+    if (!coin?.length) {
+      traderBoy().send(`coin not found ${symbol}: ${coin}`);
+      return
+    }
+    const lastHistory = coin[coin.length - 1];
+    const { kline: { high, close, open }, indicators: { atr } } = lastHistory
 
-  if (slId)
-    orders.cancelOrder({
-      symbol,
-      orderId: slId,
+    if (!entry) {
+      const EntryData = await decideEntry(close, high, close - open, atr);
+      if (!EntryData) return;
+      const { entry, size, stop /*  Tp */, xPercent } = EntryData;
+      const ts = Date.now();
+
+
+      tradedInstrument = {
+        orderStatus: "Unfilled",
+        symbol,
+        entryPosition: {
+          entry,
+          LastSL: stop,
+          size,
+          xPercent,
+          ts,
+        },
+        strategy: strategy_conf.strategy,
+      };
+    }
+    else {
+      const xPercent = atr / close * 100 * 1.5
+      const stop = computeSteppedSL(entry, entry, xPercent)
+      tradedInstrument = {
+        orderStatus: "Filled",
+        symbol,
+        entryPosition: {
+          LastSL: stop,
+          ts: Date.now(),
+          entry,
+          xPercent,
+          size: null
+        },
+        strategy: strategy_conf.strategy,
+      };
+    }
+
+    try {
+      subscribeToTickers([symbol]);
+
+      setTimeout(() => {
+        //if order did not execute after a period of time => cancel
+        if (tradedInstrument?.orderStatus === "Unfilled") {
+          trade.Kill(symbol, { exitReason: `trade canceled ${symbol}, ` });
+        }
+      }, strategy_conf.TIMEOUT_CANDLE_COUNT * +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 - 2_500);
+    } catch (error) {
+      await traderBoy().send(`error: ${JSON.stringify(error)}`);
+    }
+  },
+  update: (symbol: string, values: TradeValues) => {
+    if (!tradedInstrument || tradedInstrument?.symbol !== symbol) {
+      traderBoy().send(`tradedInstrument?.symbol !== symbol ${tradedInstrument?.symbol} ${symbol} `)
+      return
+    }
+
+    Object.keys(values).forEach((v) => {
+      if (values[v]) {
+        tradedInstrument[v] = values[v];
+      }
     });
-  // if (tpId)
-  //   orders.cancelOrder({
-  //     symbol,
-  //     orderId: tpId,
-  //   });
-  const key = getKey("BTCUSDT")
-  const btc = coinsMap.get(key)
-  if (btc) {
-    const { kline: { close }, indicators: { trend, adx, ma } } = btc[btc.length - 1]
-    addObjectToFile(getKey(symbol), { investedInstrument, btcMarket: { adx, trend, upTrend: ma.medium < close } });
-  } else traderBoy().send(`btc: ${btc}`);
+  },
+  Kill: async (symbol: string, options: { sellValue?: number, price?: number, exitReason?: string }) => {
+    if (tradedInstrument?.symbol !== symbol) {
+      traderBoy().send(`CancelInvestment tradedInstrument?.symbol !== symbol ${tradedInstrument?.symbol} ${symbol} `)
+      return
+    }
+    const slId = tradedInstrument?.slId;
+    unsubscribeFromTickers([symbol]);
 
-  investedInstrument = null;
+    if (slId)
+      orders.cancelOrder({
+        symbol,
+        orderId: slId,
+      });
 
-  if (reason)
-    traderBoy().send(`invest cancled: ${reason}`);
+    const { ma, trend, isErr } = await BtcTrend();
+
+    addObjectToFile("trades", {
+      exitReason: options?.exitReason || tradedInstrument?.exitReason,
+      brokeEven: tradedInstrument.brokeEven ?? false,
+      strategy: tradedInstrument.strategy,
+      timedOut: tradedInstrument.timedOut ?? false,
+      timeStamp: new Date().toISOString(),
+      performance: {
+        entre: tradedInstrument.entryPosition.entry,
+        exit: options.price,
+        XPercent: tradedInstrument.entryPosition.xPercent,
+        EntryValue: tradedInstrument.entryPosition.size,
+        ExitValue: options.sellValue,
+      },
+      btcMarket: !isErr && ma.short < ma.medium || trend === "bearish"
+    } as typeof tradedInstrument);
+
+
+    traderBoy().send(`invest canaled: ${options?.exitReason || tradedInstrument?.exitReason}`);
+    tradedInstrument = null;
+  }
 }
 
-export const AvailableBalance: (newBalance?: number) => number | Promise<number> = async (b) => {
+
+
+export const AvailableBalance = async (b?: number) => {
   if (b) return b;
   try {
     const res = await new RestClientV5(WsOptions).getWalletBalance({
       accountType: "UNIFIED",
     });
+    if (res.retCode !== 0) throw res.retMsg
     return +res.result.list[0].totalAvailableBalance;
   } catch (error) {
     logger.error("🚀 ~ AvailableBalance ~ error:", error);
+    await traderBoy().send(`error available balance .retMsg: ${error}`);
     process.exit(1);
   }
 };
+async function sizeDivider() {
+  const tradesHistory = await ReadJsonFile("trades")
+  if (!tradesHistory || !tradesHistory.length)
+    return 1
+  const indexOfBE = tradesHistory.reverse().findIndex(e => e.brokeEven)
+  return indexOfBE * 2 || 1
+};
+async function CalcMaxSize() {
+  const multiple = strategy_conf.SIZE_MULTI / await sizeDivider()
+  return (await AvailableBalance()) * multiple;
 
-const maxSizeFn = async () => {
-  let multipl = strategy_conf.SIZE_MULTI
-  if (!isBtcTrending()) multipl = multipl / 2
-  return (await AvailableBalance()) * multipl;
 }
 
 export async function decideEntry(
@@ -154,24 +206,23 @@ export async function decideEntry(
   atr: number
 ) {
 
-
-
+  const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, EXCHANGE_FEE, X_PERCENT_Multiple } = strategy_conf;
 
   const riskPct = strategy_conf.RISK_CAPITAL * 100; // qte willing to loss every trade
 
-  const maxSize = await maxSizeFn();
+  const maxSize = await CalcMaxSize();
 
   const minSize = 1.5;
   const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1); // + priceChange * 0.1
-  const atrPct = (atr * 100) / currentPrice;
-  let xPercent = Math.max(atrPct * 1.5, strategy_conf.MIN_LOST_PER_TRADE_PCT)
-  xPercent = Math.min(Math.abs(xPercent), strategy_conf.MAX_LOST_PER_TRADE_PCT); //max lost in a trade
+  const atrPct = (Math.max(atr, priceChange) * 100) / currentPrice;
+  let xPercent = Math.max(atrPct * X_PERCENT_Multiple, MIN_LOST_PER_TRADE_PCT)
+  xPercent = Math.min(Math.abs(xPercent), MAX_LOST_PER_TRADE_PCT); //max lost in a trade
   const stop = computeSteppedSL(entry, currentPrice, xPercent);
   const risk = entry - stop;
   const dollarRisk = (maxSize * riskPct) / 100;
   const size =
-    Math.min(dollarRisk / risk, maxSize) * (1 - strategy_conf.EXCHANGE_FEE);
-  // const Tp = (1 + strategy_conf.ON_TAKE_PROFIT) * currentPrice
+    Math.min(dollarRisk / risk, maxSize) * (1 - EXCHANGE_FEE);
+  // const Tp = (1 + ON_TAKE_PROFIT) * currentPrice
 
   if (size < minSize) {
     logger.error("size is smaller than the min size");
@@ -220,30 +271,4 @@ export function computeSteppedSL(
 }
 
 
-export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
-  const instrument = instruments[symbol];
 
-  const { basePrecision, tickSize, minOrderAmt, quotePrecision } = instrument;
-
-  let price = rawPrice;
-
-  if (rawPrice) {
-    price = floorToStep(price, quotePrecision);
-    price = floorToStep(price, tickSize);
-  }
-
-  if (!rawQty) return { price };
-
-  // align qty
-  let qty = rawQty;
-  qty = floorToStep(qty, basePrecision);
-
-  //todo // enforce notional
-  // const notional = price * qty;
-  // if (notional < minOrderAmt) {
-  //   // bump qty up to minimum notional
-  //   qty = floorToStep(minOrderAmt / price, qtyStep);
-  // }
-
-  return { price, qty };
-}

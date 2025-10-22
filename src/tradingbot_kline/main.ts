@@ -3,12 +3,10 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket } from './api-client';
+import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers } from './api-client';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
-import { handleKlineUpdate } from './Handlers';
-import { sleep } from './utiles';
-import { handleTickers } from './trades/trading';
+import { sleep } from './utils';
 import { traderBoy } from './alerts/telegram';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 export let monitoredSymbols: string[] = [];
@@ -16,104 +14,11 @@ export let monitoredSymbols: string[] = [];
 export let displayInterval: NodeJS.Timeout
 
 
-/**
- * Health check and performance monitoring
- */
-// const startTime = Date.now();
-
-// function getPerformanceStats() {
-//   const uptime = Date.now() - startTime;
-//   const klinesPerMinute = (processedKlines / (uptime / 60000)).toFixed(2);
-//   const signalRate = processedKlines > 0 ? (detectedSignals / processedKlines * 100).toFixed(2) : '0.00';
-//   const alertRate = detectedSignals > 0 ? (triggeredAlerts / detectedSignals * 100).toFixed(2) : '0.00';
-
-//   return {
-//     uptime: Math.floor(uptime / 1000) + 's',
-//     processedKlines,
-//     detectedSignals,
-//     triggeredAlerts,
-//     klinesPerMinute,
-//     breakoutAnalyzed,
-//     signalRate: signalRate + '%',
-//     alertRate: alertRate + '%'
-//   };
-// }
-
 
 export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
-// let isMonitoring: boolean = false;
-
-// export let displayInterval: NodeJS.Timeout
 
 
 
-/**
- * WebSocket event handlers
- */
-let processTicker = true
-const wsEventHandlers = {
-  update: async (data) => {
-    if (!data.topic) { console.log('no topic'); return };
-    if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
-    // if (data.topic.startsWith("publicTrade")) return handlePublicTradeUpdate(data);
-    if (data.topic.startsWith("tickers")) {
-      if (processTicker) {
-        processTicker = false
-        await handleTickers(data)
-        processTicker = true
-      }
-    };
-  },
-  message: (message) => {
-    console.log("🚀 ~ message:", message)
-  },
-  open: () => {
-    logger.info('✅ WebSocket connected to Bybit Kline stream');
-  },
-  response: (data) => {
-    if (data.op === 'subscribe') {
-      logger.info('✅ Subscribed to Kline stream', { requestId: data.req_id });
-    }
-  },
-  error: (error: Error) => {
-    logger.error('WebSocket error', { error: error.message });
-  },
-  close: () => {
-    logger.warn('WebSocket connection closed');
-  }
-};
-
-
-// Update the displayStatus function to include regime information
-// function displayStatus(): void {
-//   const stats = getPerformanceStats();
-//   // const activeAlerts = Array.from(klineAlerts.values()).filter(alert =>
-//   //   Date.now() - alert.timestamp < BOT_CONFIG.ALERT_COOLDOWN_MS
-//   // ).length;
-
-//   // const regime = getCurrentRegime();
-//   // const circuitBreakerActive = checkCircuitBreaker();
-
-//   // clearConsole();
-//   console.log('\n' + '═'.repeat(80));
-//   console.log('📊 KLINE BREAKOUT MONITOR - SYSTEM STATUS');
-//   console.log('═'.repeat(80));
-//   console.log(`⏰ ${new Date().toLocaleTimeString()} | Uptime: ${stats.uptime}`);
-//   console.log(`📈 Monitoring: ${monitoredSymbols.length} symbols`);
-//   // console.log(`🌡️  Market Regime: ${regime.type.toUpperCase()} (Strength: ${regime.strength.toFixed(0)}/100)`);
-//   // console.log(`📊 Volatility: ${regime.volatility.toFixed(2)}%`);
-//   console.log(`📊 Processed: ${stats.processedKlines} klines (${stats.klinesPerMinute}/min)`);
-//   console.log(`🚀 breakoutAnalysed: ${stats.breakoutAnalyzed} Klines`);
-//   console.log(`🎯 Signals: ${stats.detectedSignals} (${stats.signalRate} of klines)`);
-//   console.log(`🔔 Alerts: ${stats.triggeredAlerts} (${stats.alertRate} of signals)`);
-//   // console.log(`🚨 Active: ${activeAlerts} alerts in cooldown`);
-//   // console.log(`⚡ Circuit Breaker: ${circuitBreakerActive ? 'TRIGGERED' : 'OK'}`);
-//   console.log('═'.repeat(80));
-
-
-
-//   console.log('═'.repeat(80));
-// }
 
 /**
  * Starts the monitoring process
@@ -150,7 +55,11 @@ async function startMonitoring(): Promise<void> {
 
     // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
+    //todo sell all assets
+    //killAllTrades()
     await sleep(2000);
+
+
 
     // Subscribe to streams
     subscribeToKlines(monitoredSymbols);
@@ -182,27 +91,6 @@ async function startMonitoring(): Promise<void> {
   }
 }
 
-
-
 // Start the application
 startMonitoring().catch(logger.error);
-
-
-
-// ; (async function () {
-//   const s = "HPOS10IUSDT"
-//   // Initialize WebSocket connection
-//   initializeWebSocket(wsEventHandlers);
-//   await sleep(500); // Wait for connection
-//   lastNMinuteTradeBuffer.set(s, [])
-//   subscribeToPublicTrade(s)
-//   setTimeout(() => {
-//     unsubscribeToPublicTrade(s)
-//     const b = lastNMinuteTradeBuffer.get(s)
-//     console.log("🚀 ~ lastNMinuteTradeBuffer:", b.length)
-//     const { distribution, decision } = analyzeSpikeNature(b, Date.now() - (3 * 60 * 1000))
-//     console.log("🚀 ~ distribution:", distribution)
-//     console.log("🚀 ~ finalScore:", decision)
-//   }, 3 * 60 * 1000);
-// })()
 

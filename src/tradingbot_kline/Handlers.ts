@@ -3,13 +3,13 @@ import { OrderbookResponseV5 } from "bybit-api";
 import { AnalyzeKline, processKlineRawData } from "./kline_processor";
 import { TradeBuffer } from "./types";
 import { BOT_CONFIG } from "./config";
-import { detectBarrier } from "./orderbook_barrierd";
+import { detectBarrier } from "./orderbook_barrier";
 import { coinsMap } from "./candles_Process";
-import { getKey, resetTimeout } from "./utiles";
-import { Strateries } from "./trades/types";
+import { getKey, resetTimeout } from "./utils";
+import { Strategies } from "./trades/types";
 
 
-export const Candidats: { str: Strateries["name"], symbol: string }[] = []
+export const Candidates: { str: Strategies["name"], symbol: string }[] = []
 
 
 export async function handleKlineUpdate(data) {

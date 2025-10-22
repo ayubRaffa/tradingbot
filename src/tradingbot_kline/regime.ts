@@ -9,22 +9,75 @@ function WickDispersionAndAverageNoise(candles: OHLC[], window: number) {
     const range = c.high - c.low || 1; // prevent div by 0
     return (upperWick + lowerWick) / range;
   });
-  const avg = ratios.reduce((a, b) => a + b, 0) / ratios.length;
 
   const mean = ratios.reduce((a, b) => a + b, 0) / ratios.length;
   const variance = ratios.reduce((a, b) => a + (b - mean) ** 2, 0) / ratios.length;
   const std = Math.sqrt(variance);
 
 
-  return { avg, std }
+  return { avg: mean, std }
 }
 
+function lowerWickNoise(candles: OHLC[], window: number) {
+  const sliced = candles.slice(-window);
+
+  if (sliced.length === 0) return { avg: 0, std: 0 };
+
+  const lowerWickRatios = sliced.map(c => {
+    const lowerWick = Math.min(c.open, c.close) - c.low;
+    const range = Math.max(c.high - c.low, 1e-8); // Prevent division by zero
+    return lowerWick / range;
+  });
+
+  const n = lowerWickRatios.length;
+  const mean = lowerWickRatios.reduce((sum, val) => sum + val, 0) / n;
+
+  const variance = lowerWickRatios.reduce((sum, val) => sum + (val - mean) ** 2, 0) / (n > 1 ? n - 1 : 1);
+  const std = Math.sqrt(variance);
+
+  return { avg: mean, std };
+}
+
+
+function wickNoiseByColor(candles: OHLC[], window: number) {
+  const sliced = candles.slice(-window);
+
+  const greenRatios: number[] = [];
+  const redRatios: number[] = [];
+
+  for (const c of sliced) {
+    const isGreen = c.close >= c.open;
+    const range = Math.max(c.high - c.low, 1e-8); // prevent div by 0
+
+    if (isGreen) {
+      const lowerWick = Math.min(c.open, c.close) - c.low;
+      greenRatios.push(lowerWick / range);
+    } else {
+      const upperWick = c.high - Math.max(c.open, c.close);
+      redRatios.push(upperWick / range);
+    }
+  }
+
+  function stats(values: number[]) {
+    const n = values.length;
+    if (n === 0) return { avg: 0, std: 0 };
+    const mean = values.reduce((sum, v) => sum + v, 0) / n;
+    const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (n > 1 ? n - 1 : 1);
+    return { avg: mean, std: Math.sqrt(variance) };
+  }
+
+  return {
+    green: stats(greenRatios),
+    red: stats(redRatios)
+  };
+}
 
 function InconsistentVolatility(
   candles: OHLC[],
   window: number,
 ): number {
   if (candles.length < window + 1) {
+    console.log("🚀 ~ InconsistentVolatility ~ candles:", candles)
     traderBoy().send(`candles.length < window +1: ${candles.length}`);
   };
 
@@ -56,35 +109,43 @@ function getColorFlipRate(candles: OHLC[], window: number): number {
   }
   return flips / (recent.length - 1);
 }
+function ZeroTradesAvg(candles: OHLC[], window: number): number {
+  const recent = candles.slice(-window);
+  const close0s = recent.filter(e => e.close === 0)
+
+  return close0s.length / recent.length;
+}
 
 
 export function Market(candles: OHLC[]) {
-  const NoisyByWicks = WickDispersionAndAverageNoise(candles, 15)
-  // const NoisyByWickDispersion = WickDispersionNoisy(candles, 15)
+  // const NoisyByWicks = lowerWickNoise(candles, 15)
+  const NoisyByWicks = wickNoiseByColor(candles, 15)
   const VolatilityInconsistent = InconsistentVolatility(candles, 15)
   const ColorFlipRate = getColorFlipRate(candles, 15)
+  const ZerosRate = ZeroTradesAvg(candles, 15)
 
 
-  if (NoisyByWicks.avg === 0 || NoisyByWicks.std === 0) return { isHighlyNoisy: true, isNoisy: true, isWickNoisy: true }
+  if (NoisyByWicks.green.avg === 0 || NoisyByWicks.green.std === 0) return { isHighlyNoisy: true, isNoisy: true, isWickNoisy: true }
 
   return {
-    isHighlyNoisy: NoisyByWicks.avg > 0.75
-      || NoisyByWicks.std > 0.4
-      || VolatilityInconsistent > 1.1
-      || ColorFlipRate > 0.35,
-    isNoisy: NoisyByWicks.avg > 0.65
-      || NoisyByWicks.std > 0.3
-      || VolatilityInconsistent > 0.95
-      || ColorFlipRate > 0.3,
-    isWickNoisy: NoisyByWicks.avg > 0.6
-      || NoisyByWicks.std > 0.3
+    isHighlyNoisy: NoisyByWicks.green.avg > 0.5
+      || NoisyByWicks.green.std > 0.4
       || VolatilityInconsistent > 1.2
-      || ColorFlipRate > 0.35,
+      || ColorFlipRate > 0.35
+      || ZerosRate > 0.4,
+    isNoisy: NoisyByWicks.green.avg > 0.35
+      || NoisyByWicks.green.std > 0.25
+      || VolatilityInconsistent > 1
+      || ColorFlipRate > 0.3
+      || ZerosRate > 0.3,
     noises: `
-    NoisyByWicks: ${NoisyByWicks.avg}
-    std: ${NoisyByWicks.std}
+    avg : ${NoisyByWicks.green.avg}
+    std: ${NoisyByWicks.green.std}
+    red avg : ${NoisyByWicks.red.avg}
+    red std: ${NoisyByWicks.red.std}
     VolatilityInconsistent: ${VolatilityInconsistent}
     ColorFlipRate: ${ColorFlipRate}
+    ZerosRate: ${ZerosRate}
     
     `
   }

@@ -8,7 +8,7 @@ import { coinsMap } from './candles_Process';
 import { BOT_CONFIG } from './config';
 import logger from './logger';
 import { BollingerBand, CoinMapData, KlineData, OHLC } from './types';
-import { getKey } from './utiles';
+import { getKey } from './utils';
 
 export async function getMaxPositionSize(symbol: string, lastPrice: number, windowPct: number) {
 
@@ -54,7 +54,7 @@ function safeAvg(arr: number[]): number {
 }
 
 
-export function toHeikenAshi(candles: KlineData[]): { open: number, high: number, low: number, close: number } {
+export function toHeikenAshy(candles: KlineData[]): { open: number, high: number, low: number, close: number } {
   if (candles.length === 0) throw new Error("No candle data");
 
   const prevCandles = [...candles].slice(-10)
@@ -157,10 +157,10 @@ export function computeADX(
 
 //volume spike
 // ---- Volume Spike ----
-export function checkVolumeSpike(candles: KlineData[], lookback = 20): boolean {
-  if (candles.length < lookback + 1) return false;
-  const slice = candles.slice(-lookback - 1, -1);
-  const avgVol = slice.reduce((a, b) => a + b.volume, 0) / lookback;
+export function checkVolumeSpike(candles: KlineData[], lookBack = 20): boolean {
+  if (candles.length < lookBack + 1) return false;
+  const slice = candles.slice(-lookBack - 1, -1);
+  const avgVol = slice.reduce((a, b) => a + b.volume, 0) / lookBack;
   const lastVol = candles[candles.length - 1].volume;
   return lastVol > avgVol * 1.2; // 50% above average = spike
 }
@@ -212,6 +212,26 @@ export function computeRSI(candles: KlineData[], period, N = 0,): number | null 
   const rs = avgGain / avgLoss;
   return 100 - 100 / (1 + rs);
 }
+export function calculateSMMA(prices: OHLC[], period: number): number | null {
+  if (prices.length < period) {
+    // Not enough data to compute initial SMMA
+    return null;
+  }
+
+  // Step 1: Calculate initial SMMA (as SMA of the first N prices)
+  const initialSMMA = prices.slice(0, period).reduce((sum, p) => sum + p.close, 0) / period;
+
+  // Step 2: Loop from period to end to update SMMA step-by-step
+  let smma = initialSMMA;
+
+  for (let i = period; i < prices.length; i++) {
+    smma = (smma * (period - 1) + prices[i].close) / period;
+  }
+
+  // Final smma is the value for the last candle
+  return smma;
+}
+
 
 /**
  * Calculates Simple Moving Average (SMA)
@@ -318,11 +338,11 @@ export function isVolumeSurge(volumes: number[], lookBack = 30): boolean {
 
 
 /** Find local peaks and troughs */
-function findExtrema(data: number[], lookback = 5) {
+function findExtrema(data: number[], lookBack = 5) {
   const peaks: number[] = []
   const troughs: number[] = []
-  for (let i = lookback; i < data.length - lookback; i++) {
-    const slice = data.slice(i - lookback, i + lookback + 1)
+  for (let i = lookBack; i < data.length - lookBack; i++) {
+    const slice = data.slice(i - lookBack, i + lookBack + 1)
     const max = Math.max(...slice)
     const min = Math.min(...slice)
     if (data[i] === max) peaks.push(i)
@@ -341,12 +361,12 @@ export interface Divergence {
 export function detectBullishDivergences(
   candles: KlineData[],
   indicator: number[],
-  lookback = 5,
+  lookBack = 5,
   minDiffPct = 0.003
 ): Divergence[] {
   const prices = candles.map(c => c.close)
-  const { troughs: priceTroughs } = findExtrema(prices, lookback)
-  const { troughs: indTroughs } = findExtrema(indicator, lookback)
+  const { troughs: priceTroughs } = findExtrema(prices, lookBack)
+  // const { troughs: indTroughs } = findExtrema(indicator, lookBack)
   const divs: Divergence[] = []
 
   for (let i = 0; i < priceTroughs.length - 1; i++) {
@@ -370,10 +390,10 @@ export function detectBullishDivergences(
   return divs
 }
 
-export function directionalAgreement(btc: KlineData[] | CoinMapData["heiken"][], coin: KlineData[] | CoinMapData["heiken"][], returnCount: number, lenght: number) {
+export function directionalAgreement(btc: KlineData[] | CoinMapData["heiken"][], coin: KlineData[] | CoinMapData["heiken"][], returnCount: number, length: number) {
   const results: number[] = []
-  let delayedCoin = [...coin].slice(-lenght)
-  const Btc = [...btc].slice(-lenght)
+  let delayedCoin = [...coin].slice(-length)
+  const Btc = [...btc].slice(-length)
   for (let j = 1; j <= returnCount; j++) {
     delayedCoin = delayedCoin.slice(1)
     let same = 0;

@@ -5,7 +5,7 @@ import { BOT_CONFIG } from "./config";
 import { handleOrderBook } from "./Handlers";
 // import { ExecuteTrade } from "./trades/trading";
 import { CoinMapData, TradeBuffer } from "./types"
-import { getKey } from "./utiles";
+import { getKey } from "./utils";
 
 export const lastNMinuteTradeBuffer = new Map<string, TradeBuffer[]>()
 

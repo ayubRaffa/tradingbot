@@ -1,44 +1,37 @@
-import { Strateries } from "tradingbot_kline/trades/types"
+import { Strategies } from "tradingbot_kline/trades/types"
 import { traderBoy } from "../alerts/telegram"
 import { GetKlineHistory } from "../api-client"
-// import { getCombinedSignal } from "./bollingerband"
 import { coinsMap } from "../candles_Process"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
 import { CoinMapData } from "../types"
-import { getKey } from "../utiles"
+import { getKey } from "../utils"
 
 const Options = (symbol: string) => ({ symbols: [symbol], UnConfirmed: true, omitHeiken: true })
 
 
-export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): Promise<Strateries["name"]> {
+export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): Promise<Strategies["name"]> {
   try {
 
     const [lastCandle, prevCandle, ThirdCandle] = History.slice().reverse()
 
     if (lastCandle.indicators.ma.heikenMa < lastCandle.indicators.band.lower) return
 
+
     if (
       prevCandle.indicators.ma.heikenMa > prevCandle.indicators.band.lower
       && ThirdCandle.indicators.ma.heikenMa > ThirdCandle.indicators.band.lower
     ) return
 
+    //*price above SMMA
+    if (lastCandle.kline.close < lastCandle.indicators.ma.heikenMa) return
 
     //*green Candle
     if (lastCandle.heiken.close <= lastCandle.heiken.open) return
     if (lastCandle.kline.close <= lastCandle.kline.open) return
 
-    //*above lower band
-    if (lastCandle.heiken.close <= lastCandle.indicators.band.lower) return
 
-
-    // //*previous candles bellow lower band
-    // if (
-    //   !(prevCandle.indicators.band.lower > prevCandle.heiken.low
-    //     || ThirdCandle.indicators.band.lower > ThirdCandle.heiken.low)
-    // ) return
-
-
+    traderBoy().send(`oversold: ${symbol}`);
 
     await Promise.all([
       GetKlineHistory("60", Options(symbol)),
@@ -60,7 +53,7 @@ export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): 
 
 
 }
-export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData[]): Promise<Strateries["name"]> {
+export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData[]): Promise<Strategies["name"]> {
   try {
     const lastCandle = History[History.length - 1]
     const prevCandle = History[History.length - 2]
@@ -271,32 +264,37 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 //     await traderBoy().send(`error BreakOutStrategy: ${error.toString()}`)
 //   }
 // }
-export async function maAlignStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {
+export async function maAlignStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
   try {
 
 
 
     const [lastHistory, secondHistory, ThirdHistory, ForthHistory] = candlesHistory.slice().reverse()
-    const { indicators: { ma, trend } } = lastHistory
+    // const { indicators: { ma, trend, atr } } = lastHistory
 
     if (lastHistory.kline.close <= lastHistory.kline.open) return
     if (lastHistory.heiken.close <= lastHistory.heiken.open) return
 
-    if (trend !== "bullish") return
+    if (lastHistory.indicators.trend !== "bullish") return
 
-    if (ma.long > ma.medium) return
-    if (ma.medium > ma.short) return
-    if (secondHistory.indicators.ma.short > ma.short) return
-    if (secondHistory.indicators.ma.medium > ma.medium) return
+    if (lastHistory.indicators.ma.long > lastHistory.indicators.ma.medium) return
+    if (lastHistory.indicators.ma.medium > lastHistory.indicators.ma.short) return
+
+    if (secondHistory.indicators.ma.short > lastHistory.indicators.ma.short) return
+    if (secondHistory.indicators.ma.medium > lastHistory.indicators.ma.medium) return
 
     if (ThirdHistory.indicators.ma.short > secondHistory.indicators.ma.short) return
     if (ThirdHistory.indicators.ma.medium > secondHistory.indicators.ma.medium) return
 
     if (ForthHistory.indicators.ma.short > ThirdHistory.indicators.ma.short) return
     if (ForthHistory.indicators.ma.medium > ThirdHistory.indicators.ma.medium) return
-    // traderBoy().send(`averages X: ${JSON.stringify(ma)} ${symbol}`);
 
+    traderBoy().send(`
+      (ma.medium - ma.long) / kline.close ${symbol}: ${(lastHistory.indicators.ma.medium - lastHistory.indicators.ma.long) / lastHistory.kline.close}
+      bigger than atr: ${(lastHistory.indicators.ma.medium - lastHistory.indicators.ma.long) > lastHistory.indicators.atr}
+      `);
 
+    if ((lastHistory.indicators.ma.medium - lastHistory.indicators.ma.long) < lastHistory.indicators.atr) return
 
 
     return "maAlign"
@@ -306,13 +304,13 @@ export async function maAlignStrategy(symbol: string, candlesHistory: CoinMapDat
     traderBoy().send(`error maAlignStrategy: ${error.toString()}`)
   }
 }
-export async function movingAverageXStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {
+export async function movingAverageXStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
   try {
 
 
 
     const [lastHistory, , ThirdHistory, ForthHistory] = candlesHistory.slice().reverse()
-    const { heiken, indicators: { ma, trend }, kline } = lastHistory
+    const { heiken, indicators: { ma, trend, atr }, kline } = lastHistory
 
     if (kline.close <= kline.open) return
     if (heiken.close <= heiken.open) return
@@ -330,6 +328,13 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
     ) return
 
+    traderBoy().send(`
+      (ma.medium - ma.long) / kline.close ${symbol}: ${(ma.medium - ma.long) / kline.close}
+      bigger than atr: ${(ma.medium - ma.long) > atr}
+      `);
+
+    if ((ma.medium - ma.long) < atr) return
+
 
     // traderBoy().send(`averages X: ${JSON.stringify(ma)} ${symbol}`);
 
@@ -340,61 +345,3 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
     traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)
   }
 }
-// export async function testStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {
-//   try {
-
-
-
-//     const lastHistory = candlesHistory[candlesHistory.length - 1]
-//     const prevHistory = candlesHistory[candlesHistory.length - 2]
-
-//     // if (lastHistory.indicators.atr / lastHistory.indicators.band.sma < 0.0015) return
-//     if (lastHistory.indicators.ma.medium > lastHistory.kline.close) return
-
-//     const group = groupConsecutive([...candlesHistory].slice(-25).map(e => {
-//       if (!e.heiken) return null
-//       if (e.heiken.close > e.heiken.open) return 1
-//       return 2
-//     }).filter(e => e)).slice(1, -1).filter(e => e.includes(1))
-
-//     const clean = group.every(e => e.length >= 4)
-
-//     if (!clean) return
-
-
-//     // if (prevHistory.heiken.close > prevHistory.heiken.open) return
-
-//     if (lastHistory.heiken.close <= lastHistory.heiken.open) return
-
-
-
-//     await Promise.all([
-//       // GetKlineHistory("D", Options(symbol)),
-//       // GetKlineHistory("240", Options(symbol)),
-//       GetKlineHistory("60", Options(symbol)),
-//       // GetKlineHistory("1", Options(symbol)),
-//     ])
-
-//     const key = getKey(symbol, '60')
-
-//     const HighHistory = coinsMap.get(key)
-
-//     if (!HighHistory || !HighHistory.length) {
-//       console.count(symbol + " candlesHistory undef");
-//     }
-
-//     if (HighHistory[HighHistory.length - 1].indicators.trend !== "bullish")
-//       return
-
-
-
-//     // traderBoy().send(`should go long: ${JSON.stringify(lastHistory.heiken)} ${symbol}`);
-
-//     return "breakOut"
-
-//   } catch (error) {
-//     logger.error('Error handling squeezeStrategy:', error);
-//     traderBoy().send(`error squeezeStrategy: ${error.toString()}`)
-//   }
-// }
-

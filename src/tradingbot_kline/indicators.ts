@@ -3,48 +3,43 @@
  */
 
 
+import { traderBoy } from './alerts/telegram';
 import { restClient } from './api-client';
-import { coinsMap } from './candles_Process';
 import { BOT_CONFIG } from './config';
 import logger from './logger';
-import { BollingerBand, CoinMapData, KlineData, OHLC } from './types';
-import { getKey } from './utils';
+import { BollingerBand, CoinMapData, OHLC } from './types';
 
-export async function getMaxPositionSize(symbol: string, lastPrice: number, windowPct: number) {
+export async function getMaxPositionSize(symbol: string, lastPrice: number, windowPct: number, side: "toBuy" | "toSell") {
 
-  const { result } = await restClient.getOrderbook({ symbol, category: "spot", limit: 200 })
+  try {
+    const { result } = await restClient.getOrderbook({ symbol, category: "spot", limit: 200 })
 
+    if (result && result.a && result.b) {
+      // convert strings to numbers and store
+      const asks = (result.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+      const bids = (result.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
 
-  // const d: OrderbookResponseV5 = Array.isArray(msg.data) ? msg.data[0] : msg.data;
-  if (result && result.a && result.b) {
-    // convert strings to numbers and store
-    const asks = (result.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
-    const bids = (result.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+      //
+      const orderbook = { bids, asks };
+      const midPrice = lastPrice;
+      // const candles = coinsMap.get(getKey(result.s)).map(e => e.kline)
+      // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
 
+      const upLimit = midPrice * (1 + windowPct / 100);
+      const downLimit = midPrice * (1 - windowPct / 100);
 
-    // if confirming, update last snapshot for later assessment
+      let inWindow: [number, number][]
 
-    // return computeOrderbookImbalance({ bids, asks }, lastPrice, IMB_PCT, IMB_TOP_LEVELS);
+      if (side === "toBuy") inWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      else if (side === "toSell") inWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
 
-    // const asks = (d.a as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
-    // const bids = (d.b as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
-    //
-    const orderbook = { bids, asks };
-    const midPrice = lastPrice;
-    const candles = coinsMap.get(getKey(result.s)).map(e => e.kline)
-    const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
+      const accumulatedSizes = inWindow.reduce((a, c) => a + c[1], 0)
 
-    const upLimit = midPrice * (1 + windowPct / 100);
-    const downLimit = midPrice * (1 - windowPct / 100);
+      return { accumulatedSizes }
 
-    const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-    const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
-    // const { asksInWindow, bidsInWindow } = filterOrderbookWindow(orderbook, midPrice, windowPrc)
-
-    const accumulatedAsksSizes = asksInWindow.reduce((a, c) => a + c[1], 0)
-
-    return { accumulatedAsksSizes }
-
+    }
+  } catch (error) {
+    await traderBoy().send(`getMaxPositionSize: ${error?.message ?? error}`);
   }
 }
 
@@ -54,7 +49,7 @@ function safeAvg(arr: number[]): number {
 }
 
 
-export function toHeikenAshy(candles: KlineData[]): { open: number, high: number, low: number, close: number } {
+export function toHeikenAshy(candles: OHLC[]): { open: number, high: number, low: number, close: number } {
   if (candles.length === 0) throw new Error("No candle data");
 
   const prevCandles = [...candles].slice(-10)
@@ -77,7 +72,7 @@ export function toHeikenAshy(candles: KlineData[]): { open: number, high: number
 
 
 export function computeADX(
-  candlesArr: KlineData[],
+  candlesArr: OHLC[],
   period = BOT_CONFIG.ADX_PERIOD
 ): { adx: number; trend: "bullish" | "bearish" | "range" } {
   const data = candlesArr.slice();
@@ -155,16 +150,6 @@ export function computeADX(
 
 
 
-//volume spike
-// ---- Volume Spike ----
-export function checkVolumeSpike(candles: KlineData[], lookBack = 20): boolean {
-  if (candles.length < lookBack + 1) return false;
-  const slice = candles.slice(-lookBack - 1, -1);
-  const avgVol = slice.reduce((a, b) => a + b.volume, 0) / lookBack;
-  const lastVol = candles[candles.length - 1].volume;
-  return lastVol > avgVol * 1.2; // 50% above average = spike
-}
-
 export function computeRSI_List(closes: number[], period = 14): number[] {
   const rsi: number[] = []
   let gain = 0
@@ -192,7 +177,7 @@ export function computeRSI_List(closes: number[], period = 14): number[] {
 
   return rsi
 }
-export function computeRSI(candles: KlineData[], period, N = 0,): number | null {
+export function computeRSI(candles: OHLC[], period, N = 0,): number | null {
   const kline = candles.slice(0, candles.length - N)
   if (kline.length < period + 1) return null;
 
@@ -246,8 +231,8 @@ export function calculateSMA(prices: OHLC[], period: number): number {
 /**
  * Calculates Exponential Moving Average (EMA)
  */
-export function calculateEMA(kline: OHLC[], period: number): number {
-  const prices = kline.map(e => e.close)
+export function calculateEMA(kline: OHLC[], period: number, price: "close" | "high"): number {
+  const prices = kline.map(e => e[price])
   if (prices.length < period) return 0;
 
   const k = 2 / (period + 1);
@@ -264,7 +249,7 @@ export function calculateEMA(kline: OHLC[], period: number): number {
 }
 
 
-export function calculateATR_Wilders(kline: KlineData[], period = 14): number {
+export function calculateATR_Wilders(kline: OHLC[], period = 14): number {
   if (kline.length < period + 1) {
     throw new Error("Not enough data to compute ATR");
   }
@@ -297,7 +282,7 @@ export function calculateATR_Wilders(kline: KlineData[], period = 14): number {
 
 
 export function computeBollingerBand(
-  candles: KlineData[]
+  candles: OHLC[]
 ): BollingerBand | null {
   const period = BOT_CONFIG.BOLLINGER_PERIOD
   const stdDevMultiplier = BOT_CONFIG.STD_DEV_MULTIPLIER
@@ -315,7 +300,6 @@ export function computeBollingerBand(
   const stdDev = Math.sqrt(variance);
 
   return {
-    timestamp: candles[candles.length - 1].timestamp,
     sma,
     upper: sma + stdDevMultiplier * stdDev,
     lower: sma - stdDevMultiplier * stdDev,
@@ -323,18 +307,14 @@ export function computeBollingerBand(
 }
 
 
-export function isVolumeSurge(volumes: number[], lookBack = 30): boolean {
-  if (volumes.length < lookBack + 1) {
-    logger.error("volumes.length < lookBack + 1")
-    return
-  };
-
-  const recentVolumes = volumes.slice(-lookBack - 5, -5); // exclude last 3
-  const avgVolume = recentVolumes.reduce((a, b) => a + b, 0) / lookBack;
-  const currentVolume = volumes[volumes.length - 1];
-
-  return currentVolume / avgVolume >= BOT_CONFIG.VOLUME_SPIKE_THRESHOLD;
+export function isSpikeSurge(s: number[], type: "volume" | "atr"): boolean {
+  const recents = s.slice(0, -5); // exclude last 3
+  const highest = recents.sort((a, b) => b - a)[0]
+  const current = s[s.length - 1];
+  const threshold = type === "atr" ? BOT_CONFIG.ATR_SPIKE_THRESHOLD : BOT_CONFIG.VOLUME_SPIKE_THRESHOLD
+  return current / highest >= threshold;
 }
+
 
 
 /** Find local peaks and troughs */
@@ -359,7 +339,7 @@ export interface Divergence {
   indCurIdx: number
 }
 export function detectBullishDivergences(
-  candles: KlineData[],
+  candles: OHLC[],
   indicator: number[],
   lookBack = 5,
   minDiffPct = 0.003
@@ -390,7 +370,7 @@ export function detectBullishDivergences(
   return divs
 }
 
-export function directionalAgreement(btc: KlineData[] | CoinMapData["heiken"][], coin: KlineData[] | CoinMapData["heiken"][], returnCount: number, length: number) {
+export function directionalAgreement(btc: OHLC[] | CoinMapData["heiken"][], coin: OHLC[] | CoinMapData["heiken"][], returnCount: number, length: number) {
   const results: number[] = []
   let delayedCoin = [...coin].slice(-length)
   const Btc = [...btc].slice(-length)

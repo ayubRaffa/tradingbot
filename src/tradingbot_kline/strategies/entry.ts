@@ -1,11 +1,14 @@
 import { Strategies } from "tradingbot_kline/trades/types"
 import { traderBoy } from "../alerts/telegram"
-import { GetKlineHistory } from "../api-client"
+import { GetKlineHistory, restClient } from "../api-client"
 import { coinsMap } from "../candles_Process"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
 import { CoinMapData } from "../types"
 import { getKey } from "../utils"
+import { isSpikeSurge } from "tradingbot_kline/indicators"
+import { BOT_CONFIG } from "tradingbot_kline/config"
+import { handlePublicTrade } from "tradingbot_kline/Handlers"
 
 const Options = (symbol: string) => ({ symbols: [symbol], UnConfirmed: true, omitHeiken: true })
 
@@ -13,34 +16,42 @@ const Options = (symbol: string) => ({ symbols: [symbol], UnConfirmed: true, omi
 export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): Promise<Strategies["name"]> {
   try {
 
-    const [lastCandle, prevCandle, ThirdCandle] = History.slice().reverse()
+    const [lastCandle, prevCandle, ThirdCandle, forthCandle] = History.slice().reverse()
 
-    if (lastCandle.indicators.ma.heikenMa < lastCandle.indicators.band.lower) return
+
+
+
+
+    if (lastCandle.indicators.ma.smma <= lastCandle.indicators.band.lower)
+      return
+
 
 
     if (
-      prevCandle.indicators.ma.heikenMa > prevCandle.indicators.band.lower
-      && ThirdCandle.indicators.ma.heikenMa > ThirdCandle.indicators.band.lower
+      prevCandle.indicators.ma.smma > prevCandle.indicators.band.lower
+      && ThirdCandle.indicators.ma.smma > ThirdCandle.indicators.band.lower
+      && forthCandle.indicators.ma.smma > forthCandle.indicators.band.lower
     ) return
 
     //*price above SMMA
-    if (lastCandle.kline.close < lastCandle.indicators.ma.heikenMa) return
+    // if (lastCandle.kline.close < lastCandle.indicators.ma.smma) return
+
+
+
+
 
     //*green Candle
     if (lastCandle.heiken.close <= lastCandle.heiken.open) return
     if (lastCandle.kline.close <= lastCandle.kline.open) return
 
+    // await Promise.all([
+    //   GetKlineHistory("60", Options(symbol)),
+    // ])
 
-    traderBoy().send(`oversold: ${symbol}`);
+    // const key = getKey(symbol, '60')
+    // const CandleHistory = coinsMap.get(key).slice().reverse()
 
-    await Promise.all([
-      GetKlineHistory("60", Options(symbol)),
-    ])
-
-    const key = getKey(symbol, '60')
-    const CandleHistory = coinsMap.get(key).slice().reverse()
-
-    if (CandleHistory[0].indicators.trend === "bearish" && CandleHistory[1].indicators.trend === "bearish") return
+    // if (CandleHistory[0].indicators.trend === "bearish" && CandleHistory[1].indicators.trend === "bearish") return
 
 
     return "oversold"
@@ -71,6 +82,9 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 
 
     if (lastCandle.indicators.ma.medium > lastCandle.kline.close) return
+
+    if ((lastCandle.indicators.ma.short - lastCandle.indicators.ma.long) < lastCandle.indicators.atr * 2) return
+
 
     if (/* lastCandle.indicators.trend === "bearish" || */ prevCandle.indicators.adx >= lastCandle.indicators.adx) return
 
@@ -123,147 +137,6 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 
 
 }
-// export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strateries["name"]> {
-//   try {
-
-//     const lastHistory = candlesHistory[candlesHistory.length - 1]
-//     const fifthCandle = candlesHistory[candlesHistory.length - 5]
-
-//     // breakoutAnalyzed++
-
-//     if (!lastHistory.indicators) throw Error("lastHistory.indicators")
-
-
-
-//     const didBrokeOut = breakOutSymbols.includes(symbol)
-
-//     //*green Candle
-//     const priceChange = lastHistory.kline.close - lastHistory.kline.open
-//     if (priceChange < 0) return
-
-
-//     //*price change
-//     const priceChangePct = (lastHistory.kline.close - lastHistory.kline.open) / lastHistory.kline.open * 100
-//     if (priceChangePct < BOT_CONFIG.MIN_PRICE_CHANGE_PCT && !didBrokeOut)
-//       return
-
-
-
-//     //*atr spike
-//     if (priceChange < fifthCandle.indicators.atr * BOT_CONFIG.ATR_SPIKE_THRESHOLD && fifthCandle.indicators.atr < 0.5 && !didBrokeOut)
-//       return
-
-
-
-//     // *volume breakout detection
-//     if (!isVolumeSurge(candlesHistory.map(e => e.kline.volume)) && !didBrokeOut)
-//       return
-
-
-//     //*bb break
-//     // if (lastHistory.indicators.band.upper > lastHistory.kline.close)
-//     //   return
-
-
-//     // detectedSignals++
-
-
-
-//     //* bb extreme
-//     // const widestBBWInHistory = [...candlesHistory].slice(-30, candlesHistory.length - 2).map(e => e?.indicators?.bbw || 0).sort((a, b) => b - a)[0]
-//     // const currentBBW = lastHistory.indicators.bbw
-//     // const isBBWExtreme = currentBBW > widestBBWInHistory
-
-
-//     // //* short adx check
-//     // const isTrending = lastHistory.indicators.adx > 25 && lastHistory.indicators.trend === "bullish"
-
-
-//     // const largeWick = lastHistory.kline.high / lastHistory.kline.close >= 2
-
-
-
-//     const [PublicTrade,] = await Promise.all([
-//       restClient.getPublicTradingHistory({ symbol, category: "spot", limit: 200, }),
-//       // restClient.getOrderbook({ symbol, category: "spot", limit: 200 }),
-//       // GetKlineHistory("60", Options(symbol)),
-//     ])
-
-
-//     //* regime check
-//     // const key = getKey(symbol, '60')
-//     // const HigherCandleHistory = coinsMap.get(key)
-
-
-//     // const isRegimeBearish = HigherCandleHistory
-//     //   ? HigherCandleHistory[HigherCandleHistory.length - 1].indicators.trend === "bearish"
-//     //   : false
-
-//     // coinsMap.delete(key)
-
-
-
-//     //* order book checks
-//     // const {
-//     //   hasBarrier,
-//     //   direction,
-//     //   imbalance,
-//     //   reason
-//     // } = handleOrderBook(OrderBook.result, lastHistory.kline.close) || {}
-
-
-//     //* PublicTrade
-//     const { buyersNum, sellersNum } = handlePublicTrade(PublicTrade.result.list)
-//     // const trendNature = Score.finalScore >= 0.75 ? "continue" : (Score.finalScore <= 0.45 ? "fade" : "neutral")
-
-//     if (buyersNum + sellersNum < 60) return
-
-//     // triggeredAlerts++
-
-
-//     //! final Decision
-//     // const finalDecision = (function () {
-//     //   let whyNotGenuine = ""
-//     //   // if (trendNature === "fade")
-//     //   // whyNotGenuine = whyNotGenuine + 'fading trend -'
-//     //   // if (largeWick)
-//     //   //   whyNotGenuine = whyNotGenuine + 'wick too large -'
-//     //   if (buyersNum < 20)
-//     //     whyNotGenuine = whyNotGenuine + 'very few buyers -'
-//     //   if (buyersNum + sellersNum < 50)
-//     //     whyNotGenuine = whyNotGenuine + 'very few trades -'
-//     //   if (!isTrending)
-//     //     whyNotGenuine = whyNotGenuine + 'no trend -'
-//     //   if (isRegimeBearish)
-//     //     whyNotGenuine = whyNotGenuine + 'Regime is bearish -'
-//     //   if (!isBBWExtreme)
-//     //     whyNotGenuine = whyNotGenuine + 'band not wide -'
-//     //   // if (hasBarrier && direction === "resistance")
-//     //   //   whyNotGenuine = whyNotGenuine + 'resistance barrier detected -'
-//     //   return whyNotGenuine || "genuine"
-//     // })()
-
-//     traderBoy().send(`
-//       BreakOutStrategy: ${lastHistory.kline.symbol},
-//       `)
-//     /*  isBBWExtreme:${isBBWExtreme}
-//      isRegimeBearish:${isRegimeBearish} */
-
-
-//     // if (finalDecision !== "genuine") return
-
-
-//     //!trade execution
-
-//     // addDeleteAfter(breakOutSymbols, symbol, 1000 * 60 * 60 * 2)
-
-//     return "breakOut"
-
-//   } catch (error) {
-//     logger.error('Error handling Kline update:', error);
-//     await traderBoy().send(`error BreakOutStrategy: ${error.toString()}`)
-//   }
-// }
 export async function maAlignStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
   try {
 
@@ -279,6 +152,7 @@ export async function maAlignStrategy(symbol: string, candlesHistory: CoinMapDat
 
     if (lastHistory.indicators.ma.long > lastHistory.indicators.ma.medium) return
     if (lastHistory.indicators.ma.medium > lastHistory.indicators.ma.short) return
+    if (lastHistory.indicators.ma.short > lastHistory.indicators.ma.ema) return
 
     if (secondHistory.indicators.ma.short > lastHistory.indicators.ma.short) return
     if (secondHistory.indicators.ma.medium > lastHistory.indicators.ma.medium) return
@@ -289,12 +163,12 @@ export async function maAlignStrategy(symbol: string, candlesHistory: CoinMapDat
     if (ForthHistory.indicators.ma.short > ThirdHistory.indicators.ma.short) return
     if (ForthHistory.indicators.ma.medium > ThirdHistory.indicators.ma.medium) return
 
-    traderBoy().send(`
-      (ma.medium - ma.long) / kline.close ${symbol}: ${(lastHistory.indicators.ma.medium - lastHistory.indicators.ma.long) / lastHistory.kline.close}
-      bigger than atr: ${(lastHistory.indicators.ma.medium - lastHistory.indicators.ma.long) > lastHistory.indicators.atr}
-      `);
+    // traderBoy().send(`
+    //   maAlign ${symbol}
+    //   bigger than atr: ${(lastHistory.indicators.ma.short - lastHistory.indicators.ma.long) > lastHistory.indicators.atr * 2}
+    //   `);
 
-    if ((lastHistory.indicators.ma.medium - lastHistory.indicators.ma.long) < lastHistory.indicators.atr) return
+    if ((lastHistory.indicators.ma.short - lastHistory.indicators.ma.long) < lastHistory.indicators.atr * 2) return
 
 
     return "maAlign"
@@ -320,20 +194,20 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
     if (ma.long >= ma.medium) return
 
-    if (ma.short < ma.medium) return
+    if (ma.ema < ma.medium) return
 
     if (
-      ThirdHistory.indicators.ma.medium <= ThirdHistory.indicators.ma.short
-      || ForthHistory.indicators.ma.medium <= ForthHistory.indicators.ma.short
+      ThirdHistory.indicators.ma.medium <= ThirdHistory.indicators.ma.ema
+      || ForthHistory.indicators.ma.medium <= ForthHistory.indicators.ma.ema
 
     ) return
 
-    traderBoy().send(`
-      (ma.medium - ma.long) / kline.close ${symbol}: ${(ma.medium - ma.long) / kline.close}
-      bigger than atr: ${(ma.medium - ma.long) > atr}
-      `);
+    // traderBoy().send(`
+    //   x ${symbol}: 
+    //   bigger than atr: ${(ma.short - ma.long) > atr * 2}
+    //   `);
 
-    if ((ma.medium - ma.long) < atr) return
+    if ((ma.short - ma.long) < atr * 2) return
 
 
     // traderBoy().send(`averages X: ${JSON.stringify(ma)} ${symbol}`);
@@ -343,5 +217,70 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
   } catch (error) {
     logger.error('Error handling movingAverageXStrategy:', error);
     traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)
+  }
+}
+
+
+
+export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+  try {
+
+    const lastHistory = candlesHistory[candlesHistory.length - 1]
+
+
+    //*green Candle
+    const priceChange = lastHistory.kline.close - lastHistory.kline.open
+    if (priceChange < 0) return
+
+
+    //*price change
+    const priceChangePct = (lastHistory.kline.close - lastHistory.kline.open) / lastHistory.kline.open * 100
+    if (priceChangePct < BOT_CONFIG.MIN_PRICE_CHANGE_PCT)
+      return
+
+
+
+    //*atr spike
+    if (!isSpikeSurge(candlesHistory.map(e => e.indicators.atr), "atr"))
+      return
+
+
+
+    // *volume breakout detection
+    if (!isSpikeSurge(candlesHistory.map(e => e.kline.volume), "volume"))
+      return
+
+
+
+
+
+    const [PublicTrade,] = await Promise.all([
+      restClient.getPublicTradingHistory({ symbol, category: "spot", limit: 200, }),
+
+    ])
+
+
+
+
+
+    //* PublicTrade
+    const { buyersNum, sellersNum } = handlePublicTrade(PublicTrade.result.list)
+    // const trendNature = Score.finalScore >= 0.75 ? "continue" : (Score.finalScore <= 0.45 ? "fade" : "neutral")
+
+
+
+
+    traderBoy().send(`
+      BreakOutStrategy: ${symbol},
+      buyersNum + sellersNum: ${buyersNum + sellersNum}
+      `)
+
+
+
+    return "breakOut"
+
+  } catch (error) {
+    logger.error('Error handling Kline update:', error);
+    await traderBoy().send(`error BreakOutStrategy: ${error.toString()}`)
   }
 }

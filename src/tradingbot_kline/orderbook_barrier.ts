@@ -2,7 +2,7 @@
 // Refined order-book barrier detector with ATR/BBW scaling and weighted imbalance.
 // Purpose: avoid entering breakouts that face immediate, substantial resistance/support.
 
-import { KlineData } from "./types";
+import { KlineData, OHLCV } from "./types";
 
 /** Types */
 
@@ -190,7 +190,7 @@ export function computeImbalance(
 // 7) Main detector. Purpose: combine all steps and return a clear result.
 export function detectBarrier(
   orderbook: OrderBook,
-  candles: KlineData[],
+  candles: OHLCV[],
   midPrice: number,
   avgCandleVolume = 0,
   opts: Partial<BarrierOptions> = {}

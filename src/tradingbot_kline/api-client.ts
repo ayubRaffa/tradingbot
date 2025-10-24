@@ -4,7 +4,7 @@
 
 import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
-import { TickerData } from './types';
+import { OHLC, OHLCV, TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
@@ -177,17 +177,15 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | 
 
           if (!options?.UnConfirmed) candlesList?.slice(1)
 
-          const klineData = (k: OHLCVKlineV5) => ({
-            symbol,
-            interval,
-            timestamp: parseFloat(k[0]),
+          const klineData = (k: OHLCVKlineV5): OHLCV => ({
+            // timestamp: parseFloat(k[0]),
             open: parseFloat(k[1]),
             high: parseFloat(k[2]),
             low: parseFloat(k[3]),
             close: parseFloat(k[4]),
             volume: parseFloat(k[5]),
-            turnover: parseFloat(k[6]),
-            confirm: true,
+            // turnover: parseFloat(k[6]),
+            // confirm: true,
           })
 
           const key = getKey(symbol, interval)

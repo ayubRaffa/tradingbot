@@ -31,6 +31,7 @@ export interface OHLC {
   low: number;
   close: number;// Whether the candle is closed
 }
+export interface OHLCV extends OHLC { volume: number }
 
 export interface BreakoutSignal {
   symbol: string;
@@ -94,7 +95,6 @@ export interface BandSignal {
 };
 
 export interface BollingerBand {
-  timestamp: number;
   sma: number;
   upper: number;
   lower: number;
@@ -118,10 +118,13 @@ export interface indicators {
   trend: "bullish" | "bearish" | "range",
   // bbw: number,
   ma: {
-    heikenMa: number,
-    short: number,
+    smma: number,
+    sl: number,
+    ema: number,
+    short: number
     long: number,
-    medium: number
+    medium: number,
+
   }
 
 }
@@ -129,11 +132,10 @@ export interface indicators {
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
 
 export interface CoinMapData {
-  kline: KlineData,
+  kline: OHLCV,
   indicators?: indicators,
   trades?: trades,
-
-  heiken?: { open: number, close: number, high: number, low: number }
+  heiken?: OHLC
 }
 
 interface trades {

@@ -10,7 +10,7 @@ import {
   calculateEMA,
   calculateSMMA,
 } from "./indicators";
-import { CoinMapData, KlineAlert, KlineData } from "./types";
+import { CoinMapData, KlineAlert, KlineData, OHLC, OHLCV } from "./types";
 import { getKey } from "./utils";
 
 export const coinsMap = new Map<string, CoinMapData[]>();
@@ -19,7 +19,7 @@ export const klineAlerts = new Map<string, KlineAlert>();
 
 export function updateHistory(
   key: string,
-  kline: KlineData,
+  kline: OHLCV,
   omitHeiken?: boolean,
 ) {
   if (!coinsMap.has(key)) {
@@ -39,9 +39,11 @@ export function updateHistory(
         atr: calculateATR_Wilders(klinesHistory),
         ...computeADX(klinesHistory),
         ma: {
-          heikenMa: heiken && calculateSMMA(history.map(e => e.heiken).concat(heiken).filter(e => e), 7),
-          short: calculateEMA(klinesHistory, 7),
-          medium: calculateSMA(klinesHistory, 35),
+          sl: calculateEMA(klinesHistory, 8, "close"),
+          smma: calculateSMMA(klinesHistory, 6),
+          ema: calculateEMA(klinesHistory, 7, "close"),
+          short: calculateSMA(klinesHistory, 28),
+          medium: calculateSMA(klinesHistory, 45),
           long: calculateSMA(klinesHistory, BOT_CONFIG.LIMIT_HISTORY - 2),
         }
       },
@@ -62,17 +64,15 @@ export function updateHistory(
 
 
 export async function BtcTrend() {
-  await GetKlineHistory("1", {
-    symbols: ["BTCUSDT"],
-  })
-  const k = getKey("BTCUSDT", "1")
+  // await GetKlineHistory(,{
+  //   symbols: ["BTCUSDT"],
+  // })
+  const k = getKey("BTCUSDT")
   const btc = coinsMap.get(k).slice()
-  coinsMap.delete(k)
+  // coinsMap.delete(k)
   if (btc) {
     const { indicators: { trend, ma, adx } } = btc[btc.length - 1]
-    traderBoy().send(`btc: ${trend}, ${ma.short > ma.medium}, ${adx.toFixed(1)}`);
     return { trend, adx, ma }
   }
-  traderBoy().send(`error btc: ${btc}`);
   return { isErr: true }
 }

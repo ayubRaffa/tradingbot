@@ -49,12 +49,12 @@ function wickNoiseByColor(candles: OHLC[], window: number) {
     const isGreen = c.close >= c.open;
     const range = Math.max(c.high - c.low, 1e-8); // prevent div by 0
 
+    const lowerWick = Math.min(c.open, c.close) - c.low;
     if (isGreen) {
-      const lowerWick = Math.min(c.open, c.close) - c.low;
       greenRatios.push(lowerWick / range);
     } else {
-      const upperWick = c.high - Math.max(c.open, c.close);
-      redRatios.push(upperWick / range);
+      // const upperWick = c.high - Math.max(c.open, c.close);
+      redRatios.push(lowerWick / range);
     }
   }
 
@@ -119,10 +119,10 @@ function ZeroTradesAvg(candles: OHLC[], window: number): number {
 
 export function Market(candles: OHLC[]) {
   // const NoisyByWicks = lowerWickNoise(candles, 15)
-  const NoisyByWicks = wickNoiseByColor(candles, 15)
-  const VolatilityInconsistent = InconsistentVolatility(candles, 15)
-  const ColorFlipRate = getColorFlipRate(candles, 15)
-  const ZerosRate = ZeroTradesAvg(candles, 15)
+  const NoisyByWicks = wickNoiseByColor(candles, 12)
+  const VolatilityInconsistent = InconsistentVolatility(candles, 12)
+  const ColorFlipRate = getColorFlipRate(candles, 24)
+  const ZerosRate = ZeroTradesAvg(candles, 12)
 
 
   if (NoisyByWicks.green.avg === 0 || NoisyByWicks.green.std === 0) return { isHighlyNoisy: true, isNoisy: true, isWickNoisy: true }
@@ -134,10 +134,12 @@ export function Market(candles: OHLC[]) {
       || ColorFlipRate > 0.35
       || ZerosRate > 0.4,
     isNoisy: NoisyByWicks.green.avg > 0.35
-      || NoisyByWicks.green.std > 0.25
+      // || NoisyByWicks.red.avg > 0.2
+      || NoisyByWicks.green.std > 0.2
       || VolatilityInconsistent > 1
-      || ColorFlipRate > 0.3
+      || ColorFlipRate > 0.2
       || ZerosRate > 0.3,
+    // wickNoise: NoisyByWicks.green.avg + NoisyByWicks.red.avg,
     noises: `
     avg : ${NoisyByWicks.green.avg}
     std: ${NoisyByWicks.green.std}

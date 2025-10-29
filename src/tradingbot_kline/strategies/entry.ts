@@ -6,7 +6,7 @@ import { coinsMap } from "../candles_Process"
 import logger from "../logger"
 import { CoinMapData } from "../types"
 import { getKey } from "../utils"
-import { isSpikeSurge } from "tradingbot_kline/indicators"
+import { isAtrSurge, isVolumeSurge } from "tradingbot_kline/indicators"
 import { BOT_CONFIG } from "tradingbot_kline/config"
 import { handlePublicTrade } from "tradingbot_kline/Handlers"
 
@@ -241,13 +241,13 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
 
 
     //*atr spike
-    if (!isSpikeSurge(candlesHistory.map(e => e.indicators.atr), "atr"))
+    if (!isAtrSurge(candlesHistory.map(e => e.indicators.atr), priceChange))
       return
 
 
 
     // *volume breakout detection
-    if (!isSpikeSurge(candlesHistory.map(e => e.kline.volume), "volume"))
+    if (!isVolumeSurge(candlesHistory.map(e => e.kline.volume)))
       return
 
 

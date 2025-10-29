@@ -307,11 +307,18 @@ export function computeBollingerBand(
 }
 
 
-export function isSpikeSurge(s: number[], type: "volume" | "atr"): boolean {
+export function isVolumeSurge(s: number[]): boolean {
   const recents = s.slice(0, -5); // exclude last 3
   const highest = recents.sort((a, b) => b - a)[0]
   const current = s[s.length - 1];
-  const threshold = type === "atr" ? BOT_CONFIG.ATR_SPIKE_THRESHOLD : BOT_CONFIG.VOLUME_SPIKE_THRESHOLD
+  const threshold = BOT_CONFIG.VOLUME_SPIKE_THRESHOLD
+  return current / highest >= threshold;
+}
+export function isAtrSurge(s: number[], priceChange: number): boolean {
+  const recents = s.slice(0, -5); // exclude last 3
+  const highest = recents.sort((a, b) => b - a)[0]
+  const current = priceChange
+  const threshold = BOT_CONFIG.ATR_SPIKE_THRESHOLD
   return current / highest >= threshold;
 }
 

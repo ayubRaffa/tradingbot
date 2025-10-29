@@ -7,7 +7,7 @@ import { BOT_CONFIG } from './config';
 import { Candidates } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { Market } from './regime';
+import { analyzeMASmooth, Market } from './regime';
 import { tradedInstrument } from './trades/risk-manager';
 
 
@@ -89,21 +89,19 @@ export async function AnalyzeKline() {
 
     entries = entries.filter(([k, c]) => {
         const m = Market(c.map(e => e.heiken)).isNoisy
-        // if ((/belus/i).test(k)) {
-        // traderBoy().send(`n:  ${m.isNoisy} w: ${m.noises}`)
-        // console.log(c.map(e => e.heiken))
-        // };
+
+
         if (m) return false
         const priceChange = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close
         // if (v && priceChange > 0.015) traderBoy().send(`extreme volatility: ${k}`);
 
-        return priceChange > 0.002 && priceChange < 0.3
+        return priceChange > 0.0015 && priceChange < 0.02
     })
 
     // v = false
 
 
-    traderBoy().send(`highAtr.length: ${entries.length} `);
+    // traderBoy().send(`highAtr.length: ${entries.length} `);
 
 
     for await (const [key, c] of entries) {
@@ -143,18 +141,43 @@ async function decideInstrument(candidates: typeof Candidates) {
     const filteredCandidates = candidates.map(c => {
         const history = coinsMap.get(getKey(c.symbol))
         const { indicators, kline } = history[history.length - 1]
-        // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
+
+        const ma = history.slice(-40).map(e => e.indicators?.ma?.short).filter(e => e)
+
+        const { direction, shape, straightness, turns, cyclePeriod } = analyzeMASmooth(ma, 1)
+
+        if (shape !== "curve" && shape !== "straight") return
+        if (direction !== 1) return
+        if (turns > 2) return
+        if (straightness > 5) return
+        if (cyclePeriod < 25) return
+
         return { atrPercent: indicators.atr / kline.close, candidate: c }
-    })
-    // .filter(e => !e.isNoisy)
+    }).filter(e => e)
 
     const { candidate } = filteredCandidates.length ? filteredCandidates.sort((a, b) => b.atrPercent - a.atrPercent)[0] : {}
     if (!candidate) return
 
 
-    const ha = coinsMap.get(getKey(candidate.symbol)).slice().map(e => e.heiken)
-    traderBoy().send(`market ${candidate.symbol}: ${Market(ha).noises}`);
+    const history = coinsMap.get(getKey(candidate.symbol))
 
+
+    const ma = history.slice(-40).map(e => e.indicators?.ma?.short).filter(e => e)
+
+    const { direction, shape, straightness, turns, cyclePeriod, avgCurv, avgSegment, bendScore, normCurv, smoothness } = analyzeMASmooth(ma, 1)
+
+    traderBoy().send(`: ${candidate.symbol}
+direction:    ${direction}
+shape:        ${shape}
+straightness: ${straightness}
+turns:        ${turns}
+cyclePeriod:  ${cyclePeriod}
+avgCurv:      ${avgCurv}
+avgSegment:   ${avgSegment}
+bendScore:    ${bendScore}
+normCurv:     ${normCurv}
+smoothness:   ${smoothness}
+        `);
 
     ExecuteTrade(candidate.symbol, candidate.str)
 }

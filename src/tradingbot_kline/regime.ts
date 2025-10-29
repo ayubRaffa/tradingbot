@@ -2,6 +2,128 @@ import { traderBoy } from "./alerts/telegram";
 import { OHLC } from "./types";
 
 
+export function analyzeMASmooth(ma: number[], smoothFactor = 1) {
+  // --- Helper: moving average smoother to reduce noise ---
+  function smooth(data, k) {
+    if (k <= 1) return data.slice();
+    const smoothed = [];
+    for (let i = 0; i < data.length; i++) {
+      const start = Math.max(0, i - k + 1);
+      const segment = data.slice(start, i + 1);
+      smoothed.push(segment.reduce((a, b) => a + b, 0) / segment.length);
+    }
+    return smoothed;
+  }
+
+  // Apply mild smoothing to suppress noise spikes
+  const cleanMA = smooth(ma, smoothFactor);
+  const n = cleanMA.length;
+  if (n < 4)
+    return {
+      straightness: 0,
+      turns: 0,
+      avgSegment: 0,
+      avgCurv: 0,
+      bendScore: 0,
+      normCurv: 0,
+      direction: 0,
+      cyclePeriod: null,
+      smoothness: 0,
+      shape: 'undefined'
+    };
+
+  // ----------------------------------------------------
+  // 1. Straightness
+  // ----------------------------------------------------
+  const slope = (cleanMA[n - 1] - cleanMA[0]) / (n - 1);
+  let devSum = 0;
+  for (let i = 0; i < n; i++) {
+    const expected = cleanMA[0] + slope * i;
+    devSum += Math.abs(cleanMA[i] - expected);
+  }
+  const totalMove = Math.abs(cleanMA[n - 1] - cleanMA[0]) || 1;
+  const straightness = devSum / totalMove;
+
+  // ----------------------------------------------------
+  // 2. Slopes & Turns (direction reversals)
+  // ----------------------------------------------------
+  const slopes = [];
+  for (let i = 1; i < n; i++) slopes.push(cleanMA[i] - cleanMA[i - 1]);
+
+  // Suppress micro-turns caused by tiny noise
+  const minSlope = 0.000001 + 0.05 * Math.abs(slope);
+  const filteredSlopes = slopes.map(s => (Math.abs(s) < minSlope ? 0 : s));
+
+  let turns = 0;
+  for (let i = 1; i < filteredSlopes.length; i++)
+    if (filteredSlopes[i] * filteredSlopes[i - 1] < 0) turns++;
+
+  const avgSegment = n / (turns + 1);
+
+  // ----------------------------------------------------
+  // 3. Curvature
+  // ----------------------------------------------------
+  const curv = [];
+  for (let i = 2; i < n; i++)
+    curv.push(cleanMA[i] - 2 * cleanMA[i - 1] + cleanMA[i - 2]);
+  const avgCurv =
+    curv.reduce((a, b) => a + Math.abs(b), 0) / (curv.length || 1);
+
+  // ----------------------------------------------------
+  // 4. Normalize by volatility
+  // ----------------------------------------------------
+  const mean = cleanMA.reduce((a, b) => a + b, 0) / n;
+  const std = Math.sqrt(
+    cleanMA.reduce((a, b) => a + (b - mean) ** 2, 0) / n
+  );
+  const normCurv = avgCurv / (std || 1);
+
+  // ----------------------------------------------------
+  // 5. Bend score (compact "noisiness" metric)
+  // ----------------------------------------------------
+  const bendScore = (turns / avgSegment) * avgCurv;
+
+  // ----------------------------------------------------
+  // 6. Direction
+  // ----------------------------------------------------
+  const direction = Math.sign(cleanMA[n - 1] - cleanMA[0]);
+
+  // ----------------------------------------------------
+  // 7. Cycle period (approximate oscillation size)
+  // ----------------------------------------------------
+  const cyclePeriod = turns >= 2 ? n / (turns / 2) : null;
+
+  // ----------------------------------------------------
+  // 8. Smoothness
+  // ----------------------------------------------------
+  const smoothness = 1 / (1 + bendScore);
+
+  // ----------------------------------------------------
+  // 9. Shape classification with adaptive thresholds
+  // ----------------------------------------------------
+  let shape = 'straight';
+  const adaptiveThreshold = 0.2 + 0.1 * std; // dynamic threshold for EMA noise
+  if (turns === 1) shape = 'curve';
+  else if (turns >= 2 && bendScore < adaptiveThreshold) shape = 'wave';
+  else if (bendScore >= adaptiveThreshold) shape = 'zigzag';
+  if (straightness > 2 && turns === 0) shape = 'irregular';
+
+  // ----------------------------------------------------
+  // 10. Return all metrics
+  // ----------------------------------------------------
+  return {
+    straightness, // how linear
+    turns,        // direction changes
+    avgSegment,   // average distance between turns
+    avgCurv,      // mean curvature
+    bendScore,    // overall choppiness
+    normCurv,     // curvature normalized by volatility
+    direction,    // trend direction
+    cyclePeriod,  // estimated wave period
+    smoothness,   // inverse of bendScore
+    shape         // qualitative label
+  };
+}
 function WickDispersionAndAverageNoise(candles: OHLC[], window: number) {
   const ratios = candles.slice(-window).map(c => {
     const upperWick = c.high - Math.max(c.close, c.open);

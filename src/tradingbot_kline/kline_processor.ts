@@ -2,12 +2,12 @@ import { OHLC, OHLCV } from './types';
 import logger from './logger';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utils';
-import { BreakOutStrategy, maAlignStrategy, movingAverageXStrategy, MultiFrameAdxStrategy, OverSoldStrategy } from './strategies/entry';
+import { BreakOutStrategy, movingAverageXStrategy } from './strategies/entry';
 import { BOT_CONFIG } from './config';
 import { Candidates } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { Market } from './regime';
+import { analyzeMASmooth, Market } from './regime';
 import { tradedInstrument } from './trades/risk-manager';
 
 
@@ -73,10 +73,7 @@ export async function AnalyzeKline() {
     //   await RedHeikenExitStrategy(investedInstrument.symbol, CandlesHistory)
     // }
 
-    if (
-        tradedInstrument
-        && !tradedInstrument.timedOut
-    ) return
+    // subscribeToPublicTrade("BTCUSDT")
 
 
     let entries = Array.from(coinsMap.entries())
@@ -85,6 +82,10 @@ export async function AnalyzeKline() {
         BreakOutStrategy(getSymbol(k), c)
     }
 
+    if (
+        tradedInstrument
+        && !tradedInstrument.timedOut
+    ) return
 
 
     entries = entries.filter(([k, c]) => {
@@ -97,7 +98,7 @@ export async function AnalyzeKline() {
         const priceChange = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close
         // if (v && priceChange > 0.015) traderBoy().send(`extreme volatility: ${k}`);
 
-        return priceChange > 0.002 && priceChange < 0.3
+        return priceChange > 0.001 && priceChange < 0.01
     })
 
     // v = false
@@ -110,12 +111,12 @@ export async function AnalyzeKline() {
         const symbol = getSymbol(key)
 
 
+        // await resistanceBreakStrategy(symbol, c)
 
-        const s = await OverSoldStrategy(symbol, c)
-            || await maAlignStrategy(symbol, c)
-            || await movingAverageXStrategy(symbol, c)
-            || await MultiFrameAdxStrategy(symbol, c)
-        // || await testStrategy(symbol, c)
+        const s = await movingAverageXStrategy(symbol, c)
+        // || await maAlignStrategy(symbol, c)
+        // || await MultiFrameAdxStrategy(symbol, c)
+        // || await testStrategy(symbol, c) await OverSoldStrategy(symbol, c)
 
 
         if (s) Candidates.push({ str: s, symbol });
@@ -139,6 +140,7 @@ export async function AnalyzeKline() {
 
 async function decideInstrument(candidates: typeof Candidates) {
 
+
     //*filter noisy regimes
     const filteredCandidates = candidates.map(c => {
         const history = coinsMap.get(getKey(c.symbol))
@@ -151,10 +153,71 @@ async function decideInstrument(candidates: typeof Candidates) {
     const { candidate } = filteredCandidates.length ? filteredCandidates.sort((a, b) => b.atrPercent - a.atrPercent)[0] : {}
     if (!candidate) return
 
+    // const ha = coinsMap.get(getKey(candidate.symbol)).map(e => e.heiken).filter(e => e)
+    const maShort = coinsMap.get(getKey(candidate.symbol)).map(e => e?.indicators?.ma?.long).filter(e => e)
+    const maEma = coinsMap.get(getKey(candidate.symbol)).map(e => e?.indicators?.ma?.ema?.medium).filter(e => e)
 
-    const ha = coinsMap.get(getKey(candidate.symbol)).slice().map(e => e.heiken)
-    traderBoy().send(`market ${candidate.symbol}: ${Market(ha).noises}`);
 
+    const shortMaAnalytics_short_Smooth = analyzeMASmooth(maShort.slice(-25))
+    const emaMaAnalytics_short_Smooth = analyzeMASmooth(maEma.slice(-25))
+
+    const shortMaAnalytics_long_smooth = analyzeMASmooth(maShort.slice(-50))
+    const emaMaAnalytics_long_smooth = analyzeMASmooth(maEma.slice(-50))
+
+
+
+    traderBoy().send(`market ${candidate.symbol}:
+        
+shortMaAnalytics_25:
+{
+    straightness:${shortMaAnalytics_short_Smooth.straightness}
+    cyclePeriod:${shortMaAnalytics_short_Smooth.cyclePeriod}
+    avgCurv:${shortMaAnalytics_short_Smooth.avgCurv}
+    avgSegment:${shortMaAnalytics_short_Smooth.avgSegment}
+    turns:${shortMaAnalytics_short_Smooth.turns}
+    smoothness:${shortMaAnalytics_short_Smooth.smoothness}
+    bendScore:${shortMaAnalytics_short_Smooth.bendScore}
+    shape:${shortMaAnalytics_short_Smooth.shape}
+}
+ 
+emaMaAnalytics_25:
+{
+    straightness:${emaMaAnalytics_short_Smooth.straightness}
+    cyclePeriod:${emaMaAnalytics_short_Smooth.cyclePeriod}
+    avgCurv:${emaMaAnalytics_short_Smooth.avgCurv}
+    avgSegment:${emaMaAnalytics_short_Smooth.avgSegment}
+    turns:${emaMaAnalytics_short_Smooth.turns}
+    smoothness:${emaMaAnalytics_short_Smooth.smoothness}
+    bendScore:${emaMaAnalytics_short_Smooth.bendScore}
+    shape:${emaMaAnalytics_short_Smooth.shape}
+}
+ 
+shortMaAnalytics_50:
+{
+    straightness:${shortMaAnalytics_long_smooth.straightness}
+    cyclePeriod:${shortMaAnalytics_long_smooth.cyclePeriod}
+    avgCurv:${shortMaAnalytics_long_smooth.avgCurv}
+    avgSegment:${shortMaAnalytics_long_smooth.avgSegment}
+    turns:${shortMaAnalytics_long_smooth.turns}
+    smoothness:${shortMaAnalytics_long_smooth.smoothness}
+    bendScore:${shortMaAnalytics_long_smooth.bendScore}
+    shape:${shortMaAnalytics_long_smooth.shape}
+}
+ 
+emaMaAnalytics_50:
+{
+    straightness:${emaMaAnalytics_long_smooth.straightness}
+    cyclePeriod:${emaMaAnalytics_long_smooth.cyclePeriod}
+    avgCurv:${emaMaAnalytics_long_smooth.avgCurv}
+    avgSegment:${emaMaAnalytics_long_smooth.avgSegment}
+    turns:${emaMaAnalytics_long_smooth.turns}
+    smoothness:${emaMaAnalytics_long_smooth.smoothness}
+    bendScore:${emaMaAnalytics_long_smooth.bendScore}
+    shape:${emaMaAnalytics_long_smooth.shape}
+}
+ 
+        
+        `);
 
     ExecuteTrade(candidate.symbol, candidate.str)
 }

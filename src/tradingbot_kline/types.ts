@@ -118,14 +118,15 @@ export interface indicators {
   trend: "bullish" | "bearish" | "range",
   // bbw: number,
   ma: {
-    smma: number,
     sl: number,
-    ema: number,
+    ema: {
+      medium: number,
+      Short: number,
+    },
     short: number
     long: number,
     medium: number,
-
-  }
+  },
 
 }
 

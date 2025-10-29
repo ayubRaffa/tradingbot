@@ -28,7 +28,7 @@ export function updateHistory(
 
   const history = coinsMap.get(key);
 
-  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 3) {
+  if (history && history.length >= BOT_CONFIG.LIMIT_HISTORY - 50) {
     const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
     const heiken = !omitHeiken ? toHeikenAshy(klinesHistory) : undefined
     history.push({
@@ -40,11 +40,13 @@ export function updateHistory(
         ...computeADX(klinesHistory),
         ma: {
           sl: calculateEMA(klinesHistory, 8, "close"),
-          smma: calculateSMMA(klinesHistory, 6),
-          ema: calculateEMA(klinesHistory, 7, "close"),
-          short: calculateSMA(klinesHistory, 28),
+          ema: {
+           Short: calculateEMA(klinesHistory, 7, "close"),
+           medium: calculateEMA(klinesHistory, 20, "close"),
+          },
+          short: calculateSMA(klinesHistory, 20),
           medium: calculateSMA(klinesHistory, 45),
-          long: calculateSMA(klinesHistory, BOT_CONFIG.LIMIT_HISTORY - 2),
+          long: calculateSMA(klinesHistory, Math.min(BOT_CONFIG.LIMIT_HISTORY - 2, 100)),
         }
       },
     });
@@ -57,7 +59,7 @@ export function updateHistory(
     });
   } else history.push({ kline });
 
-  if (history.length > BOT_CONFIG.LIMIT_HISTORY * 1.2) {
+  if (history.length > BOT_CONFIG.LIMIT_HISTORY * 1.5) {
     coinsMap.set(key, history.slice(-BOT_CONFIG.LIMIT_HISTORY - 10));
   }
 }

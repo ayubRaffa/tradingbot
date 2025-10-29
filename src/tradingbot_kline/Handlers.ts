@@ -1,12 +1,10 @@
 // import { triggerKlineAlert } from "./alert-system";
-import { OrderbookResponseV5 } from "bybit-api";
 import { AnalyzeKline, processKlineRawData } from "./kline_processor";
 import { TradeBuffer } from "./types";
-import { BOT_CONFIG } from "./config";
-import { detectBarrier } from "./orderbook_barrier";
-import { coinsMap } from "./candles_Process";
-import { getKey, resetTimeout } from "./utils";
+import { resetTimeout } from "./utils";
 import { Strategies } from "./trades/types";
+import { restClient, unsubscribeToPublicTrade } from "./api-client";
+import { traderBoy } from "./alerts/telegram";
 
 
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
@@ -22,7 +20,7 @@ export async function handleKlineUpdate(data) {
 
 
 
-export function handlePublicTrade(trades) {
+export function getBuyersSellersNum(trades) {
   // const trades = msg.data as TradeMsg[] | TradeMsg;
   const arr = Array.isArray(trades) ? trades : [trades];
 
@@ -39,7 +37,7 @@ export function handlePublicTrade(trades) {
 
     // store into rolling buffer for momentum/trade ratio calculations
     if ( /* && sizeBase >= MIN_TRADE_SIZE_BASE */ isFinite(price)) {
-      const NMinutesAgo = Date.now() - (+BOT_CONFIG.KLINE_INTERVAL * 60 * 1000);
+      const NMinutesAgo = Date.now() - (60 * 1000);
       if (ts >= NMinutesAgo) {
 
         lastNMinuteTradeBuffer.push({ price, side, ts, size })
@@ -76,195 +74,117 @@ export function handlePublicTrade(trades) {
 
 }
 
-export function handleOrderBook(d: OrderbookResponseV5, lastPrice: number) {
-  // const d: OrderbookResponseV5 = Array.isArray(msg.data) ? msg.data[0] : msg.data;
-  if (d && d.a && d.b) {
-    // convert strings to numbers and store
-    // const asks = (d.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
-    // const bids = (d.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+export async function handleOrderBook(symbol: string,
+  lastPrice: number,
+  windowPct: number,
+  side: "toBuy" | "toSell",
+  higherWindowPct: number,
+) {
 
+  try {
+    const { result } = await restClient.getOrderbook({ symbol, category: "spot", limit: 200 })
 
-    // if confirming, update last snapshot for later assessment
+    if (result && result.a && result.b) {
+      // convert strings to numbers and store
+      const asks = (result.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+      const bids = (result.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
 
-    // return computeOrderbookImbalance({ bids, asks }, lastPrice, IMB_PCT, IMB_TOP_LEVELS);
+      //
+      const orderbook = { bids, asks };
+      const midPrice = lastPrice;
+      // const candles = coinsMap.get(getKey(result.s)).map(e => e.kline)
+      // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
 
-    const asks = (d.a as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
-    const bids = (d.b as [string, string][]).map(([p, s]) => ({ price: Number(p), size: Number(s) }));
-    //
-    const orderbook = { bids, asks };
-    const midPrice = lastPrice;
-    const candles = coinsMap.get(getKey(d.s)).map(e => e.kline)
-    const avgVol = candles.slice(-20).reduce((s, c) => s + c.volume, 0) / 20;
+      let upLimit = midPrice * (1 + windowPct / 100);
+      let downLimit = midPrice * (1 - windowPct / 100);
 
-    return detectBarrier(orderbook, candles, midPrice, avgVol, {
-      baseWindowPct: 1,
-      atrFactor: 1.5,
-      bbwFactor: 0.5,
-      requireStableOrders: true,
-      minOrderAgeMs: 1200,
-      imbalanceThreshold: 0.25, // 25% imbalance required to flag barrier
-      useWeightedImbalance: true,
-      minTotalSizeFactorOfAvgVol: 0.3,
-    })
+      let inWindow: [number, number][]
+
+      if (side === "toBuy") inWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      else if (side === "toSell") inWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+
+      const accumulatedSizes = inWindow.reduce((a, c) => a + c[1], 0)
+
+      //* ----------
+
+      upLimit = midPrice * (1 + higherWindowPct / 100);
+      downLimit = midPrice * (1 - higherWindowPct / 100);
+
+      const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+
+      const askWeighted = asksInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+      const bidWeighted = bidsInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+
+      const weightedImbalance = askWeighted + bidWeighted === 0 ? 0 : (bidWeighted - askWeighted) / (askWeighted + bidWeighted);
+
+      return { accumulatedSizes, weightedImbalance, upLimit, downLimit }
+
+    }
+  } catch (error) {
+    await traderBoy().send(`getMaxPositionSize: ${error?.message ?? error}`);
   }
-
 }
 
+// --- Global accumulator state ---
+interface QuoteAggData {
+  bids: number; // Total buy volume
+  asks: number; // Total sell volume
+  symbol: string
+}
 
-// Types from Bybit REST API (public trades endpoint)
-// export interface PublicTrade {
-//   execId: string
-//   symbol: string
-//   price: string
-//   size: string
-//   side: "Buy" | "Sell"   // taker side
-//   time: string           // ISO timestamp
-// }
+let quoteAgg: QuoteAggData = { bids: 0, asks: 0, symbol: "" };
 
-/**
- * Analyze a 3-minute candle's public trades and decide if a spike will continue or fade.
- *
- * @param trades - public trades from Bybit REST API (for a single 3-min candle window).
- * @param candleStart - timestamp (ms) of candle open.
- * @returns "continue" | "fade" | "neutral"
- */
-export function analyzeSpikeNature(
-  trades: TradeBuffer[],
-  candleStart: number
-) {
-  const SECTIONS = 3
-  const sectionDuration = 60_000 // 1 minute in ms
 
-  // Split trades into 3 sections by minute
-  const sections: TradeBuffer[][] = Array.from({ length: SECTIONS }, () => [])
-  for (const t of trades) {
-    const ts = new Date(t.ts).getTime()
-    const offset = ts - candleStart
-    if (offset < 0 || offset > 180_000) continue
-    const idx = Math.floor(offset / sectionDuration)
-    sections[idx].push(t)
-  }
+export function handlePublicTrade(data) {
 
-  // Compute stats per section
-  type Stats = {
-    cvd: number
-    avgBuySize: number
-    avgSellSize: number
-    largeBuyRatio: number
-    largeSellRatio: number
-    buyersNum: number
-    sellersNum: number
-  }
-  const stats: Stats[] = []
+  try {
+    // Bybit sends trade data under data['data'] array
+    const trades = data?.data;
+    if (!Array.isArray(trades)) return;
+    for (const trade of trades) {
+      quoteAgg.symbol = trade.s as string
+      const side =  trade.S; // "Buy" or "Sell"
+      const size = parseFloat(trade.V);
 
-  for (const sec of sections) {
-    if (sec.length === 0) {
-      stats.push({
-        cvd: 0,
-        avgBuySize: 0,
-        avgSellSize: 0,
-        largeBuyRatio: 0,
-        largeSellRatio: 0,
-        buyersNum: 0,
-        sellersNum: 0
-      })
-      continue
-    }
-
-    const buySizes: number[] = []
-    const sellSizes: number[] = []
-    let buyVol = 0
-    let sellVol = 0
-    let buyersNum: number = 0;
-    let sellersNum: number = 0;
-
-    for (const t of sec) {
-      const size = parseFloat(t.size.toString())
-      if (t.side === "Buy") {
-        buyVol += size
-        buyersNum++
-        buySizes.push(size)
-      } else {
-        sellVol += size
-        sellersNum++
-        sellSizes.push(size)
+      if (side === "Buy") {
+        quoteAgg.bids += size;
+      } else if (side === "Sell") {
+        quoteAgg.asks += size;
       }
     }
-
-    const cvd = buyVol - sellVol
-    const avgBuySize = buySizes.length > 0 ? buyVol / buySizes.length : 0
-    const avgSellSize = sellSizes.length > 0 ? sellVol / sellSizes.length : 0
-
-    const allSizes = buySizes.concat(sellSizes)
-    const medianSize =
-      allSizes.length > 0
-        ? allSizes.slice().sort((a, b) => a - b)[Math.floor(allSizes.length / 2)]
-        : 0
-    const largeThreshold = medianSize * 5
-
-    const largeBuy =
-      buySizes.filter((s) => s >= largeThreshold).length / (buySizes.length || 1)
-    const largeSell =
-      sellSizes.filter((s) => s >= largeThreshold).length / (sellSizes.length || 1)
-
-    stats.push({
-      cvd,
-      avgBuySize,
-      avgSellSize,
-      largeBuyRatio: largeBuy,
-      largeSellRatio: largeSell,
-      buyersNum,
-      sellersNum
-    })
+  } catch (err) {
+    console.error("Error handling Bybit trade data:", err);
   }
 
-  // ---------- Scoring logic ----------
-  // 60% CVD trend, 25% large trade ratio, 15% avg trade size consistency
 
-  // CVD trend: check if positive and stable/increasing
-  const cvdTrendScore = (() => {
-    const cvds = stats.map((s) => s.cvd)
-    if (cvds.every((c) => c > 0)) {
-      // reward if increasing or stable
-      const increasing = cvds[1] >= cvds[0] && cvds[2] >= cvds[1]
-      return increasing ? 1.0 : 0.7
-    }
-    if (cvds[0] > 0 && (cvds[1] <= 0 || cvds[2] <= 0)) {
-      return 0.2
-    }
-    return 0.5
-  })()
 
-  // Large trade ratio: more weight if big buys dominate
-  const largeRatioScore = (() => {
-    const avgLargeBuy = stats.reduce((a, s) => a + s.largeBuyRatio, 0) / SECTIONS
-    const avgLargeSell = stats.reduce((a, s) => a + s.largeSellRatio, 0) / SECTIONS
-    if (avgLargeBuy > avgLargeSell && avgLargeBuy > 0.2) return 1.0
-    if (avgLargeBuy > avgLargeSell) return 0.7
-    return 0.3
-  })()
+}
+// --- Function to analyze aggressiveness ---
+export function getAggressiveness(symbol: string) {
+  if (quoteAgg.symbol !== symbol) {
+    traderBoy().send(`quoteAgg.symbol !== symbol: ${quoteAgg.symbol} , ${symbol}`);
+    return null
+  }
+  const total = quoteAgg.bids + quoteAgg.asks;
 
-  // Avg trade size consistency: buyers staying relatively strong
-  const avgSizeScore = (() => {
-    const buySizes = stats.map((s) => s.avgBuySize)
-    if (buySizes.every((s) => s > 0)) {
-      const variance =
-        buySizes.reduce((a, v) => a + (v - buySizes[0]) ** 2, 0) / buySizes.length
-      return variance < buySizes[0] * 0.5 ? 1.0 : 0.6
-    }
-    return 0.4
-  })()
+  if (total === 0) {
+    return { ratio: 0, dominantSide: "None", bids: 0, asks: 0 };
+  }
 
-  const finalScore =
-    cvdTrendScore * 0.6 + largeRatioScore * 0.25 + avgSizeScore * 0.151
+  const ratio = quoteAgg.bids / total; // Buy ratio
+  let dominantSide = "Neutral";
 
-  const [s1, s2, s3] = stats
+  if (ratio > 0.55) dominantSide = "Buyers (Bulls)";
+  else if (ratio < 0.45) dominantSide = "Sellers (Bears)";
 
-  return {
-    finalScore, distribution: `
-
-    buyers 1: ${s1.buyersNum},  2: ${s2.buyersNum},  3: ${s3.buyersNum}
-    sellers 1: ${s1.sellersNum},  2: ${s2.sellersNum},  3: ${s3.sellersNum}
-    ` }
-
+  const a = {
+    bids: quoteAgg.bids,
+    asks: quoteAgg.asks,
+    ratio: ratio.toFixed(2),
+    dominantSide
+  };
+  quoteAgg = { bids: 0, asks: 0, symbol: "" }
+  unsubscribeToPublicTrade(symbol)
+  return a
 }

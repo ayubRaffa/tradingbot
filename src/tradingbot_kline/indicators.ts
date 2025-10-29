@@ -3,45 +3,10 @@
  */
 
 
-import { traderBoy } from './alerts/telegram';
-import { restClient } from './api-client';
 import { BOT_CONFIG } from './config';
-import logger from './logger';
 import { BollingerBand, CoinMapData, OHLC } from './types';
 
-export async function getMaxPositionSize(symbol: string, lastPrice: number, windowPct: number, side: "toBuy" | "toSell") {
 
-  try {
-    const { result } = await restClient.getOrderbook({ symbol, category: "spot", limit: 200 })
-
-    if (result && result.a && result.b) {
-      // convert strings to numbers and store
-      const asks = (result.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
-      const bids = (result.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
-
-      //
-      const orderbook = { bids, asks };
-      const midPrice = lastPrice;
-      // const candles = coinsMap.get(getKey(result.s)).map(e => e.kline)
-      // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
-
-      const upLimit = midPrice * (1 + windowPct / 100);
-      const downLimit = midPrice * (1 - windowPct / 100);
-
-      let inWindow: [number, number][]
-
-      if (side === "toBuy") inWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-      else if (side === "toSell") inWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
-
-      const accumulatedSizes = inWindow.reduce((a, c) => a + c[1], 0)
-
-      return { accumulatedSizes }
-
-    }
-  } catch (error) {
-    await traderBoy().send(`getMaxPositionSize: ${error?.message ?? error}`);
-  }
-}
 
 function safeAvg(arr: number[]): number {
   if (!arr.length) return 0;

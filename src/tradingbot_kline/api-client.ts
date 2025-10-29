@@ -12,7 +12,7 @@ import { coinsMap, updateHistory } from './candles_Process';
 import { getKey, sliceIntoFour } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
-import { handleKlineUpdate } from './Handlers';
+import { handleKlineUpdate, handlePublicTrade } from './Handlers';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
@@ -29,7 +29,7 @@ export const wsEventHandlers = {
   update: async (data) => {
     if (!data.topic) { console.log('no topic'); return };
     if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
-    // if (data.topic.startsWith("publicTrade")) return handlePublicTradeUpdate(data);
+    if (data.topic.startsWith("publicTrade")) return handlePublicTrade(data);
     if (data.topic.startsWith("tickers")) {
       if (processTicker) {
         processTicker = false

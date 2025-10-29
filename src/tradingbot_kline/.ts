@@ -1,4 +1,4 @@
-const avnt = [{
+/* const avnt = [{
     open: 0.221086328125,
     high: 0.2234,
     low: 0.2207,
@@ -250,4 +250,26 @@ function getColorFlipRate(candles: OHLC[], window: number): number {
 }
 console.log(InconsistentVolatility(avnt, 14))
 console.log(getColorFlipRate(avnt, 14))
-console.log(wickNoiseByColor(avnt, 14))
+console.log(wickNoiseByColor(avnt, 14)) */
+
+
+
+function maStraightness(ma) {
+    if (ma.length < 3) return 0;
+
+    const n = ma.length;
+    const x0 = 0, x1 = n - 1;
+    const y0 = ma[0], y1 = ma[n - 1];
+    const slope = (y1 - y0) / (x1 - x0);
+
+    // Compute total deviation from ideal straight line
+    let deviationSum = 0;
+    for (let i = 0; i < n; i++) {
+        const expected = y0 + slope * (i - x0);
+        deviationSum += Math.abs(ma[i] - expected);
+    }
+
+    // Normalize by total price movement to get a ratio
+    const totalMove = Math.abs(y1 - y0) || 1;
+    return deviationSum / totalMove;
+}

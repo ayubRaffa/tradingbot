@@ -1,6 +1,5 @@
 import { WebsocketClient } from "bybit-api";
 import { BOT_CONFIG } from "tradingbot_kline/config";
-import logger from "tradingbot_kline/logger";
 import { executionTopic, orderTopic, Strategies, tickersTopic, walletTopic } from "./types";
 import {
   AvailableBalance,
@@ -16,9 +15,11 @@ import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { WsOptions } from "./config";
-import { getMaxPositionSize } from "tradingbot_kline/indicators";
+import { getAggressiveness, handleOrderBook } from "tradingbot_kline/Handlers";
+import { subscribeToPublicTrade, unsubscribeToPublicTrade } from "tradingbot_kline/api-client";
 
 let extraTime = 0;
+let startTime: number = 0
 
 export const PrivateWsClient = new WebsocketClient(WsOptions)
 
@@ -40,7 +41,7 @@ PrivateWsClient.on("update", async (res) => {
         triggerPrice: +execPrice,
         orderStatus: "Filled",
         // usdtValue: +execValue,
-        sellingQty: +execQty - +execFee,
+        sellingQty: +execQty - +execFee, //todo
       });
     }
   }
@@ -54,6 +55,7 @@ PrivateWsClient.on("update", async (res) => {
   .subscribe(["order", "wallet", "execution"], "v5Private");
 
 
+let subscribed = false
 export async function handleTickers(res: tickersTopic) {
   const tickerData = Array.isArray(res.data) ? res.data[0] : res.data;
   if (!tickerData || !tickerData.symbol) return;
@@ -73,7 +75,7 @@ export async function handleTickers(res: tickersTopic) {
     brokeEven,
     timedOut,
     highestPrice,
-
+    unfilledTime,
   } = tradedInstrument;
 
   if (investedS !== symbol) {
@@ -83,11 +85,38 @@ export async function handleTickers(res: tickersTopic) {
 
   if (!orderStatus) return;
 
-  const { Kill, create, update } = trade(symbol)
+  const { Kill, update } = trade(symbol)
 
   if (orderStatus === "Unfilled") {
     if (lastPrice >= entryPosition.entry) {
-      const { accumulatedSizes } = await getMaxPositionSize(symbol, lastPrice, entryPosition.xPercent / 8, "toBuy")
+
+      const unfilledTime = (Date.now() - startTime) / 1000
+      startTime = 0
+      const { accumulatedSizes, weightedImbalance } = await handleOrderBook(
+        symbol,
+        lastPrice,
+        entryPosition.xPercent / 8,
+        "toBuy",
+        entryPosition.xPercent / 2
+      )
+
+      // const publicTradeData = getAggressiveness(symbol)
+      subscribed = false
+
+      traderBoy().send(`
+        orderBook  ${symbol} xPercent / 2
+        weightedImbalance:  ${weightedImbalance}
+
+      
+        
+        `
+      );
+      /* 
+        dominantSide :${publicTradeData?.dominantSide}
+        bids:${publicTradeData?.bids}
+        asks:${publicTradeData?.asks}
+        ratio:${publicTradeData?.ratio}
+      */
 
       const qty = Math.min(accumulatedSizes * lastPrice, entryPosition.size);
 
@@ -99,7 +128,8 @@ export async function handleTickers(res: tickersTopic) {
         entryPosition: {
           ...entryPosition,
           size: qty
-        }
+        },
+        unfilledTime
       });
       const orderId = await orders.placeMarketOrder({
         symbol,
@@ -110,12 +140,15 @@ export async function handleTickers(res: tickersTopic) {
         return Kill({ exitReason: "placeMarketOrder error" })
       }
     }
+    else {
+      if (!startTime) startTime = Date.now()
+      // if (!subscribed) subscribed = subscribeToPublicTrade(symbol)
+    }
 
-    return;
   }
 
   if (orderStatus === "Filled") {
-    traderBoy().send(`executeTrade ${symbol} at ${triggerPrice} sl at ${entryPosition.LastSL}, ${strategy}`)
+    traderBoy().send(`executeTrade ${symbol} at ${triggerPrice} after ${unfilledTime} s , ${strategy}`)
 
     const [stopLostId] = await Promise.all([
       orders.placeStopLoss({
@@ -165,21 +198,21 @@ export async function handleTickers(res: tickersTopic) {
           qty: sellingQty
         })
       }
-      const tp = entryPosition.entry + Math.max(atr * 5, entryPosition.entry * 0.02)
+      const tp = entryPosition.entry + Math.max(atr * 6, entryPosition.entry * 0.02)
       if (lastPrice >= tp) {
         update({
           orderStatus: "idle",
-          exitReason: `take profit hit ${((tp - lastPrice) / lastPrice * 100).toFixed(2)} %: ${symbol}`
+          exitReason: `take profit hit ${((tp - triggerPrice) / triggerPrice * 100).toFixed(2)} %: ${symbol}`
         })
         orders.exit({
           symbol,
           qty: sellingQty
         })
       }
-      if (lastPrice >= close * (1 + atr / close * 5)) {
+      if (lastPrice >= close * (1 + atr / close * 7.5)) {
         update({
           orderStatus: "idle",
-          exitReason: `exit do to spike surge higher than ${atr / close * 5 * 100} %: ${symbol}`
+          exitReason: `exit do to spike surge higher than ${atr / close * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
         })
         orders.exit({
           symbol,
@@ -207,7 +240,8 @@ export async function handleTickers(res: tickersTopic) {
         // brokeEven: true,
         //   orderStatus,
         // })
-        traderBoy().send(`brokeEven: ${symbol}`);
+        if (nextSL >= triggerPrice)
+          traderBoy().send(`brokeEven: ${symbol}`);
       }
       if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
         update({
@@ -230,12 +264,11 @@ export async function handleTickers(res: tickersTopic) {
       // passed nH after entry
       const key = getKey(symbol);
 
-      const candlesHistory = coinsMap.get(key);
+      const candlesHistory = coinsMap.get(key).slice(-25, -1);
       const isLowerHigh = candlesHistory.filter((c) => c.kline.close > lastPrice);
-      if (isLowerHigh.length < 1) {
+      if (isLowerHigh.length > 1) {
         update({
           timedOut: true,
-          orderStatus
         })
       } else {
         extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2;

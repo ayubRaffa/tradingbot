@@ -117,7 +117,7 @@ export const trade = (symbol: string) => {
             trade(symbol).update({ exitReason: `trade canceled ${symbol}, `, canceled: true })
             trade(symbol).Kill({});
           }
-        }, strategy_conf.TIMEOUT_CANDLE_COUNT * +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 /2);
+        }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000);
       } catch (error) {
         await traderBoy().send(`error: ${JSON.stringify(error)}`);
       }
@@ -155,6 +155,7 @@ export const trade = (symbol: string) => {
         brokeEven: tradedInstrument.brokeEven ?? false,
         strategy: tradedInstrument.strategy,
         timedOut: tradedInstrument.timedOut ?? false,
+        unfilledTime: tradedInstrument.unfilledTime,
         timeStamp: new Date().toISOString(),
         performance: {
           profitPrt: ((options.price - tradedInstrument.entryPosition.entry) / tradedInstrument.entryPosition.entry * 100).toFixed(2) + " %",
@@ -218,7 +219,7 @@ export async function decideEntry(
   const maxSize = await CalcMaxSize();
   console.log("🚀 ~ decideEntry ~ maxSize:", maxSize)
 
-  const entry = Math.min(high * 1.001, currentPrice + priceChange * 0.1); // + priceChange * 0.1
+  const entry = Math.min(high * 1.001, Math.max(currentPrice + priceChange * 0.1, currentPrice + atr * 0.1)); // + priceChange * 0.1
   const atrPct = (Math.max(atr, priceChange) * 100) / currentPrice;
   let xPercent = Math.max(atrPct * X_PERCENT_Multiple, MIN_LOST_PER_TRADE_PCT)
   xPercent = Math.min(Math.abs(xPercent), MAX_LOST_PER_TRADE_PCT); //max lost in a trade

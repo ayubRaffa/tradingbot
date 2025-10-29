@@ -22,6 +22,7 @@ export interface TradeValues {
   exitReason?: string,
   note?: string,
   canceled?: boolean,
+  unfilledTime?: number,
   entryPosition?: {
     ts: number;
     size: number;

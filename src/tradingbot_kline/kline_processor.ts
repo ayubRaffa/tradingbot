@@ -95,13 +95,14 @@ export async function AnalyzeKline() {
         const priceChange = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close
         // if (v && priceChange > 0.015) traderBoy().send(`extreme volatility: ${k}`);
 
-        return priceChange > 0.0015 && priceChange < 0.02
+        return priceChange > 0.0008 && priceChange < 0.012
     })
 
     // v = false
 
 
     // traderBoy().send(`highAtr.length: ${entries.length} `);
+    // console.log(`highAtr.length: ${entries.length} `)
 
 
     for await (const [key, c] of entries) {
@@ -144,8 +145,19 @@ async function decideInstrument(candidates: typeof Candidates) {
 
         const ma = history.slice(-40).map(e => e.indicators?.ma?.short).filter(e => e)
 
-        const { direction, shape, straightness, turns, cyclePeriod } = analyzeMASmooth(ma, 1)
-
+        const { direction, shape, straightness, turns, cyclePeriod, avgCurv, avgSegment, bendScore, normCurv, smoothness } = analyzeMASmooth(ma, 1)
+        //         traderBoy().send(`: ${c.symbol}
+        // direction:    ${direction}
+        // shape:        ${shape}
+        // straightness: ${straightness}
+        // turns:        ${turns}
+        // cyclePeriod:  ${cyclePeriod}
+        // avgCurv:      ${avgCurv}
+        // avgSegment:   ${avgSegment}
+        // bendScore:    ${bendScore}
+        // normCurv:     ${normCurv}
+        // smoothness:   ${smoothness}
+        //         `);
         if (shape !== "curve" && shape !== "straight") return
         if (direction !== 1) return
         if (turns > 2) return

@@ -13,7 +13,7 @@ export const BOT_CONFIG = {
   VOLUME_AVERAGE_PERIOD: 45,// periods for volume average
   MAX_MONITORED_SYMBOLS: 800, // Reduced to focus on top symbols
   DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
-  KLINE_INTERVAL: '5',
+  KLINE_INTERVAL: '1',
   LIMIT_HISTORY: 85,
   ADX_PERIOD: 14,
   ST_ATR_PERIOD: 14,

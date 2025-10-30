@@ -83,7 +83,7 @@ export async function MultiFrameAdxStrategy(symbol: string, History: CoinMapData
 
     if (lastCandle.indicators.ma.medium > lastCandle.kline.close) return
 
-    if ((lastCandle.indicators.ma.short - lastCandle.indicators.ma.long) < lastCandle.indicators.atr * 2) return
+    if ((lastCandle.indicators.ma.short - lastCandle.indicators.ma.long) < lastCandle.indicators.atr * 1.5) return
 
 
     if (/* lastCandle.indicators.trend === "bearish" || */ prevCandle.indicators.adx >= lastCandle.indicators.adx) return
@@ -189,7 +189,7 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
     if (kline.close <= kline.open) return
     if (heiken.close <= heiken.open) return
 
-    if (trend === "bearish") return
+    // if (trend === "bearish") return
 
 
     if (ma.long >= ma.medium) return

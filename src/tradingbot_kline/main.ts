@@ -3,7 +3,7 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers } from './api-client';
+import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers,} from './api-client';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
 import { sleep } from './utils';
@@ -11,7 +11,6 @@ import { traderBoy } from './alerts/telegram';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 export let monitoredSymbols: string[] = [];
 
-export let displayInterval: NodeJS.Timeout
 
 
 
@@ -73,12 +72,10 @@ async function startMonitoring(): Promise<void> {
 
     // Handle graceful shutdown
     process.on('SIGINT', async () => {
-      clearInterval(displayInterval);
-      // clearInterval(regimeCheckInterval);
+      await traderBoy().send(`\n🛑 Monitoring stopped`);
 
       // isMonitoring = false;
       closeWebSocket();
-      await traderBoy().send(`\n🛑 Monitoring stopped`);
 
       console.log('\n🛑 Monitoring stopped');
       process.exit(0);
@@ -93,4 +90,7 @@ async function startMonitoring(): Promise<void> {
 
 // Start the application
 startMonitoring().catch(logger.error);
+// initializeWebSocket(wsEventHandlers);
+
+// subscribeToPublicTrade("BTCUSDT")
 

@@ -4,7 +4,7 @@
 
 
 import { BOT_CONFIG } from './config';
-import { BollingerBand, CoinMapData, OHLC } from './types';
+import { BollingerBand, CoinMapData, OHLCV } from './types';
 
 
 
@@ -181,6 +181,24 @@ export function calculateSMMA(prices: OHLC[], period: number): number | null {
   // Final smma is the value for the last candle
   return smma;
 }
+export function calculateSMMA2(prices: OHLC[], period: number): number | null {
+  if (prices.length === 0) return null;
+
+  let smma: number | null = null;
+
+  for (let i = 0; i < prices.length; i++) {
+    const close = prices[i].close;
+
+    if (i === 0) {
+      // TradingView seeds SMMA with the first close, not an SMA
+      smma = close;
+    } else {
+      smma = ((smma! * (period - 1)) + close) / period;
+    }
+  }
+
+  return smma;
+}
 
 
 /**
@@ -210,6 +228,71 @@ export function calculateEMA(kline: OHLC[], period: number, price: "close" | "hi
     ema = prices[i] * k + ema * (1 - k);
   }
 
+  return ema;
+}
+type OHLC = { open: number; high: number; low: number; close: number };
+
+export function calculateEMA_TV(prices: number[], length: number): number {
+  if (prices.length < length) throw new Error("Not enough data");
+
+  const k = 2 / (length + 1);
+  // seed EMA with SMA of first 'length' prices
+  let ema = prices.slice(0, length).reduce((a, b) => a + b, 0) / length;
+
+  // continue from the next price
+  for (let i = length; i < prices.length; i++) {
+    ema = prices[i] * k + ema * (1 - k);
+  }
+
+  return ema; // EMA value of the last candle
+}
+export function getSMMA(
+  ohlc: OHLCV[],
+  length: number,
+  prevSMMA?: number
+): number {
+  const prices = ohlc.map(e => e.close)
+  // update mode: use previous SMMA and latest price
+  if (prevSMMA !== undefined) {
+    const lastPrice = prices[prices.length - 1];
+    return ((prevSMMA * (length - 1)) + lastPrice) / length;
+  }
+
+  // full calculation mode (TradingView style)
+  if (prices.length < length) throw new Error("Not enough data");
+
+  // seed with SMA of first 'length' prices
+  let smma = prices.slice(0, length).reduce((a, b) => a + b, 0) / length;
+
+  // apply smoothing for the rest
+  for (let i = length; i < prices.length; i++) {
+    smma = ((smma * (length - 1)) + prices[i]) / length;
+  }
+
+  return smma;
+}
+
+export function getEMA(
+  ohlc: OHLCV[],
+  length: number,
+  prevEMA?: number
+): number {
+  const k = 2 / (length + 1);
+
+  const prices = ohlc.map(e => e.close)
+
+  // if previous EMA is known, update it with the last price
+  if (prevEMA !== undefined) {
+    const lastPrice = prices[prices.length - 1];
+    return (lastPrice - prevEMA) * k + prevEMA;
+  }
+
+  // otherwise compute full EMA (TradingView style)
+  if (prices.length < length) throw new Error("Not enough data");
+  let ema = prices.slice(0, length).reduce((a, b) => a + b, 0) / length;
+  for (let i = length; i < prices.length; i++) {
+    ema = (prices[i] - ema) * k + ema;
+  }
   return ema;
 }
 

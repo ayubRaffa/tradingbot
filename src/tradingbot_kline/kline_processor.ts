@@ -89,22 +89,22 @@ export async function AnalyzeKline() {
 
 
     entries = entries.filter(([k, c]) => {
-        const m = Market(c.map(e => e.heiken)).isNoisy
+        // const m = Market(c.map(e => e.heiken)).isNoisy
         // if ((/belus/i).test(k)) {
         // traderBoy().send(`n:  ${m.isNoisy} w: ${m.noises}`)
         // console.log(c.map(e => e.heiken))
         // };
-        if (m) return false
-        const priceChange = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close
+        // if (m) return false
+        const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close * 100
         // if (v && priceChange > 0.015) traderBoy().send(`extreme volatility: ${k}`);
 
-        return priceChange > 0.001 && priceChange < 0.01
+        return priceChangePct > 0.1 && priceChangePct < 0.75
     })
 
     // v = false
 
 
-    traderBoy().send(`highAtr.length: ${entries.length} `);
+    // traderBoy().send(`highAtr.length: ${entries.length} `);
 
 
     for await (const [key, c] of entries) {
@@ -154,70 +154,70 @@ async function decideInstrument(candidates: typeof Candidates) {
     if (!candidate) return
 
     // const ha = coinsMap.get(getKey(candidate.symbol)).map(e => e.heiken).filter(e => e)
-    const maShort = coinsMap.get(getKey(candidate.symbol)).map(e => e?.indicators?.ma?.long).filter(e => e)
-    const maEma = coinsMap.get(getKey(candidate.symbol)).map(e => e?.indicators?.ma?.ema?.medium).filter(e => e)
+    //     const maShort = coinsMap.get(getKey(candidate.symbol)).map(e => e?.indicators?.ma?.long).filter(e => e)
+    //     const maEma = coinsMap.get(getKey(candidate.symbol)).map(e => e?.indicators?.ema?.medium).filter(e => e)
 
 
-    const shortMaAnalytics_short_Smooth = analyzeMASmooth(maShort.slice(-25))
-    const emaMaAnalytics_short_Smooth = analyzeMASmooth(maEma.slice(-25))
+    //     const shortMaAnalytics_short_Smooth = analyzeMASmooth(maShort.slice(-25))
+    //     const emaMaAnalytics_short_Smooth = analyzeMASmooth(maEma.slice(-25))
 
-    const shortMaAnalytics_long_smooth = analyzeMASmooth(maShort.slice(-50))
-    const emaMaAnalytics_long_smooth = analyzeMASmooth(maEma.slice(-50))
+    //     const shortMaAnalytics_long_smooth = analyzeMASmooth(maShort.slice(-50))
+    //     const emaMaAnalytics_long_smooth = analyzeMASmooth(maEma.slice(-50))
 
 
 
-    traderBoy().send(`market ${candidate.symbol}:
-        
-shortMaAnalytics_25:
-{
-    straightness:${shortMaAnalytics_short_Smooth.straightness}
-    cyclePeriod:${shortMaAnalytics_short_Smooth.cyclePeriod}
-    avgCurv:${shortMaAnalytics_short_Smooth.avgCurv}
-    avgSegment:${shortMaAnalytics_short_Smooth.avgSegment}
-    turns:${shortMaAnalytics_short_Smooth.turns}
-    smoothness:${shortMaAnalytics_short_Smooth.smoothness}
-    bendScore:${shortMaAnalytics_short_Smooth.bendScore}
-    shape:${shortMaAnalytics_short_Smooth.shape}
-}
- 
-emaMaAnalytics_25:
-{
-    straightness:${emaMaAnalytics_short_Smooth.straightness}
-    cyclePeriod:${emaMaAnalytics_short_Smooth.cyclePeriod}
-    avgCurv:${emaMaAnalytics_short_Smooth.avgCurv}
-    avgSegment:${emaMaAnalytics_short_Smooth.avgSegment}
-    turns:${emaMaAnalytics_short_Smooth.turns}
-    smoothness:${emaMaAnalytics_short_Smooth.smoothness}
-    bendScore:${emaMaAnalytics_short_Smooth.bendScore}
-    shape:${emaMaAnalytics_short_Smooth.shape}
-}
- 
-shortMaAnalytics_50:
-{
-    straightness:${shortMaAnalytics_long_smooth.straightness}
-    cyclePeriod:${shortMaAnalytics_long_smooth.cyclePeriod}
-    avgCurv:${shortMaAnalytics_long_smooth.avgCurv}
-    avgSegment:${shortMaAnalytics_long_smooth.avgSegment}
-    turns:${shortMaAnalytics_long_smooth.turns}
-    smoothness:${shortMaAnalytics_long_smooth.smoothness}
-    bendScore:${shortMaAnalytics_long_smooth.bendScore}
-    shape:${shortMaAnalytics_long_smooth.shape}
-}
- 
-emaMaAnalytics_50:
-{
-    straightness:${emaMaAnalytics_long_smooth.straightness}
-    cyclePeriod:${emaMaAnalytics_long_smooth.cyclePeriod}
-    avgCurv:${emaMaAnalytics_long_smooth.avgCurv}
-    avgSegment:${emaMaAnalytics_long_smooth.avgSegment}
-    turns:${emaMaAnalytics_long_smooth.turns}
-    smoothness:${emaMaAnalytics_long_smooth.smoothness}
-    bendScore:${emaMaAnalytics_long_smooth.bendScore}
-    shape:${emaMaAnalytics_long_smooth.shape}
-}
- 
-        
-        `);
+    //     traderBoy().send(`market ${candidate.symbol}:
+
+    // shortMaAnalytics_25:
+    // {
+    //     straightness:${shortMaAnalytics_short_Smooth.straightness}
+    //     cyclePeriod:${shortMaAnalytics_short_Smooth.cyclePeriod}
+    //     avgCurv:${shortMaAnalytics_short_Smooth.avgCurv}
+    //     avgSegment:${shortMaAnalytics_short_Smooth.avgSegment}
+    //     turns:${shortMaAnalytics_short_Smooth.turns}
+    //     smoothness:${shortMaAnalytics_short_Smooth.smoothness}
+    //     bendScore:${shortMaAnalytics_short_Smooth.bendScore}
+    //     shape:${shortMaAnalytics_short_Smooth.shape}
+    // }
+
+    // emaMaAnalytics_25:
+    // {
+    //     straightness:${emaMaAnalytics_short_Smooth.straightness}
+    //     cyclePeriod:${emaMaAnalytics_short_Smooth.cyclePeriod}
+    //     avgCurv:${emaMaAnalytics_short_Smooth.avgCurv}
+    //     avgSegment:${emaMaAnalytics_short_Smooth.avgSegment}
+    //     turns:${emaMaAnalytics_short_Smooth.turns}
+    //     smoothness:${emaMaAnalytics_short_Smooth.smoothness}
+    //     bendScore:${emaMaAnalytics_short_Smooth.bendScore}
+    //     shape:${emaMaAnalytics_short_Smooth.shape}
+    // }
+
+    // shortMaAnalytics_50:
+    // {
+    //     straightness:${shortMaAnalytics_long_smooth.straightness}
+    //     cyclePeriod:${shortMaAnalytics_long_smooth.cyclePeriod}
+    //     avgCurv:${shortMaAnalytics_long_smooth.avgCurv}
+    //     avgSegment:${shortMaAnalytics_long_smooth.avgSegment}
+    //     turns:${shortMaAnalytics_long_smooth.turns}
+    //     smoothness:${shortMaAnalytics_long_smooth.smoothness}
+    //     bendScore:${shortMaAnalytics_long_smooth.bendScore}
+    //     shape:${shortMaAnalytics_long_smooth.shape}
+    // }
+
+    // emaMaAnalytics_50:
+    // {
+    //     straightness:${emaMaAnalytics_long_smooth.straightness}
+    //     cyclePeriod:${emaMaAnalytics_long_smooth.cyclePeriod}
+    //     avgCurv:${emaMaAnalytics_long_smooth.avgCurv}
+    //     avgSegment:${emaMaAnalytics_long_smooth.avgSegment}
+    //     turns:${emaMaAnalytics_long_smooth.turns}
+    //     smoothness:${emaMaAnalytics_long_smooth.smoothness}
+    //     bendScore:${emaMaAnalytics_long_smooth.bendScore}
+    //     shape:${emaMaAnalytics_long_smooth.shape}
+    // }
+
+
+    //         `);
 
     ExecuteTrade(candidate.symbol, candidate.str)
 }

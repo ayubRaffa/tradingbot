@@ -3,7 +3,7 @@ import { AnalyzeKline, processKlineRawData } from "./kline_processor";
 import { TradeBuffer } from "./types";
 import { resetTimeout } from "./utils";
 import { Strategies } from "./trades/types";
-import { restClient, unsubscribeToPublicTrade } from "./api-client";
+import { restClient, unsubscribeFromPublicTrade } from "./api-client";
 import { traderBoy } from "./alerts/telegram";
 
 
@@ -130,10 +130,10 @@ export async function handleOrderBook(symbol: string,
 interface QuoteAggData {
   bids: number; // Total buy volume
   asks: number; // Total sell volume
-  symbol: string
 }
 
-let quoteAgg: QuoteAggData = { bids: 0, asks: 0, symbol: "" };
+// let quoteAgg: QuoteAggData = { bids: 0, asks: 0, symbol: "" };
+const quoteAggD = new Map<string, QuoteAggData>()
 
 
 export function handlePublicTrade(data) {
@@ -141,16 +141,21 @@ export function handlePublicTrade(data) {
   try {
     // Bybit sends trade data under data['data'] array
     const trades = data?.data;
+    const symbol = trades[0].s
+
+    if (!quoteAggD.has(symbol)) quoteAggD.set(symbol, { asks: 0, bids: 0 })
+
+    const quotes = quoteAggD.get(symbol)
+
     if (!Array.isArray(trades)) return;
     for (const trade of trades) {
-      quoteAgg.symbol = trade.s as string
-      const side =  trade.S; // "Buy" or "Sell"
+      const side = trade.S; // "Buy" or "Sell"
       const size = parseFloat(trade.V);
 
       if (side === "Buy") {
-        quoteAgg.bids += size;
+        quotes.bids += size;
       } else if (side === "Sell") {
-        quoteAgg.asks += size;
+        quotes.asks += size;
       }
     }
   } catch (err) {
@@ -162,29 +167,30 @@ export function handlePublicTrade(data) {
 }
 // --- Function to analyze aggressiveness ---
 export function getAggressiveness(symbol: string) {
-  if (quoteAgg.symbol !== symbol) {
-    traderBoy().send(`quoteAgg.symbol !== symbol: ${quoteAgg.symbol} , ${symbol}`);
+  const quotes = quoteAggD.get(symbol)
+  if (!quotes) {
+    traderBoy().send(`quotes is undefined ${symbol}`);
     return null
   }
-  const total = quoteAgg.bids + quoteAgg.asks;
+  const total = quotes.bids + quotes.asks;
 
   if (total === 0) {
     return { ratio: 0, dominantSide: "None", bids: 0, asks: 0 };
   }
 
-  const ratio = quoteAgg.bids / total; // Buy ratio
+  const ratio = quotes.bids / total; // Buy ratio
   let dominantSide = "Neutral";
 
   if (ratio > 0.55) dominantSide = "Buyers (Bulls)";
   else if (ratio < 0.45) dominantSide = "Sellers (Bears)";
 
   const a = {
-    bids: quoteAgg.bids,
-    asks: quoteAgg.asks,
+    bids: quotes.bids,
+    asks: quotes.asks,
     ratio: ratio.toFixed(2),
     dominantSide
   };
-  quoteAgg = { bids: 0, asks: 0, symbol: "" }
-  unsubscribeToPublicTrade(symbol)
+  quoteAggD.delete(symbol)
+  unsubscribeFromPublicTrade(symbol)
   return a
 }

@@ -4,7 +4,7 @@
 
 import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
-import { OHLC, OHLCV, TickerData } from './types';
+import { OHLCV, TickerData } from './types';
 import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
@@ -13,6 +13,7 @@ import { getKey, sliceIntoFour } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
 import { handleKlineUpdate, handlePublicTrade } from './Handlers';
+import { handlePublicTrade2 } from './publictrades';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
@@ -29,7 +30,7 @@ export const wsEventHandlers = {
   update: async (data) => {
     if (!data.topic) { console.log('no topic'); return };
     if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
-    if (data.topic.startsWith("publicTrade")) return handlePublicTrade(data);
+    if (data.topic.startsWith("publicTrade")) return handlePublicTrade2(data);
     if (data.topic.startsWith("tickers")) {
       if (processTicker) {
         processTicker = false
@@ -137,7 +138,7 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "60" | "240" | "D",
+export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | "60" | "240" | "D",
   options?: { limit?: number, symbols?: string[], UnConfirmed?: boolean, omitHeiken?: boolean }) {
 
 
@@ -315,7 +316,7 @@ export function subscribeToPublicTrade(symbol: string) {
     return false;
   }
 }
-export function unsubscribeToPublicTrade(symbol: string) {
+export function unsubscribeFromPublicTrade(symbol: string) {
   if (!wsClient) return false;
 
   try {

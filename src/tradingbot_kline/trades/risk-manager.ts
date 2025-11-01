@@ -10,8 +10,8 @@ import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
 import { addObjectToFile, getKey } from "tradingbot_kline/utils";
 import { default_Conf, WsOptions } from "./config";
-import { coinsMap, BtcTrend } from "tradingbot_kline/candles_Process";
-import { BOT_CONFIG } from "tradingbot_kline/config";
+import { coinsMap } from "tradingbot_kline/candles_Process";
+import { killPublicTradeTracking, startPublicTradeTracking } from "tradingbot_kline/publictrades";
 
 
 
@@ -33,6 +33,9 @@ export function loadStrategyConfigurations(
     case "movingAverageX":
       strategy_conf = {
         ...default_Conf,
+        X_PERCENT_Multiple: 5,
+        MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
+        TIMEOUT_CANDLE_COUNT: 2,
         strategy: "movingAverageX",
       };
       break;
@@ -117,7 +120,8 @@ export const trade = (symbol: string) => {
             trade(symbol).update({ exitReason: `trade canceled ${symbol}, `, canceled: true })
             trade(symbol).Kill({});
           }
-        }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000);
+          startPublicTradeTracking(tradedInstrument?.symbol)
+        }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1000);
       } catch (error) {
         await traderBoy().send(`error: ${JSON.stringify(error)}`);
       }
@@ -138,6 +142,8 @@ export const trade = (symbol: string) => {
       if (tradedInstrument?.symbol !== symbol)
         return
 
+      killPublicTradeTracking(symbol)
+
       const slId = tradedInstrument?.slId;
       unsubscribeFromTickers([symbol]);
 
@@ -147,7 +153,7 @@ export const trade = (symbol: string) => {
           orderId: slId,
         });
 
-      const { ma, trend, isErr } = await BtcTrend();
+      // const { trend, isErr } = await BtcTrend();
 
       addObjectToFile("trades", {
         symbol,
@@ -163,7 +169,7 @@ export const trade = (symbol: string) => {
           EntryValue: (tradedInstrument.entryPosition?.size)?.toFixed(2),
           ExitValue: (options.sellValue)?.toFixed(2),
         },
-        btcMarket: !isErr && ma.short < ma.medium || trend === "bearish"
+        // btcMarket: !isErr && ema.medium < ema.medium || trend === "bearish"
       } as typeof tradedInstrument);
 
 

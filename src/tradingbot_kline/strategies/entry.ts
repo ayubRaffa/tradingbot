@@ -183,43 +183,46 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
 
 
-    const [lastHistory, , ThirdHistory, ForthHistory] = candlesHistory.slice().reverse()
-    const { heiken, indicators: { ma, trend, atr }, kline } = lastHistory
+    const [lastHistory, , ForthHistory] = candlesHistory.slice().reverse()
+    const { heiken, indicators: { atr, ma }, kline } = lastHistory
 
     if (kline.close <= kline.open) return
     if (heiken.close <= heiken.open) return
 
-    // if (trend === "bearish") return
+    if (!(ma.e.medium > ma.sm.long)) return
 
-    if (!(ma.ema.medium > ma.long)) return
+    // traderBoy().send(`ma.sm.long: ${ma.sm.long} ${symbol}
+    //   ema.medium: ${ema.medium}
+    //   `);
 
-    if (
-      !(ThirdHistory.indicators.ma.ema.medium <= ThirdHistory.indicators.ma.long
-        || ForthHistory.indicators.ma.ema.medium <= ForthHistory.indicators.ma.long)
-    )
+
+
+
+    if (ForthHistory.indicators.ma.e.medium > ForthHistory.indicators.ma.sm.long)
       return
 
     // traderBoy().send(`averages X: ${JSON.stringify(ma)} ${symbol}`);
 
-    const maList = candlesHistory.slice(-50).map(e => e.indicators.ma.long)
-    const emaList = candlesHistory.slice(-50).map(e => e.indicators.ma.ema.medium)
+    const mediumEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.e.medium)
+    const longEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.sm.long)
 
     let largestPoint = 0
-    maList.forEach((ma, i) => {
-      largestPoint = Math.max(ma - emaList[i], largestPoint)
+    longEmaList.forEach((longEma, i) => {
+      largestPoint = Math.max(Math.abs(longEma - mediumEmaList[i]), largestPoint)
     });
 
-    if (largestPoint < atr * 5) {
+    if (largestPoint < atr * 2) {
       traderBoy().send(`
          ${symbol}
-        largestPoint: ${largestPoint}`);
+         atr : ${atr / kline.close * 100}
+        largestPoint to price: ${largestPoint / kline.close * 100} `);
       return
     }
 
-    if (kline.close - ma.ema.medium > atr * 4) {
+    if (kline.close - ma.e.medium > atr * 4) {
       traderBoy().send(`
         : ${symbol}
-         kline.close - ma.ema.medium > atr * 3 ${kline.close - ma.ema.medium}
+         kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
          atr ${atr}
 
         `);
@@ -227,7 +230,42 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
     }
 
 
+    const interval = "30" as const
 
+    await Promise.all([
+      GetKlineHistory(interval, Options(symbol)),
+    ])
+
+
+    //* regime check
+    const key = getKey(symbol, interval)
+
+    const highFrameCandle = coinsMap.get(key).slice(-1)[0]
+
+
+    if (highFrameCandle.indicators.atr / highFrameCandle.kline.close < 0.008) {
+      traderBoy().send(`symbol: ${symbol}
+        atr / close < 0.008`);
+      // traderBoy().send(`highFrameCandle.indicators.atr / highFrameCandle.kline.close < 0.01: ${symbol}`);
+      return
+    }
+
+    // if (highFrameCandle.indicators.trend === "bearish"
+    //   && highFrameCandle.indicators.adx > 30) {
+    //   traderBoy().send(`bearish : ${symbol}`);
+    //   return
+    // }
+
+    if (highFrameCandle.indicators?.ma.e.medium > highFrameCandle.indicators?.ma.e.Short) {
+      traderBoy().send(`symbol: ${symbol}
+        medium > short`);
+      return
+    }
+
+    traderBoy().send(`ema.smma: ${symbol}
+      smma ${ma.sm.long}
+      ema ${ma.e.medium}
+       `);
 
     return "movingAverageX"
 
@@ -305,31 +343,31 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
 
 
 
-export async function resistanceBreakStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
-  try {
+// export async function resistanceBreakStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+//   try {
 
 
-    const lastHistory = candlesHistory[candlesHistory.length - 1]
-    const prevHistory = candlesHistory[candlesHistory.length - 2]
+//     const lastHistory = candlesHistory[candlesHistory.length - 1]
+//     const prevHistory = candlesHistory[candlesHistory.length - 2]
 
 
-    const highestH = candlesHistory.slice(0, -30).sort((a, b) => b.kline.close - a.kline.close)[0]
+//     const highestH = candlesHistory.slice(0, -30).sort((a, b) => b.kline.close - a.kline.close)[0]
 
-    if (lastHistory.kline.close <= highestH.kline.close) return
+//     if (lastHistory.kline.close <= highestH.kline.close) return
 
-    if (prevHistory.kline.close > highestH.kline.close) return
-
-
-    traderBoy().send(`
-    🚀  resistanceBreakStrategy: ${symbol},
-      `)
+//     if (prevHistory.kline.close > highestH.kline.close) return
 
 
+//     traderBoy().send(`
+//     🚀  resistanceBreakStrategy: ${symbol},
+//       `)
 
-    return "breakOut"
 
-  } catch (error) {
-    logger.error('Error resistanceBreakStrategy:', error);
-    await traderBoy().send(`error resistanceBreakStrategy: ${error.toString()}`)
-  }
-}
+
+//     return "breakOut"
+
+//   } catch (error) {
+//     logger.error('Error resistanceBreakStrategy:', error);
+//     await traderBoy().send(`error resistanceBreakStrategy: ${error.toString()}`)
+//   }
+// }

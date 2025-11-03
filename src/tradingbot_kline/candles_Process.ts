@@ -6,6 +6,7 @@ import {
   toHeikenAshy,
   getEMA,
   getSMMA,
+  getSMMA2,
 } from "./indicators";
 import { CoinMapData, KlineAlert, OHLCV } from "./types";
 import { getKey } from "./utils";
@@ -19,7 +20,11 @@ export const klineAlerts = new Map<string, KlineAlert>();
 export function updateHistory(
   key: string,
   kline: OHLCV,
-  omitHeiken?: boolean,
+  options?: {
+    omitHeiken?: boolean,
+    limit?: number
+  }
+
 ) {
   if (!coinsMap.has(key)) {
     coinsMap.set(key, []);
@@ -27,23 +32,32 @@ export function updateHistory(
 
   const history = coinsMap.get(key);
 
-  if (history && history.length > LIMIT_HISTORY - 55) {
+
+  if (history && history.length > (options?.limit || LIMIT_HISTORY) - 55) {
     const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
-    const heiken = !omitHeiken ? toHeikenAshy(klinesHistory) : undefined
+    const heiken = !options?.omitHeiken ? toHeikenAshy(klinesHistory) : undefined
+    const heikenHistory = history.map(e => e.heiken).concat(heiken).filter(e => e)
     history.push({
       kline,
       heiken,
       indicators: {
-        band: computeBollingerBand(klinesHistory),//: undefined,//todo
-        atr: calculateATR_Wilders(klinesHistory),
-        ...computeADX(klinesHistory),
+        band: computeBollingerBand(heikenHistory),
+        atr: calculateATR_Wilders(heikenHistory),
+        // ...computeADX(klinesHistory),
+        // heikenAtr: calculateATR_Wilders(heikenHistory),
         // sl: calculateEMA(klinesHistory, 8, "close"),
         ma: {
           // Short: calculateEMA(klinesHistory, EMA.short, "close"),
+          // s: {
+          //   Short: getEMA(klinesHistory, MA.S.short, history[history.length - 1]?.indicators?.ma.s.Short),
+          //   medium: getEMA(klinesHistory, MA.S.medium, history[history.length - 1]?.indicators?.ma.s.medium),
+          //   long: getEMA(klinesHistory, MA.S.long, history[history.length - 1]?.indicators?.ma.s.long),
+
+          // },
           e: {
             Short: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.Short),
             medium: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.medium),
-            // long: getEMA(klinesHistory, MA.E.long, history[history.length - 1]?.indicators?.ma.e.long),
+            long: getEMA(klinesHistory, MA.E.long, history[history.length - 1]?.indicators?.ma.e.long),
           },
           sm: {
             long: getSMMA(klinesHistory, MA.SM.long, history[history.length - 1]?.indicators?.ma.sm.long),
@@ -56,7 +70,7 @@ export function updateHistory(
         // }
       },
     });
-  } else if (!omitHeiken) {
+  } else if (!options?.omitHeiken) {
     const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
 
     history.push({
@@ -78,9 +92,9 @@ export async function BtcTrend() {
   const k = getKey("BTCUSDT")
   const btc = coinsMap.get(k).slice()
   // coinsMap.delete(k)
-  if (btc) {
-    const { indicators: { trend, adx } } = btc[btc.length - 1]
-    return { trend, adx, }
-  }
+  // if (btc) {
+  //   const { indicators: { trend, adx } } = btc[btc.length - 1]
+  //   return { trend, adx, }
+  // }
   return { isErr: true }
 }

@@ -14,14 +14,19 @@ export const BOT_CONFIG = {
   MAX_MONITORED_SYMBOLS: 800, // Reduced to focus on top symbols
   DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
   KLINE_INTERVAL: '1',
-  LIMIT_HISTORY: 300,
+  LIMIT_HISTORY: 450,
   ADX_PERIOD: 14,
   ST_ATR_PERIOD: 14,
   ST_MULTIPLIER: 3,
   MA: {
-    E: {
+    S: {
       long: 300,
       medium: 40,
+      short: 7
+    },
+    E: {
+      long: 150,
+      medium: 35,
       short: 7
     },
     SM: {

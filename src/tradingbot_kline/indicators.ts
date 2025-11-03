@@ -214,18 +214,16 @@ export function calculateSMA(prices: OHLC[], period: number): number {
 /**
  * Calculates Exponential Moving Average (EMA)
  */
-export function calculateEMA(kline: OHLC[], period: number, price: "close" | "high"): number {
-  const prices = kline.map(e => e[price])
-  if (prices.length < period) return 0;
-
+export function calculateEMA(data: number[], period: number): number[] {
   const k = 2 / (period + 1);
+  const ema: number[] = [];
+  let prevEma: number | null = null;
 
-  // Seed with SMA of first `period` values
-  let ema = prices.slice(0, period).reduce((sum, p) => sum + p, 0) / period;
-
-  // Continue EMA starting at index = period
-  for (let i = period; i < prices.length; i++) {
-    ema = prices[i] * k + ema * (1 - k);
+  for (let i = 0; i < data.length; i++) {
+    const val = data[i];
+    if (prevEma == null) prevEma = val;
+    else prevEma = val * k + prevEma * (1 - k);
+    ema.push(prevEma);
   }
 
   return ema;
@@ -247,7 +245,7 @@ export function calculateEMA_TV(prices: number[], length: number): number {
   return ema; // EMA value of the last candle
 }
 export function getSMMA(
-  ohlc: OHLCV[],
+  ohlc: OHLC[],
   length: number,
   prevSMMA?: number
 ): number {
@@ -259,7 +257,10 @@ export function getSMMA(
   }
 
   // full calculation mode (TradingView style)
-  if (prices.length < length) throw new Error("Not enough data");
+  if (prices.length < length) {
+    return null
+    throw new Error("Not enough data");
+  }
 
   // seed with SMA of first 'length' prices
   let smma = prices.slice(0, length).reduce((a, b) => a + b, 0) / length;
@@ -272,8 +273,27 @@ export function getSMMA(
   return smma;
 }
 
+export function getSMMA2(ohlc: OHLC[], length: number, prevSMMA?: number): number | null {
+  const prices = ohlc.map(e => e.close);
+  if (prices.length < length) return null;
+
+  // update mode
+  if (prevSMMA !== undefined) {
+    const last = prices[prices.length - 1];
+    return ((prevSMMA * (length - 1)) + last) / length;
+  }
+
+  // warm-up mode
+  let smma = prices[0];
+  for (let i = 1; i < prices.length; i++) {
+    smma = ((smma * (length - 1)) + prices[i]) / length;
+  }
+
+  return smma;
+}
+
 export function getEMA(
-  ohlc: OHLCV[],
+  ohlc: OHLC[],
   length: number,
   prevEMA?: number
 ): number {
@@ -288,7 +308,10 @@ export function getEMA(
   }
 
   // otherwise compute full EMA (TradingView style)
-  if (prices.length < length) throw new Error("Not enough data");
+  if (prices.length < length) {
+    return null
+    throw new Error("Not enough data");
+  }
   let ema = prices.slice(0, length).reduce((a, b) => a + b, 0) / length;
   for (let i = length; i < prices.length; i++) {
     ema = (prices[i] - ema) * k + ema;
@@ -299,6 +322,8 @@ export function getEMA(
 
 export function calculateATR_Wilders(kline: OHLC[], period = 14): number {
   if (kline.length < period + 1) {
+    console.log("🚀 ~ calculateATR_Wilders ~ kline.length:", kline.length)
+    return null
     throw new Error("Not enough data to compute ATR");
   }
 

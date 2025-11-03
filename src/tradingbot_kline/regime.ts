@@ -198,9 +198,9 @@ function getColorFlipRate(candles: OHLC[], window: number): number {
   }
   return flips / (recent.length - 1);
 }
-function ZeroTradesAvg(candles: OHLC[], window: number): number {
+export function ZeroTradesAvg(candles: OHLC[], window: number): number {
   const recent = candles.slice(-window);
-  const close0s = recent.filter(e => e.close === 0)
+  const close0s = recent.filter(e => e.close - e.open === 0)
 
   return close0s.length / recent.length;
 }

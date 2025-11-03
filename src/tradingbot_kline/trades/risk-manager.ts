@@ -95,7 +95,7 @@ export const trade = (symbol: string) => {
         };
       }
       else {
-        const xPercent = atr / close * 100 * 1.5
+        const xPercent = atr / close * 100 * strategy_conf.X_PERCENT_Multiple
         const stop = computeSteppedSL(entry, entry, xPercent)
         tradedInstrument = {
           orderStatus: "Filled",
@@ -113,6 +113,7 @@ export const trade = (symbol: string) => {
 
       try {
         subscribeToTickers([symbol]);
+        startPublicTradeTracking(tradedInstrument?.symbol)
 
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
@@ -120,8 +121,7 @@ export const trade = (symbol: string) => {
             trade(symbol).update({ exitReason: `trade canceled ${symbol}, `, canceled: true })
             trade(symbol).Kill({});
           }
-          startPublicTradeTracking(tradedInstrument?.symbol)
-        }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1000);
+        }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
       } catch (error) {
         await traderBoy().send(`error: ${JSON.stringify(error)}`);
       }
@@ -158,11 +158,11 @@ export const trade = (symbol: string) => {
       addObjectToFile("trades", {
         symbol,
         exitReason: options?.exitReason || tradedInstrument?.exitReason,
-        brokeEven: tradedInstrument.brokeEven ?? false,
+        brokeEven: tradedInstrument.brokeEven,
         strategy: tradedInstrument.strategy,
-        timedOut: tradedInstrument.timedOut ?? false,
-        unfilledTime: tradedInstrument.unfilledTime,
-        timeStamp: new Date().toISOString(),
+        timedOut: tradedInstrument.timedOut,
+        unfilledTimeLapse: tradedInstrument.unfilledTime + "s",
+        timeLapse: ((Date.now() - tradedInstrument.entryPosition.ts) / 1000).toFixed(0) + "s",
         performance: {
           profitPrt: ((options.price - tradedInstrument.entryPosition.entry) / tradedInstrument.entryPosition.entry * 100).toFixed(2) + " %",
           XPercent: (tradedInstrument.entryPosition.xPercent).toFixed(2),
@@ -172,9 +172,10 @@ export const trade = (symbol: string) => {
         // btcMarket: !isErr && ema.medium < ema.medium || trend === "bearish"
       } as typeof tradedInstrument);
 
+      const reason = options?.exitReason || tradedInstrument?.exitReason || "conditional stop hit"
 
-      traderBoy().send(`${options?.exitReason || tradedInstrument?.exitReason}`);
       tradedInstrument = null;
+      traderBoy().send(reason);
     }
   }
 }
@@ -268,7 +269,7 @@ export function computeSteppedSL(
   let sl = entryPrice * (1 - x);
 
   // If price has moved up at least x% → move SL to break-even
-  if (currentPrice >= entryPrice * (1 + x) * (1 + strategy_conf.EXCHANGE_FEE)) {
+  if (currentPrice >= entryPrice * (1 + x)) {
     sl = entryPrice * (1 + strategy_conf.EXCHANGE_FEE);
   }
 

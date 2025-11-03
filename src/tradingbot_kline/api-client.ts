@@ -139,7 +139,7 @@ export async function loadCoinsInstruments() {
 
 
 export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | "60" | "240" | "D",
-  options?: { limit?: number, symbols?: string[], UnConfirmed?: boolean, omitHeiken?: boolean }) {
+  options?: { limit?: number, symbols?: string[], UnConfirmed?: boolean, omitHeiken?: boolean, debug?: boolean }) {
 
 
   try {
@@ -157,19 +157,29 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
       for await (const symbol of slice) {
         if (coinsMap.has(getKey(symbol, interval)))
           return
+
+        const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
+
         const response = await restClient.getKline({
           symbol,
           category: "spot",
-          limit: options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2,
+          limit,
           interval,
         })
 
         const candlesList = response.result.list
 
+        // if (options?.debug) {
+        //   console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+        //   console.log(options)
+        // }
+
+
+
 
         if (response.retCode !== 0
           || !candlesList
-          || candlesList.length < BOT_CONFIG.LIMIT_HISTORY
+          || candlesList.length < limit
           // || candlesList.filter(k => k[5] == '0').length > candlesList.length / 2
         ) {
           updateMonitoredSymbol(monitoredSymbols.filter(s => s !== symbol))
@@ -196,7 +206,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
 
           //todo  // if (!isNoisyMarket(klines)) {
           klines.forEach(kline => {
-            updateHistory(key, kline, options?.omitHeiken)
+            updateHistory(key, kline, { limit, omitHeiken: options?.omitHeiken })
           })
 
           // }        else {
@@ -216,7 +226,8 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
     process.exit(1)
   }
 }
-export function subscribeToTickers(symbols: string[]): boolean {
+export async function
+  subscribeToTickers(symbols: string[]) {
   console.log("🚀 ~ subscribeToTickers ~ symbols:", symbols)
   if (!wsClient || !symbols.length) return false;
 
@@ -226,7 +237,7 @@ export function subscribeToTickers(symbols: string[]): boolean {
     console.log(`Subscribed to tickers ${symbols.length} symbols`);
     return true;
   } catch (error) {
-    console.error('Subscription error:', (error as Error).message);
+    await traderBoy().send(`subscribeToTickers error: ${(error as Error).message}`);
     return false;
   }
 }

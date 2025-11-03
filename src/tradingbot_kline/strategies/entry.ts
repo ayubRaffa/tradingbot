@@ -4,13 +4,13 @@ import { GetKlineHistory, restClient } from "../api-client"
 import { coinsMap } from "../candles_Process"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
-import { CoinMapData } from "../types"
+import { CoinMapData, indicators } from "../types"
 import { getKey } from "../utils"
-import { isSpikeSurge } from "tradingbot_kline/indicators"
+import { computeRSI_List, isSpikeSurge } from "tradingbot_kline/indicators"
 import { BOT_CONFIG } from "tradingbot_kline/config"
 import { getBuyersSellersNum } from "tradingbot_kline/Handlers"
 
-const Options = (symbol: string) => ({ symbols: [symbol], UnConfirmed: true, omitHeiken: true })
+const Options = (symbol: string) => ({ symbols: [symbol], UnConfirmed: true, limit: 200, debug: true })
 
 
 // export async function OverSoldStrategy(symbol: string, History: CoinMapData[]): Promise<Strategies["name"]> {
@@ -178,96 +178,108 @@ const Options = (symbol: string) => ({ symbols: [symbol], UnConfirmed: true, omi
 //     traderBoy().send(`error maAlignStrategy: ${error.toString()}`)
 //   }
 // }
+
+function isGoldenCross(symbol: string, ma: indicators["ma"], forthPrev: indicators["ma"], atr: number) {
+  if (ma.e.medium > ma.sm.long && forthPrev.e.medium < forthPrev.sm.long) return true
+  if (
+    (ma.e.medium < ma.sm.long && ma.sm.long - ma.e.medium < atr && ma.e.medium - forthPrev.e.medium > atr)
+  ) {
+    traderBoy().send(` preGolderCross symbol: ${symbol}`);
+    return true
+  }
+  return false
+};
+
 export async function movingAverageXStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
   try {
 
 
 
-    const [lastHistory, , ForthHistory] = candlesHistory.slice().reverse()
+    const [lastHistory, , , ForthHistory] = candlesHistory.slice().reverse()
     const { heiken, indicators: { atr, ma }, kline } = lastHistory
 
-    if (kline.close <= kline.open) return
-    if (heiken.close <= heiken.open) return
+    //* green heiken
+    if (heiken.close > heiken.open) {
 
-    if (!(ma.e.medium > ma.sm.long)) return
+      //* golden cross accrued
+      if (isGoldenCross(symbol, ma, ForthHistory.indicators.ma, atr)) {
 
-    // traderBoy().send(`ma.sm.long: ${ma.sm.long} ${symbol}
-    //   ema.medium: ${ema.medium}
-    //   `);
+        const mediumEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.e.medium)
+        const longEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.sm.long)
+
+        let largestPoint = 0
+        longEmaList.forEach((longEma, i) => {
+          largestPoint = Math.max(Math.abs(longEma - mediumEmaList[i]), largestPoint)
+        });
+        //* filter 1
+        if (largestPoint > atr) {
+
+          //* filter 2
+          if (ma.e.Short - ma.e.medium < atr * 3.5) {
+
+            const intervalHigh = "30" as const
+            const intervalMedium = "5" as const
+
+            await Promise.all([
+              GetKlineHistory(intervalHigh, Options(symbol)),
+              GetKlineHistory(intervalMedium, Options(symbol)),
+            ])
 
 
+            //* regime check
+            const keyHigh = getKey(symbol, intervalHigh)
+
+            const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
+
+            //* high frame atr
+            if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.0075) {
+              //* trend
+              if (highFrameCandle.indicators?.ma.e.medium < highFrameCandle.indicators?.ma.e.Short) {
 
 
-    if (ForthHistory.indicators.ma.e.medium > ForthHistory.indicators.ma.sm.long)
-      return
+                const keyMedium = getKey(symbol, intervalMedium)
+                const MediumFrameCandle = coinsMap.get(keyMedium)
+                const RsiList = computeRSI_List(MediumFrameCandle.map(e => e.kline.close), 25)
+                if (RsiList.find(e => e > 60 || e < 40)) {
 
-    // traderBoy().send(`averages X: ${JSON.stringify(ma)} ${symbol}`);
 
-    const mediumEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.e.medium)
-    const longEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.sm.long)
+                  //! match 
+                  return "movingAverageX"
+                }
+                else traderBoy().send(`
+                  RsiList : ${RsiList[RsiList.length - 1]} ${symbol}`);
 
-    let largestPoint = 0
-    longEmaList.forEach((longEma, i) => {
-      largestPoint = Math.max(Math.abs(longEma - mediumEmaList[i]), largestPoint)
-    });
+              }
+              else traderBoy().send(`
+                  symbol: ${symbol}
+                  smma: ${ma.sm.long}
+                  medium > short`);
 
-    if (largestPoint < atr * 2) {
-      traderBoy().send(`
+            }
+            else traderBoy().send(`
+                symbol: ${symbol}
+                smma: ${ma.sm.long}
+                atr / close < 0.008`);
+
+          }
+          else traderBoy().send(`
+              : ${symbol}
+              kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
+              atr ${atr}`);
+
+        }
+        else traderBoy().send(`
          ${symbol}
-         atr : ${atr / kline.close * 100}
-        largestPoint to price: ${largestPoint / kline.close * 100} `);
-      return
-    }
+         smma: ${ma.sm.long}
+         e: ${ma.e.long}
+          atr : ${atr / kline.close * 100}
+          largestPoint to price: ${largestPoint / kline.close * 100} `);
 
-    if (kline.close - ma.e.medium > atr * 4) {
-      traderBoy().send(`
-        : ${symbol}
-         kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
-         atr ${atr}
-
-        `);
-      return
+      }
     }
 
 
-    const interval = "30" as const
-
-    await Promise.all([
-      GetKlineHistory(interval, Options(symbol)),
-    ])
-
-
-    //* regime check
-    const key = getKey(symbol, interval)
-
-    const highFrameCandle = coinsMap.get(key).slice(-1)[0]
-
-
-    if (highFrameCandle.indicators.atr / highFrameCandle.kline.close < 0.008) {
-      traderBoy().send(`symbol: ${symbol}
-        atr / close < 0.008`);
-      // traderBoy().send(`highFrameCandle.indicators.atr / highFrameCandle.kline.close < 0.01: ${symbol}`);
-      return
-    }
-
-    // if (highFrameCandle.indicators.trend === "bearish"
-    //   && highFrameCandle.indicators.adx > 30) {
-    //   traderBoy().send(`bearish : ${symbol}`);
-    //   return
-    // }
-
-    if (highFrameCandle.indicators?.ma.e.medium > highFrameCandle.indicators?.ma.e.Short) {
-      traderBoy().send(`symbol: ${symbol}
-        medium > short`);
-      return
-    }
-
-    traderBoy().send(`ema.smma: ${symbol}
-      smma ${ma.sm.long}
-      ema ${ma.e.medium}
-       `);
-
-    return "movingAverageX"
+    return null
 
   } catch (error) {
     logger.error('Error handling movingAverageXStrategy:', error);

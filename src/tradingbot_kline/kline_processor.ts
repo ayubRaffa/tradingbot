@@ -1,14 +1,14 @@
-import { OHLC, OHLCV } from './types';
+import { OHLCV } from './types';
 import logger from './logger';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utils';
-import { BreakOutStrategy, movingAverageXStrategy } from './strategies/entry';
+import { movingAverageXStrategy } from './strategies/entry';
 import { BOT_CONFIG } from './config';
 import { Candidates } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { analyzeMASmooth, Market } from './regime';
 import { tradedInstrument } from './trades/risk-manager';
+import { ZeroTradesAvg } from './regime';
 
 
 export let processedKlines = 0
@@ -76,11 +76,10 @@ export async function AnalyzeKline() {
     // subscribeToPublicTrade("BTCUSDT")
 
 
-    let entries = Array.from(coinsMap.entries())
 
-    for (const [k, c] of entries) {
-        BreakOutStrategy(getSymbol(k), c)
-    }
+    // for (const [k, c] of entries) {
+    //     BreakOutStrategy(getSymbol(k), c)
+    // }
 
     if (
         tradedInstrument
@@ -88,8 +87,15 @@ export async function AnalyzeKline() {
     ) return
 
 
+
+    let entries = Array.from(coinsMap.entries())
+
+
     entries = entries.filter(([k, c]) => {
         // const m = Market(c.map(e => e.heiken)).isNoisy
+        if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.5)
+            return false
+
         // if ((/belus/i).test(k)) {
         // traderBoy().send(`n:  ${m.isNoisy} w: ${m.noises}`)
         // console.log(c.map(e => e.heiken))
@@ -98,7 +104,7 @@ export async function AnalyzeKline() {
         const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close * 100
         // if (v && priceChange > 0.015) traderBoy().send(`extreme volatility: ${k}`);
 
-        return priceChangePct > 0.1 && priceChangePct < 0.75
+        return priceChangePct > 0.1 && priceChangePct < 0.7
     })
 
     // v = false

@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { BOT_CONFIG } from './config';
 import logger from './logger';
+import { plot, green, blue, red, } from "asciichart";
 
 /**
  * Utility functions for Kline-based trading bot
@@ -115,9 +116,11 @@ export function getSymbol(key: string) { return key.split(".")[0] }
 
 let timeoutId: NodeJS.Timeout | null = null;
 let count = 0
-function startTimeout(duration: number, onTimeout: () => void) {
-  // Clear any existing timeout
 
+export function resetTimeout(duration: number, onTimeout: () => void, callAtFirst?: boolean) {
+  // This function is called when we receive WebSocket data.
+  // It resets the timeout.
+  if (callAtFirst && count === 0) onTimeout();
   if (timeoutId) {
     clearTimeout(timeoutId);
   }
@@ -127,12 +130,6 @@ function startTimeout(duration: number, onTimeout: () => void) {
     count = 0
     onTimeout();
   }, duration);
-}
-
-export function resetTimeout(duration: number, onTimeout: () => void) {
-  // This function is called when we receive WebSocket data.
-  // It resets the timeout.
-  startTimeout(duration, onTimeout);
 }
 
 
@@ -181,3 +178,38 @@ export function sliceIntoFour<T>(arr: T[]): T[][] {
 
   return result.slice(0, 4); // Trim extra if array was too small
 }
+
+
+export function drawChart(symbol: string, cvdSeries: number[], emaSeries: number[], longMa: number[]) {
+  // const cvdPlot = downsample(cvdSeries);
+  // const emaPlot = downsample(emaSeries);
+  const chart = plot([cvdSeries, emaSeries, longMa], {
+    height: 30,
+    colors: [green, blue, red],
+    format: (x) => x.toFixed(2),
+  });
+
+  console.log(chart);
+  console.log("Green: CVD  |  Blue: EMA | Red: long EMA");
+  console.log("symbol: ", symbol)
+
+  // --- write to file ---
+  // const time = new Date().toISOString();
+  // const header = `\n=== ${time} ===\n`;
+
+  // const logFile = `cvd_log_${symbol}_${getMinutes()}m.txt`;
+  // fs.appendFileSync(logFile, header + chart + "\n");
+}
+function downsample(data: number[], maxPoints = 120) {
+  if (data.length <= maxPoints) return data;
+  const step = Math.floor(data.length / maxPoints);
+  return data.filter((_, i) => i % step === 0);
+}
+
+export function getMinutes() {
+  const now = new Date();
+  const hours = now.getHours().toString().padStart(2, '0');
+  const minutes = now.getMinutes().toString().padStart(2, '0');
+
+  return `${hours}_${minutes}`
+};

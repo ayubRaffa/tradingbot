@@ -10,13 +10,13 @@ import {
   trade,
   tradedInstrument,
 } from "./risk-manager";
-import { getKey } from "../utils";
+import { getKey, getMinutes, resetTimeout } from "../utils";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { WsOptions } from "./config";
-import { getAggressiveness, handleOrderBook } from "tradingbot_kline/Handlers";
-import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "tradingbot_kline/api-client";
+import { handleOrderBook } from "tradingbot_kline/Handlers";
+import { bearishSignal } from "tradingbot_kline/publictrades";
 
 let extraTime = 0;
 let startTime: number = 0
@@ -95,7 +95,7 @@ export async function handleTickers(res: tickersTopic) {
       const { accumulatedSizes } = await handleOrderBook(
         symbol,
         lastPrice,
-        entryPosition.xPercent / 8,
+        entryPosition.xPercent / 10,
         "toBuy",
         entryPosition.xPercent / 2
       )
@@ -168,11 +168,25 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Untriggered") {
     const history = coinsMap.get(getKey(symbol));
-    const { indicators: { atr, ma }, kline: { close } } = history[history.length - 1];
+    const { indicators: { atr, ma }, kline: { close, open } } = history[history.length - 1];
+
+    // if (isDivergence(history.map(e => e.kline.close), close)) {
+    //   traderBoy().send(`⚠️ Bearish divergence symbol: ${symbol}`);
+    // }
 
     //set stp lss
     // update sl if stop lost change
-
+    // if (drasticDrop) {
+    // traderBoy().send(`⚠️ cvd drop + red candle : ${symbol} ${close < open ? "red candle" : ''}`);
+    //   trade(symbol).update({
+    //     orderStatus: "idle",
+    //     exitReason: `exit on cvd crossOver ${symbol}, past price ${lastPrice}`
+    //   })
+    //   orders.exit({
+    //     symbol,
+    //     qty: sellingQty,
+    //   });
+    // }
     if (brokeEven) {
       // if (!tradedInstrument.note && highestPrice > lastPrice * (1 + entryPosition.xPercent / 100 / 4)) { // halve the xPercent if brokeEven
       //   update(symbol, {
@@ -181,7 +195,7 @@ export async function handleTickers(res: tickersTopic) {
       // } else if (lastPrice > (highestPrice || 0)) update(symbol, { highestPrice: lastPrice })
 
       //* exit on ma cross
-      if (close <= ma.e.medium) {
+      if (close < ma.e.long) {
         trade(symbol).update({
           orderStatus: "idle",
           exitReason: `lower_than_ma exit: ma ${ma.e.medium} lastPrice:${lastPrice}`
@@ -195,7 +209,8 @@ export async function handleTickers(res: tickersTopic) {
           qty: sellingQty
         })
       }
-      const tp = entryPosition.entry + Math.max(atr * 20, entryPosition.entry * 0.05)
+      //* exit on atr * n value
+      const tp = entryPosition.entry + Math.max(atr * 15, entryPosition.entry * 0.05)
       if (lastPrice >= tp) {
         trade(symbol).update({
           orderStatus: "idle",
@@ -206,6 +221,7 @@ export async function handleTickers(res: tickersTopic) {
           qty: sellingQty
         })
       }
+      //* exit on breakout candle
       if (lastPrice >= close * (1 + atr / close * 10)) {
         trade(symbol).update({
           orderStatus: "idle",
@@ -216,9 +232,14 @@ export async function handleTickers(res: tickersTopic) {
           qty: sellingQty,
         });
       }
+      //* exit on cvd bearish signal
+      if (bearishSignal) {
+        resetTimeout(10_000, () => traderBoy().send(`bearishSignal: ${symbol} time: ${getMinutes()}`), true)
+      }
+
     } else {
       const nextSL = computeSteppedSL(triggerPrice, lastPrice, entryPosition.xPercent)
-      if (nextSL > entryPosition.LastSL * (1.001)) {
+      if (nextSL > entryPosition.LastSL) {
         //todo await amendOrder
         trade(symbol).update({
           entryPosition: {
@@ -226,7 +247,6 @@ export async function handleTickers(res: tickersTopic) {
             LastSL: nextSL,
           },
           brokeEven: nextSL >= triggerPrice,
-          orderStatus,
         })
         orders.amendOrder({
           symbol,
@@ -315,7 +335,5 @@ export async function ExitTrade(symbol: string) {
     }),
   ])
 }
-
-
 
 

@@ -96,21 +96,15 @@ export async function AnalyzeKline() {
         if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.5)
             return false
 
-        // if ((/belus/i).test(k)) {
-        // traderBoy().send(`n:  ${m.isNoisy} w: ${m.noises}`)
-        // console.log(c.map(e => e.heiken))
-        // };
-        // if (m) return false
         const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close * 100
-        // if (v && priceChange > 0.015) traderBoy().send(`extreme volatility: ${k}`);
 
-        return priceChangePct > 0.1 && priceChangePct < 0.7
+        return priceChangePct > 0.1 && priceChangePct < 0.75
     })
 
     // v = false
 
 
-    // traderBoy().send(`highAtr.length: ${entries.length} `);
+    console.info(`entries.length: ${entries.length} `);
 
 
     for await (const [key, c] of entries) {

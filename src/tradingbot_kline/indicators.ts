@@ -142,7 +142,77 @@ export function computeRSI_List(closes: number[], period = 14): number[] {
 
   return rsi
 }
-export function computeRSI(candles: OHLC[], period, N = 0,): number | null {
+export function computeStochRSI_Last(
+  closes: number[],
+  rsiValues:number[],
+  rsiPeriod = 14,
+  stochPeriod = 14,
+  kSmoothing = 3,
+  dSmoothing = 3
+): {
+  stochRSI: number | null;
+  k: number | null;
+  d: number | null;
+  signal: "bullish" | "bearish" | "neutral";
+} {
+  if (closes.length < rsiPeriod + stochPeriod) {
+    console.error("Not enough data to calculate StochRSI");
+    return { stochRSI: null, k: null, d: null, signal: "neutral" };
+  }
+
+  // --- Step 1: Get RSI values ---
+  // const rsiValues = computeRSI_List(closes, rsiPeriod);
+
+  // --- Step 2: Compute StochRSI for each RSI value ---
+  const stochRSI: number[] = [];
+  for (let i = stochPeriod; i < rsiValues.length; i++) {
+    const slice = rsiValues.slice(i - stochPeriod, i);
+    const minRSI = Math.min(...slice);
+    const maxRSI = Math.max(...slice);
+    const currentRSI = rsiValues[i];
+    const value =
+      maxRSI === minRSI ? 0 : (currentRSI - minRSI) / (maxRSI - minRSI);
+    stochRSI.push(value);
+  }
+
+  if (stochRSI.length < Math.max(kSmoothing, dSmoothing)) {
+    return { stochRSI: null, k: null, d: null, signal: "neutral" };
+  }
+
+  // --- Step 3: Helper to compute SMA ---
+  const SMA = (arr: number[], len: number) =>
+    arr.map((_, i, a) =>
+      i < len - 1
+        ? NaN
+        : a.slice(i - len + 1, i + 1).reduce((s, v) => s + v, 0) / len
+    );
+
+  // --- Step 4: Smooth for %K and %D ---
+  const kArr = SMA(stochRSI, kSmoothing);
+  const dArr = SMA(kArr, dSmoothing);
+
+  const lastStochRSI = stochRSI[stochRSI.length - 1];
+  const lastK = kArr[kArr.length - 1];
+  const lastD = dArr[dArr.length - 1];
+
+  // --- Step 5: Simple signal logic (optional) ---
+  let signal: "bullish" | "bearish" | "neutral" = "neutral";
+
+  if (lastK !== undefined && lastD !== undefined) {
+    if (lastK > lastD && lastK < 0.5) signal = "bullish";
+    else if (lastK < lastD && lastK > 0.5) signal = "bearish";
+  }
+
+  return {
+    stochRSI: lastStochRSI,
+    k: lastK,
+    d: lastD,
+    signal,
+  };
+}
+
+
+export function computeRSI(candles: OHLC[], period = 14, N = 0,) {
   const kline = candles.slice(0, candles.length - N)
   if (kline.length < period + 1) return null;
 
@@ -158,9 +228,9 @@ export function computeRSI(candles: OHLC[], period, N = 0,): number | null {
   const avgGain = gains / period;
   const avgLoss = losses / period;
 
-  if (avgLoss === 0) return 100;
+  if (avgLoss === 0) return { rsi: 100, avgGain, avgLoss };
   const rs = avgGain / avgLoss;
-  return 100 - 100 / (1 + rs);
+  return { rsi: 100 - 100 / (1 + rs), avgGain, avgLoss }
 }
 export function calculateSMMA(prices: OHLC[], period: number): number | null {
   if (prices.length < period) {
@@ -352,6 +422,71 @@ export function calculateATR_Wilders(kline: OHLC[], period = 14): number {
   return atr;
 }
 
+
+
+
+export function calculateSupertrend(
+  data: OHLC[],
+  atr: number,
+  prevATR: number | undefined,
+  period: number = BOT_CONFIG.ST_ATR_PERIOD,
+  multiplier: number = 2
+): { supertrend: number; trend: "bullish" | "bearish" } | null {
+  if (data.length < period + 1) {
+    console.error("Not enough data to calculate Supertrend");
+    return null;
+  }
+
+  // const atr = calculateATR_Wilders(data, period);
+  if (atr == null) return null;
+
+  // --- Step 1: Calculate Basic Upper and Lower Bands for the last candle ---
+  const last = data[data.length - 1];
+  const hl2 = (last.high + last.low) / 2;
+
+  const upperBasic = hl2 + multiplier * atr;
+  const lowerBasic = hl2 - multiplier * atr;
+
+  // --- Step 2: Determine previous candle’s Supertrend & trend ---
+  // We recompute a small lookback to know the previous state
+  let prevSupertrend = lowerBasic;
+  let prevTrend: "bullish" | "bearish" = "bullish";
+
+  // Quick approximate: compute one step earlier for context
+  if (data.length >= period + 2) {
+    // prevATR = prevATR ?? calculateATR_Wilders(data.slice(0, -1), period);
+    const prev = data[data.length - 2];
+    const prevHl2 = (prev.high + prev.low) / 2;
+    const prevUpper = prevHl2 + multiplier * (prevATR ?? atr);
+    const prevLower = prevHl2 - multiplier * (prevATR ?? atr);
+
+    prevTrend =
+      prev.close > prevUpper ? "bullish" : prev.close < prevLower ? "bearish" : prevTrend;
+    prevSupertrend = prevTrend === "bullish" ? prevLower : prevUpper;
+  }
+
+  // --- Step 3: Update trend for the latest candle ---
+  let trend: "bullish" | "bearish" = prevTrend;
+  let finalUpper = upperBasic;
+  let finalLower = lowerBasic;
+
+  if (finalUpper < prevSupertrend && prevTrend === "bullish") {
+    finalUpper = prevSupertrend;
+  }
+  if (finalLower > prevSupertrend && prevTrend === "bearish") {
+    finalLower = prevSupertrend;
+  }
+
+  if (last.close > finalUpper) {
+    trend = "bullish";
+  } else if (last.close < finalLower) {
+    trend = "bearish";
+  }
+
+  const supertrend = trend === "bullish" ? finalLower : finalUpper;
+
+  return { supertrend, trend };
+}
 
 
 export function computeBollingerBand(

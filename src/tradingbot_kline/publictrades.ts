@@ -1,5 +1,4 @@
 
-import { traderBoy } from "./alerts/telegram";
 import { tradedInstrument } from "./trades/risk-manager";
 import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "./api-client";
 import { calculateEMA } from "./indicators";
@@ -18,14 +17,13 @@ const LongMaPeriod = 30;         // number of candles for moving average
 const candleMinutes = 1;     // candle duration in minutes
 
 let cvd = 0;
-let cv = 0;
 let cvdHistory: number[] = [];
-let cvHistory: number[] = [];
 let trades: Trade[] = [];
 let lastCandleTime = Date.now();
-const interval = candleMinutes * 60 * 1000 / 10
+const interval = candleMinutes * 60 * 1000 / 20
 let sendAlert = 0
-let prevPrice = 0
+export let shortTradesMaSeries: number[] = []
+let longTradesMaSeries: number[] = []
 export let bearishSignal = false
 // export let drasticDrop = false
 
@@ -41,18 +39,12 @@ export function killPublicTradeTracking(symbol: string) {
     lastCandleTime = Date.now();
     trades = [];
     cvdHistory = [];
-    cvHistory = [];
     cvd = 0;
-    cv = 0;
     bearishSignal = false
     sendAlert = 0
-    prevPrice = 0
 }
 
 export function handlePublicTrade2(msg) {
-
-
-    // const data = JSON.parse(msg.toString());
     if (!msg.data) return;
     for (const t of msg.data) {
         trades.push({
@@ -64,8 +56,6 @@ export function handlePublicTrade2(msg) {
         });
     }
     checkCandleClose();
-
-
 }
 
 function checkCandleClose() {
@@ -80,8 +70,6 @@ function checkCandleClose() {
 function computeCandle() {
     for (const t of trades) {
         cvd += t.side === "Buy" ? t.size : -t.size;
-        // cvd += t.side === "Buy" ? 0 : -t.size;
-        // cv += t.side === "Buy" ? t.size : 0
     }
     const symbol = trades[0].symbol
     trades = [];
@@ -90,40 +78,24 @@ function computeCandle() {
     // cvHistory.push(cv)
     if (cvdHistory.length > 200) cvdHistory.shift();
 
-    const maSeries = calculateEMA(cvdHistory, maPeriod);
-    const LongMaSeries = calculateEMA(cvdHistory, LongMaPeriod);
+    shortTradesMaSeries = calculateEMA(cvdHistory, maPeriod);
+    longTradesMaSeries = calculateEMA(cvdHistory, LongMaPeriod);
 
     // const maSeriesBuy = calculateEMA(cvHistory, maPeriod)
     // const longMaSeriesBuy = calculateEMA(cvHistory, LongMaPeriod)
 
 
-    console.clear();
-    drawChart(symbol, cvdHistory, maSeries, LongMaSeries);
+    drawChart(symbol, cvdHistory, shortTradesMaSeries, longTradesMaSeries);
     // drawChart(symbol, cvHistory, maSeriesBuy, longMaSeriesBuy);
-
-    // const bearishSignal = maSeries > LongMaSeries && maSeriesBuy > longMaSeriesBuy
-    // const bullishSignal = maSeries < LongMaSeries && maSeriesBuy < longMaSeriesBuy
-
-
-
-    const prevCvd = cvdHistory[cvdHistory.length - 2] ?? cvd;
-    const cvdChange = cvd - prevCvd;
-    const cvdChangePct = Math.abs(cvdChange / prevCvd) * 100;
-    const bigMove = cvdChangePct > 1.5; // adjust threshold %
-    // Trigger only if sharp drop and below EMA
 
 
 
     if (tradedInstrument && sendAlert > 10) {
-        bearishSignal = maSeries[maSeries.length - 1] < LongMaSeries[LongMaSeries.length - 1]
+        bearishSignal = shortTradesMaSeries[shortTradesMaSeries.length - 1] < longTradesMaSeries[longTradesMaSeries.length - 1]
         // if (bearishSignal) traderBoy().send(`bearishSignal: ${symbol}`);
         // if (bullishSignal) traderBoy().send(`bullishSignal: ${symbol}`);
 
-        // if (bigMove) {
-        //     console.log("⚠️ Large CVD drop below EMA — strong signal");
-        //     drasticDrop = true
-        // }
-        // else drasticDrop = false
+
     }
 
     // cvd = 0

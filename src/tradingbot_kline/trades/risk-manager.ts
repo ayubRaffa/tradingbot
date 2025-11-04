@@ -112,8 +112,8 @@ export const trade = (symbol: string) => {
       }
 
       try {
-        subscribeToTickers([symbol]);
         startPublicTradeTracking(tradedInstrument?.symbol)
+        subscribeToTickers([symbol]);
 
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
@@ -142,15 +142,14 @@ export const trade = (symbol: string) => {
       if (tradedInstrument?.symbol !== symbol)
         return
 
+      unsubscribeFromTickers([symbol]);
       killPublicTradeTracking(symbol)
 
-      const slId = tradedInstrument?.slId;
-      unsubscribeFromTickers([symbol]);
 
-      if (slId)
+      if (tradedInstrument?.slId)
         orders.cancelOrder({
           symbol,
-          orderId: slId,
+          orderId: tradedInstrument.slId,
         });
 
       // const { trend, isErr } = await BtcTrend();

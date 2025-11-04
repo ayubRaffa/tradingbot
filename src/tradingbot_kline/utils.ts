@@ -126,7 +126,7 @@ export function resetTimeout(duration: number, onTimeout: () => void, callAtFirs
   }
   count++
   timeoutId = setTimeout(() => {
-    console.log("count", count);
+    // console.log("count", count);
     count = 0
     onTimeout();
   }, duration);
@@ -181,14 +181,16 @@ export function sliceIntoFour<T>(arr: T[]): T[][] {
 
 
 export function drawChart(symbol: string, cvdSeries: number[], emaSeries: number[], longMa: number[]) {
-  // const cvdPlot = downsample(cvdSeries);
-  // const emaPlot = downsample(emaSeries);
-  const chart = plot([cvdSeries, emaSeries, longMa], {
+  const cvdPlot = downsample(cvdSeries);
+  const emaPlot = downsample(emaSeries);
+  const longEmaPlot = downsample(longMa);
+  const chart = plot([cvdPlot, emaPlot, longEmaPlot], {
     height: 30,
     colors: [green, blue, red],
     format: (x) => x.toFixed(2),
   });
 
+  console.clear();
   console.log(chart);
   console.log("Green: CVD  |  Blue: EMA | Red: long EMA");
   console.log("symbol: ", symbol)

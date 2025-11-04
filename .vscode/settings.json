@@ -11,6 +11,8 @@
     "OHLC",
     "OHLCV",
     "SMMA",
+    "Stoch",
+    "Supertrend",
     "tradingbot",
     "usdt"
   ],

@@ -9,6 +9,7 @@ import {
   strategy_conf,
   trade,
   tradedInstrument,
+  tradingHelpers,
 } from "./risk-manager";
 import { getKey, getMinutes } from "../utils";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
@@ -18,9 +19,8 @@ import { WsOptions } from "./config";
 import { handleOrderBook } from "tradingbot_kline/Handlers";
 import { bearishSignal, shortTradesMaSeries } from "tradingbot_kline/publictrades";
 
-let extraTime = 0;
-let startTime: number = 0
-let sendAlert: boolean
+
+
 
 export const PrivateWsClient = new WebsocketClient(WsOptions)
 
@@ -88,10 +88,9 @@ export async function handleTickers(res: tickersTopic) {
   // const { Kill, update } = trade(symbol)
 
   if (orderStatus === "Unfilled") {
-    if (lastPrice >= entryPosition.entry) {
+    const unfilledTime = (Date.now() - tradingHelpers.startTime) / 1000
+    if (lastPrice >= entryPosition.entry && unfilledTime > 15) {
 
-      const unfilledTime = (Date.now() - startTime) / 1000
-      startTime = 0
 
       //* liquidity checks
       const { accumulatedSizes } = await handleOrderBook(
@@ -105,19 +104,19 @@ export async function handleTickers(res: tickersTopic) {
       const qty = Math.min(accumulatedSizes * lastPrice, entryPosition.size);
 
       if (qty < strategy_conf.MIN_SIZE)
-        return trade(symbol).Kill({ exitReason: `low liquidity size:${entryPosition.size} accumulatedSizesValue:${accumulatedSizes * lastPrice} ${symbol} x ${entryPosition.xPercent}` })
+        return trade(symbol).Kill({ exitReason: `low liquidity size:${entryPosition.size * lastPrice} accumulatedSizesValue:${accumulatedSizes * lastPrice} ${symbol} x ${entryPosition.xPercent}` })
 
 
       //* buy aggression checks
       const lastTradeMa = shortTradesMaSeries[shortTradesMaSeries.length - 1]
-
-      if (lastTradeMa <= 0) {
-        return trade(symbol).Kill({ exitReason: `buy aggressors are weak :${lastTradeMa} , ${symbol}` })
+      //todo lastTradema if undefined
+      if (lastTradeMa * lastPrice < 50) {
+        return trade(symbol).Kill({ exitReason: `buy aggressors are weak :${lastTradeMa * lastPrice} , ${symbol}` })
       }
 
       traderBoy().send(`
-        lastTradeMa: ${lastTradeMa.toFixed(3)}, 
-        accumulatedSizes: ${accumulatedSizes.toFixed(3)}
+        lastTradeMa: ${lastTradeMa?.toFixed(3)}, 
+        accumulatedSizes: ${accumulatedSizes?.toFixed(3)}
          ${symbol}`);
 
       trade(symbol).update({
@@ -137,11 +136,7 @@ export async function handleTickers(res: tickersTopic) {
         return trade(symbol).Kill({ exitReason: "placeMarketOrder error" })
       }
     }
-    else {
-      if (!startTime) startTime = Date.now()
-      // if (!subscribed) subscribed = subscribeToPublicTrade(symbol)
-    }
-
+    else if (tradingHelpers.startTime === 0) tradingHelpers.startTime = Date.now()
   }
 
   if (orderStatus === "Filled") {
@@ -172,7 +167,8 @@ export async function handleTickers(res: tickersTopic) {
 
     if (brokeEven) {
       //* exit on ma cross
-      if (close <= supertrend) {
+      //todo
+      if (ma.e.medium < ma.sm.long) {
         trade(symbol).update({
           orderStatus: "idle",
           exitReason: `lower_than_ma exit: ma ${ma.e.medium} lastPrice:${lastPrice}`
@@ -210,6 +206,13 @@ export async function handleTickers(res: tickersTopic) {
         });
       }
 
+      //* exit on cvd bearish signal
+      //! test
+      if (bearishSignal != tradingHelpers.sendAlert) {
+        tradingHelpers.sendAlert = bearishSignal
+        traderBoy().send(`publicTrades Signal: ${bearishSignal ? "bearish" : "bullish"}  ${symbol} time: ${getMinutes()}`)
+      }
+
 
     } else {
       //* check for breakeven conditions
@@ -236,7 +239,7 @@ export async function handleTickers(res: tickersTopic) {
           traderBoy().send(`brokeEven: ${symbol}`);
       }
       //*exit if price fall before break even
-      if (highestPrice > close * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
+      if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
         trade(symbol).update({
           orderStatus: "idle",
           exitReason: `trailing stop exit: highestPrice ${highestPrice} lastPrice:${lastPrice} x:${entryPosition.xPercent}`
@@ -245,18 +248,14 @@ export async function handleTickers(res: tickersTopic) {
           symbol,
           qty: sellingQty
         })
-      } else if (lastPrice > (highestPrice || 0)) trade(symbol).update({ highestPrice: lastPrice })
+      } else if (close > (highestPrice || 0)) trade(symbol).update({ highestPrice: close })
     }
 
-    //* exit on cvd bearish signal
-    if (bearishSignal != sendAlert) {
-      sendAlert = bearishSignal
-      traderBoy().send(`publicTrades Signal: ${bearishSignal ? "bearish" : "bullish"}  ${symbol} time: ${getMinutes()}`)
-    }
+
     //seize profit
     if (
       !timedOut &&
-      entryPosition.ts + strategy_conf.MAX_POSITION_HOLD - 2_500 + extraTime <
+      entryPosition.ts + strategy_conf.MAX_POSITION_HOLD - 2_500 + tradingHelpers.extraTime <
       Date.now()
     ) {
       // passed nH after entry
@@ -264,12 +263,13 @@ export async function handleTickers(res: tickersTopic) {
 
       const candlesHistory = coinsMap.get(key).slice(-25, -1);
       const isLowerHigh = candlesHistory.filter((c) => c.kline.close > lastPrice);
-      if (isLowerHigh.length > 1) {
+      if (isLowerHigh.length > 5) {
+        traderBoy().send(`symbol: ${symbol} timedOut `);
         trade(symbol).update({
           timedOut: true,
         })
       } else {
-        extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2;
+        tradingHelpers.extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2;
       }
     }
     return;

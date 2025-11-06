@@ -9,7 +9,7 @@ import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
 import { coinsMap, updateHistory } from './candles_Process';
-import { getKey, sliceIntoFour } from './utils';
+import { getKey, resetTimeout, sliceIntoFour } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
 import { handleKlineUpdate, handlePublicTrade } from './Handlers';
@@ -34,8 +34,10 @@ export const wsEventHandlers = {
     if (data.topic.startsWith("tickers")) {
       if (processTicker) {
         processTicker = false
-        await handleTickers(data)
-        processTicker = true
+        resetTimeout(1000, async () => {
+          await handleTickers(data)
+          processTicker = true
+        })
       }
     };
   },

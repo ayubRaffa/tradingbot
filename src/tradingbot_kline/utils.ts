@@ -202,7 +202,7 @@ export function drawChart(symbol: string, cvdSeries: number[], emaSeries: number
   // const logFile = `cvd_log_${symbol}_${getMinutes()}m.txt`;
   // fs.appendFileSync(logFile, header + chart + "\n");
 }
-function downsample(data: number[], maxPoints = 120) {
+function downsample(data: number[], maxPoints = 100) {
   if (data.length <= maxPoints) return data;
   const step = Math.floor(data.length / maxPoints);
   return data.filter((_, i) => i % step === 0);

@@ -2,7 +2,8 @@
 import { tradedInstrument } from "./trades/risk-manager";
 import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "./api-client";
 import { calculateEMA } from "./indicators";
-import { drawChart } from "./utils";
+import { drawChart, getKey } from "./utils";
+import { coinsMap } from "./candles_Process";
 
 interface Trade {
     price: number;
@@ -20,12 +21,11 @@ let cvd = 0;
 let cvdHistory: number[] = [];
 let trades: Trade[] = [];
 let lastCandleTime = Date.now();
-const interval = candleMinutes * 60 * 1000 / 20
-let sendAlert = 0
+const interval = candleMinutes * 60 * 1000 / 10
 export let shortTradesMaSeries: number[] = []
 let longTradesMaSeries: number[] = []
 export let bearishSignal = false
-// export let drasticDrop = false
+const volume_threshold = 25
 
 
 export function startPublicTradeTracking(symbol: string) {
@@ -35,13 +35,11 @@ export function startPublicTradeTracking(symbol: string) {
 
 export function killPublicTradeTracking(symbol: string) {
     unsubscribeFromPublicTrade(symbol)
-    sendAlert = 0
     lastCandleTime = Date.now();
     trades = [];
     cvdHistory = [];
     cvd = 0;
-    bearishSignal = false
-    sendAlert = 0
+    bearishSignal = null
 }
 
 export function handlePublicTrade2(msg) {
@@ -61,22 +59,23 @@ export function handlePublicTrade2(msg) {
 function checkCandleClose() {
     const now = Date.now();
     if (now - lastCandleTime >= interval) {
-        sendAlert++
         computeCandle();
         lastCandleTime = now;
     }
 }
 
 function computeCandle() {
-    for (const t of trades) {
-        cvd += t.side === "Buy" ? t.size : -t.size;
-    }
     const symbol = trades[0].symbol
+    const [closePrice] = coinsMap.get(getKey(symbol)).slice(-1)
+    for (const t of trades) {
+        if (t.size * closePrice.kline.close > volume_threshold)
+            cvd += t.side === "Buy" ? t.size : -t.size;
+    }
     trades = [];
 
     cvdHistory.push(cvd);
     // cvHistory.push(cv)
-    if (cvdHistory.length > 200) cvdHistory.shift();
+    if (cvdHistory.length > 100) cvdHistory.shift();
 
     shortTradesMaSeries = calculateEMA(cvdHistory, maPeriod);
     longTradesMaSeries = calculateEMA(cvdHistory, LongMaPeriod);
@@ -85,16 +84,13 @@ function computeCandle() {
     // const longMaSeriesBuy = calculateEMA(cvHistory, LongMaPeriod)
 
 
-    drawChart(symbol, cvdHistory, shortTradesMaSeries, longTradesMaSeries);
+    // drawChart(symbol, cvdHistory, shortTradesMaSeries, longTradesMaSeries);
     // drawChart(symbol, cvHistory, maSeriesBuy, longMaSeriesBuy);
 
 
 
-    if (tradedInstrument && sendAlert > 10) {
+    if (tradedInstrument) {
         bearishSignal = shortTradesMaSeries[shortTradesMaSeries.length - 1] < longTradesMaSeries[longTradesMaSeries.length - 1]
-        // if (bearishSignal) traderBoy().send(`bearishSignal: ${symbol}`);
-        // if (bullishSignal) traderBoy().send(`bullishSignal: ${symbol}`);
-
 
     }
 

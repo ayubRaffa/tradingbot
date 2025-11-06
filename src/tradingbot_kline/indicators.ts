@@ -144,7 +144,7 @@ export function computeRSI_List(closes: number[], period = 14): number[] {
 }
 export function computeStochRSI_Last(
   closes: number[],
-  rsiValues:number[],
+  rsiValues: number[],
   rsiPeriod = 14,
   stochPeriod = 14,
   kSmoothing = 3,
@@ -166,7 +166,8 @@ export function computeStochRSI_Last(
   // --- Step 2: Compute StochRSI for each RSI value ---
   const stochRSI: number[] = [];
   for (let i = stochPeriod; i < rsiValues.length; i++) {
-    const slice = rsiValues.slice(i - stochPeriod, i);
+    // const slice = rsiValues.slice(i - stochPeriod, i);
+    const slice = rsiValues.slice(i - stochPeriod + 1, i + 1);
     const minRSI = Math.min(...slice);
     const maxRSI = Math.max(...slice);
     const currentRSI = rsiValues[i];
@@ -199,8 +200,8 @@ export function computeStochRSI_Last(
   let signal: "bullish" | "bearish" | "neutral" = "neutral";
 
   if (lastK !== undefined && lastD !== undefined) {
-    if (lastK > lastD && lastK < 0.5) signal = "bullish";
-    else if (lastK < lastD && lastK > 0.5) signal = "bearish";
+    if (lastK > lastD && lastK < 0.6) signal = "bullish";
+    else if (lastK < lastD && lastK > 0.6) signal = "bearish";
   }
 
   return {

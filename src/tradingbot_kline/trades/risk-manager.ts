@@ -53,7 +53,12 @@ export function loadStrategyConfigurations(
 }
 
 
-
+export let tradingHelpers = {
+  extraTime: 0,
+  startTime: 0,
+  sendAlert: undefined
+}
+const resetTradingHelpers = () => { tradingHelpers = { extraTime: 0, startTime: 0, sendAlert: undefined } }
 
 export let tradedInstrument: TradeValues | null = null;
 
@@ -144,6 +149,7 @@ export const trade = (symbol: string) => {
 
       unsubscribeFromTickers([symbol]);
       killPublicTradeTracking(symbol)
+      resetTradingHelpers()
 
 
       if (tradedInstrument?.slId)

@@ -34,13 +34,14 @@ export const wsEventHandlers = {
     if (data.topic.startsWith("tickers")) {
       if (processTicker) {
         processTicker = false
-        resetTimeout(1000, async () => {
+        resetTimeout(1_000, async () => {
           await handleTickers(data)
           processTicker = true
         })
       }
     };
   },
+  
   message: (message) => {
     console.log("🚀 ~ message:", message)
   },

@@ -13,14 +13,14 @@ import { getKey, resetTimeout, sliceIntoFour } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
 import { handleKlineUpdate, handlePublicTrade } from './Handlers';
-import { handlePublicTrade2 } from './publictrades';
+import { handlePublicTrade2 } from './trades/publictrades';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 
 let wsClient = new WebsocketClient({ testnet: false });
 
-export const restClient = new RestClientV5({ testnet: false, demoTrading: false });
+export const restClient = new RestClientV5({ testnet: false });
 
 /**
  * WebSocket event handlers
@@ -32,16 +32,16 @@ export const wsEventHandlers = {
     if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
     if (data.topic.startsWith("publicTrade")) return handlePublicTrade2(data);
     if (data.topic.startsWith("tickers")) {
-      if (processTicker) {
-        processTicker = false
-        resetTimeout(1_000, async () => {
+      resetTimeout(100, async () => {
+        if (processTicker) {
+          processTicker = false
           await handleTickers(data)
           processTicker = true
-        })
-      }
+        }
+      }, true)
     };
   },
-  
+
   message: (message) => {
     console.log("🚀 ~ message:", message)
   },
@@ -91,7 +91,7 @@ export async function getSymbols(): Promise<TickerData[]> {
     }
     const stableCoins = ["USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
-    // Filter and process symbols based on volume
+    // Filter and process symbols based on criterias
     const symbolData = response.result.list
       .filter(ticker => {
         const volume = parseFloat(ticker.turnover24h || '0');

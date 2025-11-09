@@ -6,16 +6,15 @@ import { coinsMap } from "../candles_Process"
 import logger from "../logger"
 import { CoinMapData, indicators } from "../types"
 import { getKey } from "../utils"
-import { computeRSI_List, computeStochRSI_Last } from "tradingbot_kline/indicators"
-import { analyzeMASmooth } from "tradingbot_kline/regime"
+import { computeStochRSI_Last } from "tradingbot_kline/indicators"
 
 
 
 
 function isGoldenCross(symbol: string, ma: indicators["ma"], forthPrev: indicators["ma"], atr: number) {
-    if (ma.e.medium >= ma.sm.long && forthPrev.e.medium < forthPrev.sm.long) return true
+    // if (ma.e.medium >= ma.sm.long && forthPrev.e.medium < forthPrev.sm.long) return true
     if (
-        (ma.e.medium < ma.sm.long && ma.sm.long - ma.e.medium < atr && ma.e.medium - forthPrev.e.medium > atr * 0.9)
+        (ma.e.medium < ma.sm.long && ma.sm.long - ma.e.medium < atr && ma.e.medium - forthPrev.e.medium > atr * 0.5)
     ) {
         traderBoy().send(` preGolderCross symbol: ${symbol}`);
         return true
@@ -26,9 +25,8 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
     try {
 
 
-
         const [lastHistory, , , fifthHistory] = candlesHistory.slice().reverse()
-        const { heiken, indicators: { atr, ma }, kline } = lastHistory
+        const { indicators: { atr, ma }, kline } = lastHistory
 
         //* green heiken
         // eslint-disable-next-line no-constant-condition
@@ -49,10 +47,10 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                 if (largestPoint > atr) {
 
                     //* filter 2
-                    if (kline.close - ma.e.medium < atr * 5) {
+                    if (ma.e.Short - ma.e.medium < atr * 4) {
 
-                        const intervalHigh = "30" as const
-                        const intervalMedium = "5" as const
+                        const intervalHigh = "60" as const
+                        const intervalMedium = "15" as const
 
                         await Promise.all([
                             GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true }),
@@ -66,75 +64,63 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                         const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
 
                         //* high frame atr
-                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.0075) {
+                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.008) {
                             //* trend
                             if (highFrameCandle.indicators?.ma.e.Short > highFrameCandle.indicators?.ma.e.medium) {
 
 
                                 const keyMedium = getKey(symbol, intervalMedium)
-                                const MediumFrameCandleCloses = coinsMap.get(keyMedium).map(e => e.kline.close)
+                                const MediumFrameCandle = coinsMap.get(keyMedium)
 
-                                const RsiList = computeRSI_List(MediumFrameCandleCloses, 14)
-                                const mediumStockRsi = computeStochRSI_Last(MediumFrameCandleCloses, RsiList, 14, 30)
 
-                                if (RsiList.find(e => e > 60 || e < 40)) {
+                                if (MediumFrameCandle.slice(-1)[0].indicators?.ma.e.Short > MediumFrameCandle.slice(-1)[0].indicators?.ma.e.medium) {
 
-                                    if (mediumStockRsi.signal === "bullish") {
 
-                                        const { shape, turns, cyclePeriod, avgCurv, normCurv } = analyzeMASmooth(candlesHistory.map(e => e.indicators?.ma.e.medium).slice(-50).filter(e => e), 3)
+                                    const { signal, rsi, stochRSI } = computeStochRSI_Last(MediumFrameCandle.map(e => e.kline.close), 14, 40)
 
-                                        traderBoy().send(`
-                      ${symbol}
-                      rsi : ${RsiList[RsiList.length - 1]}
-                      mediumStockRsi: ${JSON.stringify(mediumStockRsi)}:
-                      supertrend: ${highFrameCandle.indicators?.supertrend}
-                      shape: ${shape}
-                      turns: ${turns}
-                      cyclePeriod: ${cyclePeriod}
-                      avgCurv: ${avgCurv}
-                      normCurv: ${normCurv}
-                  
-                      `);
+                                    if (rsi.slice(-20).find(e => e > 60 || e < 40)) {
 
-                                        //! match 
-                                        return "movingAverageX"
+                                        if (signal === "bullish") {
 
 
 
+                                            //! match 
+                                            return "movingAverageX"
+
+
+
+
+                                        }
+                                        else traderBoy().send(`
+                    mediumStockRsi : ${JSON.stringify(stochRSI)} ${symbol}`);
 
                                     }
                                     else traderBoy().send(`
-                    mediumStockRsi : ${JSON.stringify(mediumStockRsi)} ${symbol}`);
-
+                    RsiList : ${rsi[rsi.length - 1]} ${symbol}
+                    rsi.length ${rsi.length}`);
                                 }
-                                else traderBoy().send(`
-                    RsiList : ${RsiList[RsiList.length - 1]} ${symbol}`);
-
                             }
-                            // else traderBoy().send(`
-                            //     symbol: ${symbol}
-                            //     smma: ${ma.sm.long}
-                            //     medium > short`);
+                            else traderBoy().send(`
+                                symbol: ${symbol}
+                                smma: ${ma.sm.long}
+                                medium > short`);
 
                         }
-                        // else traderBoy().send(`
-                        //     symbol: ${symbol}
-                        //     smma: ${ma.sm.long}
-                        //     atr / close < 0.008`);
+                        else traderBoy().send(`
+                            symbol: ${symbol}
+                            smma: ${ma.sm.long}
+                            atr / close < 0.008`);
 
                     }
-                    // else traderBoy().send(`
-                    //     : ${symbol}
-                    //     kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
-                    //     atr ${atr}`);
+                    else traderBoy().send(`
+                        : ${symbol}
+                        kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
+                        atr ${atr}`);
 
                 }
-                // else traderBoy().send(`
-                //  ${symbol}
-                //  smma: ${ma.sm.long}
-                //  e: ${ma.e.long}
-                //   atr : ${atr / kline.close * 100}
-                //   largestPoint to price: ${largestPoint / kline.close * 100} `);
+                else traderBoy().send(`
+                 ${symbol}
+                  largestPoint to price: ${largestPoint / kline.close * 100} `);
 
             }
         }

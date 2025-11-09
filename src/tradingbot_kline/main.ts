@@ -3,17 +3,17 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers,} from './api-client';
+import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, } from './api-client';
 import { getSymbols } from './api-client'; // This function would need to be implemented
 import logger from './logger';
 import { sleep } from './utils';
 import { traderBoy } from './alerts/telegram';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
+
+
+
+
 export let monitoredSymbols: string[] = [];
-
-
-
-
 export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 
 

@@ -98,7 +98,7 @@ export async function AnalyzeKline() {
 
         const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close * 100
 
-        return priceChangePct > 0.1 && priceChangePct < 0.75
+        return priceChangePct > 0.1 && priceChangePct < 0.5
     })
 
     // v = false

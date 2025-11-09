@@ -11,7 +11,7 @@ import orders from "./orders";
 import { addObjectToFile, getKey } from "tradingbot_kline/utils";
 import { default_Conf, WsOptions } from "./config";
 import { coinsMap } from "tradingbot_kline/candles_Process";
-import { killPublicTradeTracking, startPublicTradeTracking } from "tradingbot_kline/publictrades";
+import { killPublicTradeTracking, startPublicTradeTracking } from "tradingbot_kline/trades/publictrades";
 
 
 
@@ -56,9 +56,10 @@ export function loadStrategyConfigurations(
 export let tradingHelpers = {
   extraTime: 0,
   startTime: 0,
-  sendAlert: undefined
+  sendAlert: undefined,
+  orderBookAtCreation: 0,
 }
-const resetTradingHelpers = () => { tradingHelpers = { extraTime: 0, startTime: 0, sendAlert: undefined } }
+const resetTradingHelpers = () => { tradingHelpers = { extraTime: 0, startTime: 0, sendAlert: undefined, orderBookAtCreation: 0 } }
 
 export let tradedInstrument: TradeValues | null = null;
 
@@ -125,6 +126,8 @@ export const trade = (symbol: string) => {
           if (tradedInstrument?.orderStatus === "Unfilled") {
             trade(symbol).update({ exitReason: `trade canceled ${symbol}, `, canceled: true })
             trade(symbol).Kill({});
+          } else {
+            // signalCvd()
           }
         }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
       } catch (error) {
@@ -150,6 +153,7 @@ export const trade = (symbol: string) => {
       unsubscribeFromTickers([symbol]);
       killPublicTradeTracking(symbol)
       resetTradingHelpers()
+      // clearTradeTout()
 
 
       if (tradedInstrument?.slId)

@@ -1,9 +1,10 @@
 
-import { tradedInstrument } from "./trades/risk-manager";
-import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "./api-client";
-import { calculateEMA } from "./indicators";
-import { drawChart, getKey } from "./utils";
-import { coinsMap } from "./candles_Process";
+import { tradedInstrument } from "./risk-manager";
+import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "../api-client";
+import { calculateEMA } from "../indicators";
+import { getKey, sleep } from "../utils";
+import { coinsMap } from "../candles_Process";
+import { traderBoy } from "../alerts/telegram";
 
 interface Trade {
     price: number;
@@ -14,14 +15,14 @@ interface Trade {
 }
 
 const maPeriod = 10;         // number of candles for moving average
-const LongMaPeriod = 30;         // number of candles for moving average
+const LongMaPeriod = 60;         // number of candles for moving average
 const candleMinutes = 1;     // candle duration in minutes
 
 let cvd = 0;
 let cvdHistory: number[] = [];
 let trades: Trade[] = [];
 let lastCandleTime = Date.now();
-const interval = candleMinutes * 60 * 1000 / 10
+const interval = candleMinutes * 60 * 1000 / 20
 export let shortTradesMaSeries: number[] = []
 let longTradesMaSeries: number[] = []
 export let bearishSignal = false
@@ -36,6 +37,8 @@ export function startPublicTradeTracking(symbol: string) {
 export function killPublicTradeTracking(symbol: string) {
     unsubscribeFromPublicTrade(symbol)
     lastCandleTime = Date.now();
+    longTradesMaSeries = []
+    shortTradesMaSeries = []
     trades = [];
     cvdHistory = [];
     cvd = 0;
@@ -75,7 +78,7 @@ function computeCandle() {
 
     cvdHistory.push(cvd);
     // cvHistory.push(cv)
-    if (cvdHistory.length > 100) cvdHistory.shift();
+    if (cvdHistory.length > 200) cvdHistory.shift();
 
     shortTradesMaSeries = calculateEMA(cvdHistory, maPeriod);
     longTradesMaSeries = calculateEMA(cvdHistory, LongMaPeriod);
@@ -99,30 +102,29 @@ function computeCandle() {
 
 }
 
-
-// function signal(cvd: number, ma: number) {
-//     console.log("⚠️ CVD dropped below its MA — possible weakening pressure.", { cvd, ma });
+// let to: NodeJS.Timeout;
+// export function signalCvd() {
+//     let t = 0
+//     to = setInterval(() => {
+//         const lastTradeMa = shortTradesMaSeries[shortTradesMaSeries.length - 1]
+//         traderBoy().send(`lastTradeMa: ${t}
+//             diff : ${lastTradeMa - t > 0}`);
+//         t = lastTradeMa
+//     }, 1000 * 60);
 // }
+// export const clearTradeTout = () => clearInterval(to)
 
-// function drawChart(cvdSeries: number[], maSeries: number[]) {
-//     console.clear();
-//     console.log(plot(
-//         [cvdSeries, maSeries],
-//         {
-//             height: 20,
-//             colors: [green, blue],
-//             format: (x) => x.toFixed(2),
-//         }
-//     ));
 
 //     console.log("Green: CVD  |  Blue: MA");
 // }
 
-// export function isDivergence(closePrices: number[], lastPrice: number) {
-//     // const prevPrice = closePrices[closePrices.length - 2];
-//     if (lastPrice === prevPrice) return
-//     prevPrice = lastPrice
-//     const priceNewHigh = lastPrice > Math.max(...closePrices.slice(-5));
-//     const cvdNewHigh = cvd > Math.max(...cvdHistory.slice(-5));
-//     return priceNewHigh && !cvdNewHigh
-// };
+export function isDivergence(closePrices: number[]) {
+    const close = closePrices[closePrices.length - 1]
+    const priceNewHigh = close > Math.max(...closePrices.slice(-5, -1));
+    const cvdNewHigh = cvd > Math.max(...cvdHistory.slice(-5, -1));
+    if (priceNewHigh && !cvdNewHigh) {
+        traderBoy().send(`close: ${close}, ${JSON.stringify(closePrices.slice(-5, -1))}
+        cvd :${cvd},  ${JSON.stringify(cvdHistory.slice(-5, -1))}`);
+        return true
+    } return false
+};

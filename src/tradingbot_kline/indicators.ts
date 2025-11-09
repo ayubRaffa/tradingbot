@@ -144,7 +144,7 @@ export function computeRSI_List(closes: number[], period = 14): number[] {
 }
 export function computeStochRSI_Last(
   closes: number[],
-  rsiValues: number[],
+  // rsiValues: number[],
   rsiPeriod = 14,
   stochPeriod = 14,
   kSmoothing = 3,
@@ -154,14 +154,18 @@ export function computeStochRSI_Last(
   k: number | null;
   d: number | null;
   signal: "bullish" | "bearish" | "neutral";
+  rsi: number[]
 } {
-  if (closes.length < rsiPeriod + stochPeriod) {
-    console.error("Not enough data to calculate StochRSI");
-    return { stochRSI: null, k: null, d: null, signal: "neutral" };
-  }
 
   // --- Step 1: Get RSI values ---
-  // const rsiValues = computeRSI_List(closes, rsiPeriod);
+  const rsiValues = computeRSI_List(closes, rsiPeriod);
+
+  if (closes.length < rsiPeriod + stochPeriod) {
+    console.error("Not enough data to calculate StochRSI");
+    return { stochRSI: null, k: null, d: null, signal: "neutral", rsi: rsiValues };
+  }
+
+
 
   // --- Step 2: Compute StochRSI for each RSI value ---
   const stochRSI: number[] = [];
@@ -177,7 +181,7 @@ export function computeStochRSI_Last(
   }
 
   if (stochRSI.length < Math.max(kSmoothing, dSmoothing)) {
-    return { stochRSI: null, k: null, d: null, signal: "neutral" };
+    return { stochRSI: null, k: null, d: null, signal: "neutral", rsi: rsiValues };
   }
 
   // --- Step 3: Helper to compute SMA ---
@@ -201,7 +205,7 @@ export function computeStochRSI_Last(
 
   if (lastK !== undefined && lastD !== undefined) {
     if (lastK > lastD && lastK < 0.6) signal = "bullish";
-    else if (lastK < lastD && lastK > 0.6) signal = "bearish";
+    else if (lastK < lastD && lastK > 0.4) signal = "bearish";
   }
 
   return {
@@ -209,6 +213,7 @@ export function computeStochRSI_Last(
     k: lastK,
     d: lastD,
     signal,
+    rsi: rsiValues
   };
 }
 

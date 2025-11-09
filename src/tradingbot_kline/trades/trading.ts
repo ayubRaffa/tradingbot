@@ -11,13 +11,13 @@ import {
   tradedInstrument,
   tradingHelpers,
 } from "./risk-manager";
-import { getKey, getMinutes } from "../utils";
+import { getKey, getMinutes, resetTimeout } from "../utils";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { WsOptions } from "./config";
 import { handleOrderBook } from "tradingbot_kline/Handlers";
-import { bearishSignal, shortTradesMaSeries } from "tradingbot_kline/publictrades";
+import { bearishSignal, isDivergence, shortTradesMaSeries } from "tradingbot_kline/trades/publictrades";
 
 
 
@@ -89,11 +89,11 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Unfilled") {
     const unfilledTime = (Date.now() - tradingHelpers.startTime) / 1000
-    if (lastPrice >= entryPosition.entry && unfilledTime > 15) {
+    if (lastPrice >= entryPosition.entry && unfilledTime > strategy_conf.Window_S) {
 
 
       //* liquidity checks
-      const { accumulatedSizes } = await handleOrderBook(
+      const { accumulatedSizes, weightedImbalance } = await handleOrderBook(
         symbol,
         lastPrice,
         entryPosition.xPercent / 10,
@@ -108,16 +108,34 @@ export async function handleTickers(res: tickersTopic) {
 
 
       //* buy aggression checks
+      if (!shortTradesMaSeries.length)
+        return trade(symbol).Kill({ exitReason: `no trades in the ${strategy_conf.Window_S} s window` })
+
+
       const lastTradeMa = shortTradesMaSeries[shortTradesMaSeries.length - 1]
-      //todo lastTradema if undefined
-      if (lastTradeMa * lastPrice < 50) {
+      const prevTradeMa = shortTradesMaSeries[shortTradesMaSeries.length - 4]
+
+      traderBoy().send(`
+        ${lastTradeMa}
+        lastTradeMa: ${(lastTradeMa * lastPrice)?.toFixed(3)},
+        prevTradeMa: ${(prevTradeMa * lastPrice)?.toFixed(3)}
+        isbuyIncreasing: ${lastTradeMa - prevTradeMa > 0}
+
+        accumulatedSizes xp/10: ${(accumulatedSizes * lastPrice)?.toFixed(3)}
+
+        ImAtCreation: ${tradingHelpers.orderBookAtCreation}
+        imbalance : ${weightedImbalance}
+        isPositive : ${tradingHelpers.orderBookAtCreation - weightedImbalance < 0}
+        symbol: ${symbol}`);
+
+
+
+      //todo lastTradeMa if undefined
+      if (!lastTradeMa || lastTradeMa - prevTradeMa <= 0 || lastTradeMa * lastPrice < 100) {
         return trade(symbol).Kill({ exitReason: `buy aggressors are weak :${lastTradeMa * lastPrice} , ${symbol}` })
       }
 
-      traderBoy().send(`
-        lastTradeMa: ${lastTradeMa?.toFixed(3)}, 
-        accumulatedSizes: ${accumulatedSizes?.toFixed(3)}
-         ${symbol}`);
+
 
       trade(symbol).update({
         orderStatus: "Waiting",
@@ -136,7 +154,21 @@ export async function handleTickers(res: tickersTopic) {
         return trade(symbol).Kill({ exitReason: "placeMarketOrder error" })
       }
     }
-    else if (tradingHelpers.startTime === 0) tradingHelpers.startTime = Date.now()
+    else {
+      if (tradingHelpers.startTime === 0) tradingHelpers.startTime = Date.now()
+      if (!tradingHelpers.orderBookAtCreation) {
+
+        const { weightedImbalance } = await handleOrderBook(
+          symbol,
+          lastPrice,
+          entryPosition.xPercent / 10,
+          "toBuy",
+          entryPosition.xPercent / 2
+        )
+        tradingHelpers.orderBookAtCreation = weightedImbalance
+
+      }
+    }
   }
 
   if (orderStatus === "Filled") {
@@ -163,15 +195,23 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Untriggered") {
     const history = coinsMap.get(getKey(symbol));
-    const { indicators: { atr, ma, supertrend }, kline: { close } } = history[history.length - 1];
+    const { indicators, kline } = history[history.length - 1];
+
+
+    // if (isDivergence(history.map(e => e.kline.close))) {
+    //   resetTimeout(50_000, () => traderBoy().send(`divergence symbol: ${symbol} `), true)
+    // }
+
+
+
 
     if (brokeEven) {
       //* exit on ma cross
       //todo
-      if (ma.e.medium < ma.sm.long) {
+      if (indicators.ma.e.Short <= indicators.ma.sm.long) {
         trade(symbol).update({
           orderStatus: "idle",
-          exitReason: `lower_than_ma exit: ma ${ma.e.medium} lastPrice:${lastPrice}`
+          exitReason: `lower_than_ma exit: ma ${indicators.ma.e.medium} lastPrice:${lastPrice}`
         })
         //todo accumulatedBidsValue near the selling price
         // const { accumulatedSizes } = await getMaxPositionSize(symbol, lastPrice, entryPosition.xPercent / 8, "toSell");
@@ -183,7 +223,7 @@ export async function handleTickers(res: tickersTopic) {
         })
       }
       //* exit on atr * n value
-      const tp = entryPosition.entry + Math.max(atr * 10, entryPosition.entry * 0.05)
+      const tp = entryPosition.entry + Math.max(indicators.atr * 10, entryPosition.entry * 0.05)
       if (lastPrice >= tp) {
         trade(symbol).update({
           orderStatus: "idle",
@@ -195,10 +235,10 @@ export async function handleTickers(res: tickersTopic) {
         })
       }
       //* exit on breakout candle
-      if (lastPrice >= close * (1 + atr / close * 7.5)) {
+      if (lastPrice >= kline.close * (1 + indicators.atr / kline.close * 7.5)) {
         trade(symbol).update({
           orderStatus: "idle",
-          exitReason: `exit do to spike surge higher than ${atr / close * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
+          exitReason: `exit do to spike surge higher than ${indicators.atr / kline.close * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
         })
         orders.exit({
           symbol,
@@ -212,6 +252,7 @@ export async function handleTickers(res: tickersTopic) {
         tradingHelpers.sendAlert = bearishSignal
         traderBoy().send(`publicTrades Signal: ${bearishSignal ? "bearish" : "bullish"}  ${symbol} time: ${getMinutes()}`)
       }
+
 
 
     } else {
@@ -248,7 +289,7 @@ export async function handleTickers(res: tickersTopic) {
           symbol,
           qty: sellingQty
         })
-      } else if (close > (highestPrice || 0)) trade(symbol).update({ highestPrice: close })
+      } else if (kline.close > (highestPrice || 0)) trade(symbol).update({ highestPrice: kline.close })
     }
 
 

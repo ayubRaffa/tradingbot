@@ -1,15 +1,12 @@
 import { Strategies } from "tradingbot_kline/trades/types"
 import { traderBoy } from "../alerts/telegram"
-import { GetKlineHistory, restClient } from "../api-client"
-import { coinsMap } from "../candles_Process"
+import { restClient } from "../api-client"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
-import { CoinMapData, indicators } from "../types"
-import { getKey } from "../utils"
-import { computeRSI_List, computeStochRSI_Last, isSpikeSurge } from "tradingbot_kline/indicators"
+import { CoinMapData } from "../types"
+import { isSpikeSurge } from "tradingbot_kline/indicators"
 import { BOT_CONFIG } from "tradingbot_kline/config"
 import { getBuyersSellersNum } from "tradingbot_kline/Handlers"
-import { analyzeMASmooth } from "tradingbot_kline/regime"
 
 
 

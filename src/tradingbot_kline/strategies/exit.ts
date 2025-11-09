@@ -2,7 +2,7 @@ import { traderBoy } from "tradingbot_kline/alerts/telegram"
 import logger from "tradingbot_kline/logger"
 import { ExitTrade } from "tradingbot_kline/trades/trading"
 import { TradeValues } from "tradingbot_kline/trades/types"
-import { CoinMapData, Instruments } from "tradingbot_kline/types"
+import { CoinMapData } from "tradingbot_kline/types"
 
 export async function RedHeikenExitStrategy(symbol: string, History: CoinMapData[]) {
   try {

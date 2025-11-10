@@ -1,10 +1,9 @@
 
-import { tradedInstrument } from "./risk-manager";
 import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "../api-client";
 import { calculateEMA } from "../indicators";
-import { getKey, sleep } from "../utils";
+import { drawChart, getKey } from "../utils";
 import { coinsMap } from "../candles_Process";
-import { traderBoy } from "../alerts/telegram";
+import { trade, tradedInstrument } from "./risk-manager";
 
 interface Trade {
     price: number;
@@ -13,20 +12,34 @@ interface Trade {
     timestamp: number;
     symbol: string
 }
+interface CVDState {
+    cvd: number;
+    cvdHistory: number[];
+    trades: Trade[];
+    // EMA: number[]
+    shortEMA: number[];
+    longEMA: number[];
+    bearishSignal: boolean | null;
+    lastCandleTime: number;
+}
+
+export const cvdStates = new Map<string, CVDState>();
 
 const maPeriod = 10;         // number of candles for moving average
-const LongMaPeriod = 60;         // number of candles for moving average
+const LongMaPeriod = 30;         // number of candles for moving average
 const candleMinutes = 1;     // candle duration in minutes
-
-let cvd = 0;
-let cvdHistory: number[] = [];
-let trades: Trade[] = [];
-let lastCandleTime = Date.now();
 const interval = candleMinutes * 60 * 1000 / 20
-export let shortTradesMaSeries: number[] = []
-let longTradesMaSeries: number[] = []
-export let bearishSignal = false
 const volume_threshold = 25
+
+// let cvd = 0;
+// let cvdHistory: number[] = [];
+// let trades: Trade[] = [];
+// let lastCandleTime = Date.now();
+// let shortTradesMaSeries: number[] = []
+// let longTradesMaSeries: number[] = []
+
+// export let TradesMaSeries: number[] = []
+// export let bearishSignal = null
 
 
 export function startPublicTradeTracking(symbol: string) {
@@ -34,21 +47,36 @@ export function startPublicTradeTracking(symbol: string) {
         subscribeToPublicTrade(symbol)
 };
 
-export function killPublicTradeTracking(symbol: string) {
+export async function killPublicTradeTracking(symbol: string) {
     unsubscribeFromPublicTrade(symbol)
-    lastCandleTime = Date.now();
-    longTradesMaSeries = []
-    shortTradesMaSeries = []
-    trades = [];
-    cvdHistory = [];
-    cvd = 0;
-    bearishSignal = null
+    cvdStates.delete(symbol)
 }
 
 export function handlePublicTrade2(msg) {
     if (!msg.data) return;
+    const symbol = msg.data[0]?.s;
+    if (!symbol) return;
+
+    if (!tradedInstrument || tradedInstrument.symbol !== symbol) {
+        console.log("🚀 ~ handlePublicTrade2 ~ tradedInstrument:", tradedInstrument)
+        console.log("🚀 ~ handlePublicTrade2 ~ symbol:", symbol)
+        return
+    }
+
+    if (!cvdStates.has(symbol)) cvdStates.set(symbol, {
+        lastCandleTime: Date.now(),
+        shortEMA: [],
+        longEMA: [],
+        trades: [],
+        cvdHistory: [],
+        cvd: 0,
+        bearishSignal: null
+    })
+
+    const state = cvdStates.get(symbol);
+
     for (const t of msg.data) {
-        trades.push({
+        state.trades.push({
             price: parseFloat(t.p),
             size: parseFloat(t.v),
             side: t.S,
@@ -56,49 +84,44 @@ export function handlePublicTrade2(msg) {
             symbol: t.s
         });
     }
-    checkCandleClose();
+    checkCandleClose(symbol);
 }
 
-function checkCandleClose() {
+function checkCandleClose(symbol: string) {
+    const state = cvdStates.get(symbol);
     const now = Date.now();
-    if (now - lastCandleTime >= interval) {
-        computeCandle();
-        lastCandleTime = now;
+    if (now - state.lastCandleTime >= interval) {
+        computeCandle(symbol);
+        state.lastCandleTime = now;
     }
 }
 
-function computeCandle() {
-    const symbol = trades[0].symbol
+function computeCandle(symbol: string) {
+    const state = cvdStates.get(symbol);
     const [closePrice] = coinsMap.get(getKey(symbol)).slice(-1)
-    for (const t of trades) {
+    for (const t of state.trades) {
         if (t.size * closePrice.kline.close > volume_threshold)
-            cvd += t.side === "Buy" ? t.size : -t.size;
+            state.cvd += t.side === "Buy" ? t.size : -t.size;
     }
-    trades = [];
+    state.trades = [];
 
-    cvdHistory.push(cvd);
+    state.cvdHistory.push(state.cvd);
     // cvHistory.push(cv)
-    if (cvdHistory.length > 200) cvdHistory.shift();
-
-    shortTradesMaSeries = calculateEMA(cvdHistory, maPeriod);
-    longTradesMaSeries = calculateEMA(cvdHistory, LongMaPeriod);
-
-    // const maSeriesBuy = calculateEMA(cvHistory, maPeriod)
-    // const longMaSeriesBuy = calculateEMA(cvHistory, LongMaPeriod)
+    if (state.cvdHistory.length > 200) state.cvdHistory.shift();
 
 
-    // drawChart(symbol, cvdHistory, shortTradesMaSeries, longTradesMaSeries);
+    state.shortEMA = calculateEMA(state.cvdHistory, maPeriod);
+    state.longEMA = calculateEMA(state.cvdHistory, LongMaPeriod);
+
+
+
+    // drawChart(symbol, state.cvdHistory, state.shortEMA, state.longEMA);
     // drawChart(symbol, cvHistory, maSeriesBuy, longMaSeriesBuy);
 
 
 
-    if (tradedInstrument) {
-        bearishSignal = shortTradesMaSeries[shortTradesMaSeries.length - 1] < longTradesMaSeries[longTradesMaSeries.length - 1]
+    state.bearishSignal = state.shortEMA[state.shortEMA.length - 1] < state.longEMA[state.longEMA.length - 1]
 
-    }
-
-    // cvd = 0
-    // cv = 0
 
 }
 
@@ -118,13 +141,13 @@ function computeCandle() {
 //     console.log("Green: CVD  |  Blue: MA");
 // }
 
-export function isDivergence(closePrices: number[]) {
-    const close = closePrices[closePrices.length - 1]
-    const priceNewHigh = close > Math.max(...closePrices.slice(-5, -1));
-    const cvdNewHigh = cvd > Math.max(...cvdHistory.slice(-5, -1));
-    if (priceNewHigh && !cvdNewHigh) {
-        traderBoy().send(`close: ${close}, ${JSON.stringify(closePrices.slice(-5, -1))}
-        cvd :${cvd},  ${JSON.stringify(cvdHistory.slice(-5, -1))}`);
-        return true
-    } return false
-};
+// export function isDivergence(closePrices: number[]) {
+//     const close = closePrices[closePrices.length - 1]
+//     const priceNewHigh = close > Math.max(...closePrices.slice(-5, -1));
+//     const cvdNewHigh = cvd > Math.max(...cvdHistory.slice(-5, -1));
+//     if (priceNewHigh && !cvdNewHigh) {
+//         traderBoy().send(`close: ${close}, ${JSON.stringify(closePrices.slice(-5, -1))}
+//         cvd :${cvd},  ${JSON.stringify(cvdHistory.slice(-5, -1))}`);
+//         return true
+//     } return false
+// };

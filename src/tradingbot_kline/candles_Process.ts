@@ -9,6 +9,7 @@ import {
   getSMMA2,
   calculateSupertrend,
   computeRSI,
+  computeBollingerBandVWMA,
 } from "./indicators";
 import { CoinMapData, KlineAlert, OHLCV } from "./types";
 import { getKey } from "./utils";
@@ -45,9 +46,9 @@ export function updateHistory(
       kline,
       heiken,
       indicators: {
-        // band: computeBollingerBand(heikenHistory),
+        band: computeBollingerBandVWMA(klinesHistory, 200, 2.5),
         atr,
-        ...calculateSupertrend(klinesHistory, atr,history[history.length-2]?.indicators?.atr),
+        ...calculateSupertrend(klinesHistory, atr, history[history.length - 2]?.indicators?.atr),
         rsi,
         ma: {
           e: {

@@ -26,12 +26,6 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
     try {
 
 
-        const [lastHistory, , fifthHistory] = candlesHistory.slice().reverse()
-        const { indicators: { atr, ma }, kline } = lastHistory
-
-        const {direction,cyclePeriod,avgCurv,avgSegment,bendScore,normCurv,shape,smoothness,straightness,turns } = analyzeMASmooth(candlesHistory.map(e => e.indicators.ma.sm.long))
-
-
         return null
 
     } catch (error) {

@@ -17,7 +17,7 @@ import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { WsOptions } from "./config";
 import { handleOrderBook } from "tradingbot_kline/Handlers";
-import { bearishSignal, isDivergence, shortTradesMaSeries } from "tradingbot_kline/trades/publictrades";
+import { cvdStates } from "./publictrades";
 
 
 
@@ -108,17 +108,24 @@ export async function handleTickers(res: tickersTopic) {
 
 
       //* buy aggression checks
-      if (!shortTradesMaSeries.length)
-        return trade(symbol).Kill({ exitReason: `no trades in the ${strategy_conf.Window_S} s window` })
+      const cvdState = cvdStates.get(symbol)
+      console.log("🚀 ~ handleTickers ~ cvdState:", cvdState)
+      if (!cvdState || cvdState.shortEMA.length <= 1) {
+        return trade(symbol).Kill({
+          exitReason: `
+          no trades in the ${strategy_conf.Window_S} s window 
+          ${JSON.stringify(cvdState)}
+          ` })
+      }
 
 
-      const lastTradeMa = shortTradesMaSeries[shortTradesMaSeries.length - 1]
-      const prevTradeMa = shortTradesMaSeries[shortTradesMaSeries.length - 4]
+      const lastTradeMa = cvdState.shortEMA[cvdState.shortEMA.length - 1]
+      const prevTradeMa = cvdState.shortEMA[cvdState.shortEMA.length - 3] || cvdState.shortEMA[cvdState.shortEMA.length - 2]
 
       traderBoy().send(`
-        ${lastTradeMa}
         lastTradeMa: ${(lastTradeMa * lastPrice)?.toFixed(3)},
         prevTradeMa: ${(prevTradeMa * lastPrice)?.toFixed(3)}
+        list: ${JSON.stringify(cvdState.shortEMA.map(e => e.toFixed(0)))}
         isbuyIncreasing: ${lastTradeMa - prevTradeMa > 0}
 
         accumulatedSizes xp/10: ${(accumulatedSizes * lastPrice)?.toFixed(3)}
@@ -208,20 +215,27 @@ export async function handleTickers(res: tickersTopic) {
     if (brokeEven) {
       //* exit on ma cross
       //todo
-      if (indicators.ma.e.Short <= indicators.ma.sm.long) {
+
+      if (strategy_conf.strategy === "movingAverageX" && indicators.ma.e.Short <= indicators.ma.sm.long) {
         trade(symbol).update({
           orderStatus: "idle",
           exitReason: `lower_than_ma exit: ma ${indicators.ma.e.medium} lastPrice:${lastPrice}`
         })
-        //todo accumulatedBidsValue near the selling price
-        // const { accumulatedSizes } = await getMaxPositionSize(symbol, lastPrice, entryPosition.xPercent / 8, "toSell");
-
-        // traderBoy().send(`accumulatedSizes: ${accumulatedSizes}`);
         orders.exit({
           symbol,
           qty: sellingQty
         })
-      }
+      } else
+        if (strategy_conf.strategy === "oversold" && kline.close < indicators.ma.e.medium && kline.open > indicators.ma.e.medium) {
+          trade(symbol).update({
+            orderStatus: "idle",
+            exitReason: `lower_than_ma exit: ma ${indicators.ma.e.medium} lastPrice:${lastPrice}`
+          })
+          orders.exit({
+            symbol,
+            qty: sellingQty
+          })
+        }
       //* exit on atr * n value
       const tp = entryPosition.entry + Math.max(indicators.atr * 10, entryPosition.entry * 0.05)
       if (lastPrice >= tp) {
@@ -244,13 +258,6 @@ export async function handleTickers(res: tickersTopic) {
           symbol,
           qty: sellingQty,
         });
-      }
-
-      //* exit on cvd bearish signal
-      //! test
-      if (bearishSignal != tradingHelpers.sendAlert) {
-        tradingHelpers.sendAlert = bearishSignal
-        traderBoy().send(`publicTrades Signal: ${bearishSignal ? "bearish" : "bullish"}  ${symbol} time: ${getMinutes()}`)
       }
 
 
@@ -290,6 +297,14 @@ export async function handleTickers(res: tickersTopic) {
           qty: sellingQty
         })
       } else if (kline.close > (highestPrice || 0)) trade(symbol).update({ highestPrice: kline.close })
+    }
+
+    //* exit on cvd bearish signal
+    //! test
+    const cvdState = cvdStates.get(symbol)
+    if (cvdState && cvdState.bearishSignal != tradingHelpers.sendAlert) {
+      tradingHelpers.sendAlert = cvdState.bearishSignal
+      traderBoy().send(`publicTrades Signal: ${cvdState.bearishSignal ? "bearish" : "bullish"}  ${symbol} time: ${getMinutes()}`)
     }
 
 

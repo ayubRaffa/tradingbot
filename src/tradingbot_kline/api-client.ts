@@ -12,7 +12,7 @@ import { coinsMap, updateHistory } from './candles_Process';
 import { getKey, resetTimeout, sliceIntoFour } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
-import { handleKlineUpdate, handlePublicTrade } from './Handlers';
+import { handleKlineUpdate } from './Handlers';
 import { handlePublicTrade2 } from './trades/publictrades';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
@@ -203,6 +203,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
           })
 
           const key = getKey(symbol, interval)
+          console.log("🚀 ~ f ~ key:", key)
 
 
           const klines = candlesList.map(k => klineData(k)).reverse()
@@ -330,7 +331,7 @@ export function subscribeToPublicTrade(symbol: string) {
     return false;
   }
 }
-export function unsubscribeFromPublicTrade(symbol: string) {
+export async function unsubscribeFromPublicTrade(symbol: string) {
   if (!wsClient) return false;
 
   try {

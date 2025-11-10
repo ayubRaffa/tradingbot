@@ -204,8 +204,8 @@ export function computeStochRSI_Last(
   let signal: "bullish" | "bearish" | "neutral" = "neutral";
 
   if (lastK !== undefined && lastD !== undefined) {
-    if (lastK > lastD && lastK < 0.6) signal = "bullish";
-    else if (lastK < lastD && lastK > 0.4) signal = "bearish";
+    if (lastK > lastD/*  && lastK < 0.6 */) signal = "bullish";
+    else if (lastK < lastD /* && lastK > 0.4 */) signal = "bearish";
   }
 
   return {
@@ -496,10 +496,10 @@ export function calculateSupertrend(
 
 
 export function computeBollingerBand(
-  candles: OHLC[]
+  candles: OHLC[],
+  period: number,
+  stdDevMultiplier = 2
 ): BollingerBand | null {
-  const period = BOT_CONFIG.BOLLINGER_PERIOD
-  const stdDevMultiplier = BOT_CONFIG.STD_DEV_MULTIPLIER
   if (candles.length < period) {
     return
   };
@@ -517,6 +517,32 @@ export function computeBollingerBand(
     sma,
     upper: sma + stdDevMultiplier * stdDev,
     lower: sma - stdDevMultiplier * stdDev,
+  };
+}
+export function computeBollingerBandVWMA(candles: OHLCV[], period: number, stdDevMultiplier = 2): BollingerBand | null {
+  // const period = BOT_CONFIG.BOLLINGER_PERIOD;
+  // const stdDevMultiplier = BOT_CONFIG.STD_DEV_MULTIPLIER;
+
+  if (candles.length < period) {
+    return null;
+  }
+
+  const slice = candles.slice(-period);
+
+  // --- VWMA calculation ---
+  const weightedSum = slice.reduce((sum, c) => sum + c.close * c.volume, 0);
+  const volumeSum = slice.reduce((sum, c) => sum + c.volume, 0);
+  const vwma = weightedSum / volumeSum;
+
+  // --- Standard deviation (use VWMA as mean) ---
+  const variance =
+    slice.reduce((sum, c) => sum + Math.pow(c.close - vwma, 2), 0) / period;
+  const stdDev = Math.sqrt(variance);
+
+  return {
+    sma: vwma, // or rename to 'vwma' if you prefer
+    upper: vwma + stdDevMultiplier * stdDev,
+    lower: vwma - stdDevMultiplier * stdDev,
   };
 }
 

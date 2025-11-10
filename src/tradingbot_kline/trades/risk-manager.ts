@@ -42,6 +42,10 @@ export function loadStrategyConfigurations(
     case "oversold":
       strategy_conf = {
         ...default_Conf,
+        TIMEOUT_CANDLE_COUNT: 2,
+        MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
+        X_PERCENT_Multiple: 3,
+
         strategy: "oversold",
 
       };
@@ -56,7 +60,7 @@ export function loadStrategyConfigurations(
 export let tradingHelpers = {
   extraTime: 0,
   startTime: 0,
-  sendAlert: undefined,
+  sendAlert: null,
   orderBookAtCreation: 0,
 }
 const resetTradingHelpers = () => { tradingHelpers = { extraTime: 0, startTime: 0, sendAlert: undefined, orderBookAtCreation: 0 } }
@@ -81,7 +85,7 @@ export const trade = (symbol: string) => {
       const { kline: { high, close, open }, indicators: { atr } } = lastHistory
 
       if (!entry) {
-        const EntryData = await decideEntry(close, high, close - open, atr);
+        const EntryData = await decideEntry(close, high, Math.abs(close - open), atr);
         if (!EntryData) return;
         const { entry, size, stop /*  Tp */, xPercent } = EntryData;
         const ts = Date.now();
@@ -118,7 +122,7 @@ export const trade = (symbol: string) => {
       }
 
       try {
-        startPublicTradeTracking(tradedInstrument?.symbol)
+        startPublicTradeTracking(symbol)
         subscribeToTickers([symbol]);
 
         setTimeout(() => {
@@ -126,8 +130,6 @@ export const trade = (symbol: string) => {
           if (tradedInstrument?.orderStatus === "Unfilled") {
             trade(symbol).update({ exitReason: `trade canceled ${symbol}, `, canceled: true })
             trade(symbol).Kill({});
-          } else {
-            // signalCvd()
           }
         }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
       } catch (error) {
@@ -147,8 +149,10 @@ export const trade = (symbol: string) => {
       });
     },
     Kill: async (options: { sellValue?: number, price?: number, exitReason?: string }) => {
-      if (tradedInstrument?.symbol !== symbol)
+      if (tradedInstrument?.symbol !== symbol) {
+        traderBoy().send(`tradedInstrument?.symbol !== symbol: ${tradedInstrument?.symbol}, ${symbol}`);
         return
+      }
 
       unsubscribeFromTickers([symbol]);
       killPublicTradeTracking(symbol)

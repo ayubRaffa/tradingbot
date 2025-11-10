@@ -111,7 +111,7 @@ export interface CombinedSignal {
 
 
 export interface indicators {
-  // band: BollingerBand,
+  band: BollingerBand,
   // adx: number,
   atr: number,
   // heikenAtr: number

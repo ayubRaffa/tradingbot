@@ -109,7 +109,6 @@ export async function handleTickers(res: tickersTopic) {
 
       //* buy aggression checks
       const cvdState = cvdStates.get(symbol)
-      console.log("🚀 ~ handleTickers ~ cvdState:", cvdState)
       if (!cvdState || cvdState.shortEMA.length <= 1) {
         return trade(symbol).Kill({
           exitReason: `

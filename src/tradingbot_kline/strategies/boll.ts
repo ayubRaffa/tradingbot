@@ -13,7 +13,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
         const [{ indicators: { atr, band }, kline, heiken }, firstCandle] = candlesHistory.slice(-2)
 
         if (firstCandle.heiken.close > heiken.close && firstCandle.heiken.close > firstCandle.heiken.open) {
-            if (firstCandle.heiken.close > band.lower && heiken.low < band.lower) {
+            if (firstCandle.heiken.close > band.lower && heiken.open < band.lower) {
 
                 const vwmaList = candlesHistory.slice(-30).map(e => e.indicators.band.sma)
                 const emaList = candlesHistory.slice(-30).map(e => e.indicators.ma.e.long)
@@ -25,7 +25,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
 
                 if (largestPoint > atr * 2.5) {
 
-                    const intervalHigh = "30" as const
+                    const intervalHigh = "15" as const
 
                     await Promise.all([
                         GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true }),
@@ -41,18 +41,18 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
                     if (highFrameCandle.indicators?.ma.e.Short > highFrameCandle.indicators?.ma.e.medium) {
                         if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.008) {
 
-                            traderBoy().send(`
-                            oversold
-                            band :${JSON.stringify(band)}
-                            
-                            symbol: ${symbol}`);
+                            // traderBoy().send(`
+                            // oversold
+                            // band :${JSON.stringify(band)}
+
+                            // symbol: ${symbol}`);
                             return 'oversold'
                         }
                     }
 
-                } else traderBoy().send(`
+                } /* else traderBoy().send(`
               ${symbol}
-               largestPoint to price: ${largestPoint / kline.close * 100} `);
+               largestPoint to price: ${largestPoint / kline.close * 100} `); */
             }
         }
 

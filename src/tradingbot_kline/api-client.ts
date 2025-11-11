@@ -114,7 +114,7 @@ export async function getSymbols(): Promise<TickerData[]> {
 
 
   } catch (error) {
-    logger.error('Error fetching symbols:', (error as Error).message);
+    console.log("🚀 ~ getSymbols ~ error:", error)
     return [];
   }
 }
@@ -221,13 +221,12 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
 
       }
     };
-
+    console.log('lkjslfkjlkj')
     return true
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
     await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
-    process.exit(1)
   }
 }
 export async function

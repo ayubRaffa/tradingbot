@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "start": "bun --inspect  src/tradingbot_kline/main.ts "
+    "start": "bun   src/tradingbot_kline/main.ts "
   },
   "dependencies": {
     "@types/asciichart": "^1.5.8",

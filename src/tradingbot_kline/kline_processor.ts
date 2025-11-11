@@ -10,6 +10,7 @@ import { tradedInstrument } from './trades/risk-manager';
 import { ZeroTradesAvg } from './regime';
 import { movingAverageXStrategy } from './strategies/ma';
 import { oversoldStrategy } from './strategies/boll';
+import { instruments } from './api-client';
 
 
 export let processedKlines = 0
@@ -154,7 +155,6 @@ async function decideInstrument(candidates: typeof Candidates) {
     const { candidate } = filteredCandidates.length
         ? filteredCandidates.sort((a, b) => b.turnOver - a.turnOver)[0]
         : {}
-
 
 
     if (!candidate) return

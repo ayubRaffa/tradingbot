@@ -45,7 +45,7 @@ export function loadStrategyConfigurations(
         TIMEOUT_CANDLE_COUNT: 2,
         MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
         X_PERCENT_Multiple: 3,
-
+        SL: 0.5,
         strategy: "oversold",
 
       };
@@ -279,7 +279,7 @@ export function computeSteppedSL(
   const x = xPercent / 100
 
   // Initial SL: entry - x%
-  let sl = entryPrice * (1 - x);
+  let sl = entryPrice * (1 - x) * strategy_conf.SL ;
 
   // If price has moved up at least x% → move SL to break-even
   if (currentPrice >= entryPrice * (1 + x)) {

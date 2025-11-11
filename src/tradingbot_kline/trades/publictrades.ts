@@ -104,7 +104,7 @@ function computeCandle(symbol: string) {
             state.cvd += t.side === "Buy" ? t.size : -t.size;
     }
     state.trades = [];
-
+    if (!state.cvd) return
     state.cvdHistory.push(state.cvd);
     // cvHistory.push(cv)
     if (state.cvdHistory.length > 200) state.cvdHistory.shift();

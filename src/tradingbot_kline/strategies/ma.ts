@@ -144,7 +144,7 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                         // kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
                         // atr ${atr}`);
                     }
-                    else traderBoy().send(`largest 2 isWide: ${largestPoint > atr} ${symbol}`)
+                    // else traderBoy().send(`largest 2 isWide: ${largestPoint > atr} ${symbol}`)
                 }
                 // else traderBoy().send(`
                 //  ${symbol}

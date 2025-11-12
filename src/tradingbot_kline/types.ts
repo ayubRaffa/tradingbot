@@ -116,13 +116,13 @@ export interface indicators {
   atr: number,
   // heikenAtr: number
   /* trend14: "long" | "short", */
-  trend: "bullish" | "bearish",
-  rsi: {
-    rsi: number,
-    avgLoss: number,
-    avgGain: number,
-  }
-  supertrend: number
+  // trend: "bullish" | "bearish",
+  // rsi: {
+  //   rsi: number,
+  //   avgLoss: number,
+  //   avgGain: number,
+  // }
+  // supertrend: number
   // bbw: number,
   ma: {
     // s: {

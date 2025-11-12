@@ -20,7 +20,7 @@ export const WsOptions = {
 
 export const default_Conf = {
     RISK_CAPITAL: 0.025, // Slightly reduced risk for better drawdown control
-    X_PERCENT_Multiple: 2,
+    X_PERCENT_Multiple: 2.5,
     MAX_LOST_PER_TRADE_PCT: 3.5,
     MIN_LOST_PER_TRADE_PCT: 0.5,
     SIZE_MULTI: 1, // 100% of the total size
@@ -29,6 +29,5 @@ export const default_Conf = {
     MAX_POSITION_HOLD: 1000 * 60 * 60, //29 min,
     TIMEOUT_CANDLE_COUNT: 1, //one candle
     MIN_SIZE: 2,//2 usdt
-    SL: 1,// 100% of xPercent
-    Window_S: 31 //in second
+    Window_S: 45 //in second
 };

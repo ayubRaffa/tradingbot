@@ -56,7 +56,7 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                     });
 
                     if (largestPoint > atr) {
-                    
+
 
                         const intervalHigh = "60" as const
                         const intervalMedium = "15" as const
@@ -73,7 +73,7 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                         const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
 
                         //* high frame atr
-                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.008) {
+                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.005) {
 
 
                             //* trend
@@ -82,50 +82,20 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
 
                                 const keyMedium = getKey(symbol, intervalMedium)
-                                const MediumFrameCandle = coinsMap.get(keyMedium).slice(-1)[0]
+                                const MediumFrameCandle = coinsMap.get(keyMedium)
 
+                                const { isNoisy, noises } = Market(MediumFrameCandle.map(e => e.heiken))
 
-                                if (MediumFrameCandle.indicators?.ma.e.Short > MediumFrameCandle.indicators?.ma.e.medium) {
-
-
-                                    // const { isNoisy, noises } = Market(coinsMap.get(keyMedium).map(e => e.heiken))
-
-                                    // traderBoy().send(`
-                                    //     isNoisy : ${isNoisy}
-                                    //     noises : ${noises}
-                                    // ${symbol}
-                                    //     `)
+                                if (!isNoisy) {
 
                                     return 'movingAverageX'
 
+                                } else {
+                                    traderBoy().send(`symbol: ${symbol}
+                                        ${noises}`);
                                 }
 
-                                //             if (MediumFrameCandle.slice(-1)[0].indicators?.ma.e.Short > MediumFrameCandle.slice(-1)[0].indicators?.ma.e.medium) {
 
-
-                                //                 const { signal, rsi, stochRSI } = computeStochRSI_Last(MediumFrameCandle.map(e => e.kline.close), 40, 40)
-
-                                //                 if (rsi.slice(-20).find(e => e > 60 || e < 40)) {
-
-                                //                     if (signal === "bullish") {
-
-
-
-                                //                         //! match 
-                                //                         return "movingAverageX"
-
-
-
-
-                                //                     }
-                                //                     else traderBoy().send(`
-                                // mediumStockRsi : ${JSON.stringify(stochRSI)} ${symbol}`);
-
-                                //                 }
-                                //                 else traderBoy().send(`
-                                // RsiList : ${rsi[rsi.length - 1]} ${symbol}
-                                // rsi.length ${rsi.length}`);
-                                //             }
                             }
                             // else traderBoy().send(`
                             // symbol: ${symbol}

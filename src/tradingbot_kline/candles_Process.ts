@@ -41,15 +41,15 @@ export function updateHistory(
     const heiken = !options?.omitHeiken ? toHeikenAshy(klinesHistory) : undefined
     // const heikenHistory = history.map(e => e.heiken).concat(heiken).filter(e => e)
     const atr = calculateATR_Wilders(klinesHistory)
-    const rsi = computeRSI(klinesHistory)
+    // const rsi = computeRSI(klinesHistory)
     history.push({
       kline,
       heiken,
       indicators: {
         band: computeBollingerBandVWMA(klinesHistory, 200, 2.5),
         atr,
-        ...calculateSupertrend(klinesHistory, atr, history[history.length - 2]?.indicators?.atr),
-        rsi,
+        // ...calculateSupertrend(klinesHistory, atr, history[history.length - 2]?.indicators?.atr),
+        // rsi,
         ma: {
           e: {
             Short: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.Short),

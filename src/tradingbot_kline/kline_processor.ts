@@ -11,6 +11,7 @@ import { ZeroTradesAvg } from './regime';
 import { movingAverageXStrategy } from './strategies/ma';
 import { oversoldStrategy } from './strategies/boll';
 import { instruments } from './api-client';
+import { movingAverageX2Strategy } from './strategies/ma2';
 
 
 export let processedKlines = 0
@@ -95,12 +96,12 @@ export async function AnalyzeKline() {
 
     entries = entries.filter(([k, c]) => {
         // const m = Market(c.map(e => e.heiken)).isNoisy
-        if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.7)
+        if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8)
             return false
 
         const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close * 100
 
-        return priceChangePct > 0.1 && priceChangePct < 0.5
+        return priceChangePct > 0.1 && priceChangePct < 0.8
     })
 
     // v = false
@@ -115,9 +116,9 @@ export async function AnalyzeKline() {
 
 
 
-        const s = await movingAverageXStrategy(symbol, c)
+        const s = await movingAverageX2Strategy(symbol, c)
             || await oversoldStrategy(symbol, c)
-        // || await MultiFrameAdxStrategy(symbol, c)
+        // || await movingAverageXStrategy(symbol, c)
         // || await testStrategy(symbol, c) await OverSoldStrategy(symbol, c)
 
 

@@ -15,21 +15,24 @@ interface Trade {
 interface CVDState {
     cvd: number;
     cvdHistory: number[];
+    vd: number;
+    vdHistory: number[];
+    vdEma: number[]
     trades: Trade[];
     // EMA: number[]
     shortEMA: number[];
     longEMA: number[];
-    bearishSignal: boolean | null;
+    signal: "bearish" | "bullish" | "neutral";
     lastCandleTime: number;
 }
 
 export const cvdStates = new Map<string, CVDState>();
 
-const maPeriod = 10;         // number of candles for moving average
+const maPeriod = 15;         // number of candles for moving average
 const LongMaPeriod = 30;         // number of candles for moving average
 const candleMinutes = 1;     // candle duration in minutes
-const interval = candleMinutes * 60 * 1000 / 20
-const volume_threshold = 25
+const interval = candleMinutes * 60 * 1000 / 10
+const volume_threshold = 10
 
 // let cvd = 0;
 // let cvdHistory: number[] = [];
@@ -39,7 +42,7 @@ const volume_threshold = 25
 // let longTradesMaSeries: number[] = []
 
 // export let TradesMaSeries: number[] = []
-// export let bearishSignal = null
+// export let signal = null
 
 
 export function startPublicTradeTracking(symbol: string) {
@@ -69,8 +72,11 @@ export function handlePublicTrade2(msg) {
         longEMA: [],
         trades: [],
         cvdHistory: [],
+        vd: 0,
+        vdHistory: [],
         cvd: 0,
-        bearishSignal: null
+        vdEma: [],
+        signal: null
     })
 
     const state = cvdStates.get(symbol);
@@ -100,19 +106,25 @@ function computeCandle(symbol: string) {
     const state = cvdStates.get(symbol);
     const [closePrice] = coinsMap.get(getKey(symbol)).slice(-1)
     for (const t of state.trades) {
-        if (t.size * closePrice.kline.close > volume_threshold)
+        if (t.size * closePrice.kline.close > volume_threshold) {
             state.cvd += t.side === "Buy" ? t.size : -t.size;
+            state.vd += t.side === "Buy" ? t.size : -t.size;
+        }
     }
     state.trades = [];
     if (!state.cvd) return
     state.cvdHistory.push(state.cvd);
+    state.vdHistory.push(state.vd);
+    state.vd = 0
     // cvHistory.push(cv)
-    if (state.cvdHistory.length > 200) state.cvdHistory.shift();
+    if (state.cvdHistory.length > 300) state.cvdHistory.shift();
+    if (state.vdHistory.length > 300) state.cvdHistory.shift();
 
 
     state.shortEMA = calculateEMA(state.cvdHistory, maPeriod);
     state.longEMA = calculateEMA(state.cvdHistory, LongMaPeriod);
 
+    state.vdEma = calculateEMA(state.vdHistory, 25)
 
 
     // drawChart(symbol, state.cvdHistory, state.shortEMA, state.longEMA);
@@ -120,7 +132,13 @@ function computeCandle(symbol: string) {
 
 
 
-    state.bearishSignal = state.shortEMA[state.shortEMA.length - 1] < state.longEMA[state.longEMA.length - 1]
+    // state.signal = state.shortEMA[state.shortEMA.length - 1] < state.longEMA[state.longEMA.length - 1]
+    //     || state.shortEMA[state.shortEMA.length - 1] <= 0
+    //     ? "bearish"
+    //     : state.shortEMA[state.shortEMA.length - 1] > state.longEMA[state.longEMA.length - 1]
+    //         || state.shortEMA[state.shortEMA.length - 1] >= 0
+    //         ? "bullish"
+    //         : "neutral"
 
 
 }

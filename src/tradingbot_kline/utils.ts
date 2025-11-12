@@ -178,7 +178,22 @@ export function sliceIntoFour<T>(arr: T[]): T[][] {
 
   return result.slice(0, 4); // Trim extra if array was too small
 }
+export function sliceIntoChunks<T>(arr: T[], chunks: number): T[][] {
+  const result: T[][] = [];
+  const chunkSize = Math.ceil(arr.length / chunks);
 
+  for (let i = 0; i < arr.length; i += chunkSize) {
+    result.push(arr.slice(i, i + chunkSize));
+  }
+
+  // Ensure exactly `chunks` number of arrays (fill with empty if needed)
+  while (result.length < chunks) {
+    result.push([]);
+  }
+
+  // Trim if overshot
+  return result.slice(0, chunks);
+}
 
 export function drawChart(symbol: string, cvdSeries: number[], emaSeries: number[], longMa: number[]) {
   const cvdPlot = downsample(cvdSeries);
@@ -212,6 +227,17 @@ export function getMinutes() {
   const now = new Date();
   const hours = now.getHours().toString().padStart(2, '0');
   const minutes = now.getMinutes().toString().padStart(2, '0');
+  const seconds = now.getSeconds().toString().padStart(2, '0');
 
-  return `${hours}_${minutes}`
+  return `${hours}_${minutes}_${seconds}`
 };
+
+export function percentAway(num: number, avgPos: number, avgNeg: number) {
+  if (num === 0) return 0;
+
+  const avg = num > 0 ? avgPos : avgNeg;
+  const diff = Math.abs(num - avg);
+  const percent = (diff / Math.abs(avg)) * 100;
+
+  return percent;
+}

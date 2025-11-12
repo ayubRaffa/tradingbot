@@ -11,7 +11,7 @@ import {
   tradedInstrument,
   tradingHelpers,
 } from "./risk-manager";
-import { getKey, getMinutes, resetTimeout } from "../utils";
+import { getKey, getMinutes, percentAway, resetTimeout } from "../utils";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
@@ -89,9 +89,16 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Unfilled") {
     const unfilledTime = (Date.now() - tradingHelpers.startTime) / 1000
-    if (lastPrice >= entryPosition.entry && unfilledTime > strategy_conf.Window_S) {
+    const cvdState = cvdStates.get(symbol)
+    if (cvdState?.vdEma?.length > 3 && unfilledTime > strategy_conf.Window_S) {
 
+      const [last] = cvdState.vdEma.slice(-1)
+      const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+      const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+      const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
 
+      if (b === "bearish")
+        return trade(symbol).Kill({ exitReason: `bearish signal ${symbol}` })
       //* liquidity checks
       const { accumulatedSizes, weightedImbalance } = await handleOrderBook(
         symbol,
@@ -107,25 +114,18 @@ export async function handleTickers(res: tickersTopic) {
         return trade(symbol).Kill({ exitReason: `low liquidity size:${entryPosition.size * lastPrice} accumulatedSizesValue:${accumulatedSizes * lastPrice} ${symbol} x ${entryPosition.xPercent}` })
 
 
-      //* buy aggression checks
-      const cvdState = cvdStates.get(symbol)
-      if (!cvdState || cvdState.shortEMA.length <= 1) {
-        return trade(symbol).Kill({
-          exitReason: `
-          no trades in the ${strategy_conf.Window_S} s window 
-          ${JSON.stringify(cvdState)}
-          ` })
-      }
 
 
-      const lastTradeMa = cvdState.shortEMA[cvdState.shortEMA.length - 1]
-      const prevTradeMa = cvdState.shortEMA[cvdState.shortEMA.length - 3] || cvdState.shortEMA[cvdState.shortEMA.length - 2]
+
+      const lastSTradeMa = cvdState.shortEMA[cvdState.shortEMA.length - 1]
+      const lastLTradeMa = cvdState.longEMA[cvdState.shortEMA.length - 1]
+      // const prevTradeMa = cvdState.shortEMA[cvdState.shortEMA.length - 3] || cvdState.shortEMA[cvdState.shortEMA.length - 2]
 
       traderBoy().send(`
-        lastTradeMa: ${(lastTradeMa * lastPrice)?.toFixed(3)},
-        prevTradeMa: ${(prevTradeMa * lastPrice)?.toFixed(3)}
+        lastSTradeMa: ${(lastSTradeMa * lastPrice)?.toFixed(3)},
+        lastLTradeMa: ${(lastLTradeMa * lastPrice)?.toFixed(3)}
         list: ${JSON.stringify(cvdState.shortEMA.map(e => e.toFixed(0)))}
-        isbuyIncreasing: ${lastTradeMa - prevTradeMa > 0}
+        isbuyIncreasing: ${lastSTradeMa - lastLTradeMa > 0}
 
         accumulatedSizes xp/10: ${(accumulatedSizes * lastPrice)?.toFixed(3)}
 
@@ -137,9 +137,9 @@ export async function handleTickers(res: tickersTopic) {
 
 
       //todo lastTradeMa if undefined
-      if (!lastTradeMa || lastTradeMa - prevTradeMa <= 0 || lastTradeMa * lastPrice < 100) {
-        return trade(symbol).Kill({ exitReason: `buy aggressors are weak :${lastTradeMa * lastPrice} , ${symbol}` })
-      }
+      // if (lastSTradeMa < lastLTradeMa) {
+      //   return trade(symbol).Kill({ exitReason: `buy aggressors are weak :${lastSTradeMa - lastLTradeMa} , ${symbol}` })
+      // }
 
 
 
@@ -214,27 +214,21 @@ export async function handleTickers(res: tickersTopic) {
     if (brokeEven) {
       //* exit on ma cross
       //todo
-
-      if (strategy_conf.strategy === "movingAverageX" && indicators.ma.e.Short <= indicators.ma.sm.long) {
+      const exit = strategy_conf.strategy === "movingAverageX" || strategy_conf.strategy === "movingAverageX2"
+        ? indicators.ma.e.Short <= indicators.ma.sm.long
+        : strategy_conf.strategy === "oversold"
+          ? kline.close < indicators.ma.e.medium && kline.open > indicators.ma.e.medium
+          : false
+      if (exit) {
         trade(symbol).update({
           orderStatus: "idle",
           exitReason: `lower_than_ma exit: ma ${indicators.ma.e.medium} lastPrice:${lastPrice}`
         })
-        orders.exit({
+        return orders.exit({
           symbol,
           qty: sellingQty
         })
-      } else
-        if (strategy_conf.strategy === "oversold" && kline.close < indicators.ma.e.medium && kline.open > indicators.ma.e.medium) {
-          trade(symbol).update({
-            orderStatus: "idle",
-            exitReason: `lower_than_ma exit: ma ${indicators.ma.e.medium} lastPrice:${lastPrice}`
-          })
-          orders.exit({
-            symbol,
-            qty: sellingQty
-          })
-        }
+      }
       //* exit on atr * n value
       const tp = entryPosition.entry + Math.max(indicators.atr * 10, entryPosition.entry * 0.05)
       if (lastPrice >= tp) {
@@ -253,7 +247,7 @@ export async function handleTickers(res: tickersTopic) {
           orderStatus: "idle",
           exitReason: `exit do to spike surge higher than ${indicators.atr / kline.close * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
         })
-        orders.exit({
+        return orders.exit({
           symbol,
           qty: sellingQty,
         });
@@ -273,7 +267,7 @@ export async function handleTickers(res: tickersTopic) {
           },
           brokeEven: nextSL >= triggerPrice,
         })
-        orders.amendOrder({
+        return orders.amendOrder({
           symbol,
           sellOrderId: slId,
           nextSL
@@ -291,7 +285,7 @@ export async function handleTickers(res: tickersTopic) {
           orderStatus: "idle",
           exitReason: `trailing stop exit: highestPrice ${highestPrice} lastPrice:${lastPrice} x:${entryPosition.xPercent}`
         })
-        orders.exit({
+        return orders.exit({
           symbol,
           qty: sellingQty
         })
@@ -300,11 +294,28 @@ export async function handleTickers(res: tickersTopic) {
 
     //* exit on cvd bearish signal
     //! test
-    const cvdState = cvdStates.get(symbol)
-    if (cvdState && cvdState.bearishSignal != tradingHelpers.sendAlert) {
-      tradingHelpers.sendAlert = cvdState.bearishSignal
-      traderBoy().send(`publicTrades Signal: ${cvdState.bearishSignal ? "bearish" : "bullish"}  ${symbol} time: ${getMinutes()}`)
-    }
+    // const cvdState = cvdStates.get(symbol)
+    // if (cvdState && cvdState.signal != tradingHelpers.sendAlert) {
+    //   tradingHelpers.sendAlert = cvdState.signal
+    //   if (cvdState.signal !== "neutral")
+    //     traderBoy().send(`publicTrades Signal: ${cvdState.signal}  ${symbol} time: ${getMinutes()}`)
+    // }
+
+    // off(cvdState && cvdState.bvdEma != tradingHelpers.sendAlert2)
+    // if (cvdState?.vdEma) {
+    //   const [last] = cvdState.vdEma.slice(-1)
+    //   const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+    //   const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+    //   const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
+    //   const v = percentAway(last, BUavg, BEavg)
+
+    //   if (b != tradingHelpers.sendAlert2) {
+    //     tradingHelpers.sendAlert2 = b
+    //     console.log(v)
+    //     console.log("bvd", `${b}`)
+    //   }
+    // }
+
 
 
     //seize profit

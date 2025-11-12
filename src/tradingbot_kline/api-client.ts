@@ -9,7 +9,7 @@ import logger from './logger';
 import { monitoredSymbols, updateMonitoredSymbol } from './main';
 // import { isNoisyMarket } from './regime';
 import { coinsMap, updateHistory } from './candles_Process';
-import { getKey, resetTimeout, sliceIntoFour } from './utils';
+import { getKey, resetTimeout, sliceIntoChunks, sliceIntoFour } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
 import { handleKlineUpdate } from './Handlers';
@@ -147,19 +147,23 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
 
   try {
     const S = options?.symbols || monitoredSymbols
-    const slices = sliceIntoFour(S).filter(e => e && e.length)
+    const slices = sliceIntoChunks(S, 2).filter(e => e && e.length)
     await Promise.all([
       f(slices[0]),
       f(slices[1]),
-      f(slices[2]),
-      f(slices[3]),
+      // f(slices[2]),
+      // f(slices[3]),
+      // f(slices[4]),
     ])
-
     async function f(slice: string[]) {
-      if (!slice) return
+      if (!slice || !slice.length)
+        return
+
       for await (const symbol of slice) {
-        if (coinsMap.has(getKey(symbol, interval)))
-          return
+        if (coinsMap.has(getKey(symbol, interval))) {
+          console.error("🚀 ~ f ~ coinsMap: ", symbol)
+          continue
+        }
 
         const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
 
@@ -207,7 +211,6 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
 
 
           const klines = candlesList.map(k => klineData(k)).reverse()
-
           //todo  // if (!isNoisyMarket(klines)) {
           klines.forEach(kline => {
             updateHistory(key, kline, { limit, omitHeiken: options?.omitHeiken })
@@ -220,9 +223,8 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
         }
 
       }
+      return
     };
-    console.log('lkjslfkjlkj')
-    return true
 
   } catch (error) {
     logger.error("🚀 ~ getVolumeFromClient ~ error:", error)

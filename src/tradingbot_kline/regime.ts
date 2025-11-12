@@ -208,10 +208,10 @@ export function ZeroTradesAvg(candles: OHLC[], window: number): number {
 
 export function Market(candles: OHLC[]) {
   // const NoisyByWicks = lowerWickNoise(candles, 15)
-  const NoisyByWicks = wickNoiseByColor(candles, 12)
-  const VolatilityInconsistent = InconsistentVolatility(candles, 12)
-  const ColorFlipRate = getColorFlipRate(candles, 15)
-  const ZerosRate = ZeroTradesAvg(candles, 12)
+  const NoisyByWicks = wickNoiseByColor(candles, 10)
+  const VolatilityInconsistent = InconsistentVolatility(candles, 10)
+  const ColorFlipRate = getColorFlipRate(candles, 10)
+  const ZerosRate = ZeroTradesAvg(candles, 10)
   // const Straightness = maStraightness(calculateSMA(candles, 20))
 
 
@@ -224,7 +224,7 @@ export function Market(candles: OHLC[]) {
       || ColorFlipRate > 0.35
       || ZerosRate > 0.3,
     isNoisy: NoisyByWicks.green.avg > 0.3
-      // || NoisyByWicks.red.avg > 0.2
+      // || NoisyByWicks.red.avg > 0.4
       || NoisyByWicks.green.std > 0.2
       || VolatilityInconsistent > 0.9
       || ColorFlipRate > 0.3

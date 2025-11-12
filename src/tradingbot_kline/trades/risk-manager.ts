@@ -11,23 +11,26 @@ import orders from "./orders";
 import { addObjectToFile, getKey } from "tradingbot_kline/utils";
 import { default_Conf, WsOptions } from "./config";
 import { coinsMap } from "tradingbot_kline/candles_Process";
-import { killPublicTradeTracking, startPublicTradeTracking } from "tradingbot_kline/trades/publictrades";
+import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from "tradingbot_kline/trades/publictrades";
 
 
 
 
 export let strategy_conf: typeof default_Conf & {
   strategy: Strategies["name"];
-} = { ...default_Conf, strategy: "MultiFrameAdx" };
+} = { ...default_Conf, strategy: "breakOut" };
 
 export function loadStrategyConfigurations(
   s: (typeof strategy_conf)["strategy"] /* tp: Record<typeof strategy_conf["strategy"], number> */
 ) {
   switch (s) {
-    case "MultiFrameAdx":
+    case "movingAverageX2":
       strategy_conf = {
         ...default_Conf,
-        strategy: "MultiFrameAdx",
+        X_PERCENT_Multiple: 5,
+        MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
+        TIMEOUT_CANDLE_COUNT: 2,
+        strategy: "movingAverageX2",
       };
       break;
     case "movingAverageX":
@@ -42,10 +45,9 @@ export function loadStrategyConfigurations(
     case "oversold":
       strategy_conf = {
         ...default_Conf,
-        TIMEOUT_CANDLE_COUNT: 2,
+        TIMEOUT_CANDLE_COUNT: 3,
         MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
-        X_PERCENT_Multiple: 3,
-        SL: 0.5,
+        X_PERCENT_Multiple: 2.5,
         strategy: "oversold",
 
       };
@@ -60,10 +62,11 @@ export function loadStrategyConfigurations(
 export let tradingHelpers = {
   extraTime: 0,
   startTime: 0,
-  sendAlert: null,
+  sendAlert: "",
+  sendAlert2: null,
   orderBookAtCreation: 0,
 }
-const resetTradingHelpers = () => { tradingHelpers = { extraTime: 0, startTime: 0, sendAlert: undefined, orderBookAtCreation: 0 } }
+const resetTradingHelpers = () => { tradingHelpers = { sendAlert2: null, extraTime: 0, startTime: 0, sendAlert: undefined, orderBookAtCreation: 0 } }
 
 export let tradedInstrument: TradeValues | null = null;
 
@@ -128,7 +131,7 @@ export const trade = (symbol: string) => {
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
           if (tradedInstrument?.orderStatus === "Unfilled") {
-            trade(symbol).update({ exitReason: `trade canceled ${symbol}, `, canceled: true })
+            trade(symbol).update({ exitReason: `trade canceled ${symbol}, ${cvdStates.get(symbol)?.shortEMA?.length}`, canceled: true })
             trade(symbol).Kill({});
           }
         }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
@@ -279,7 +282,7 @@ export function computeSteppedSL(
   const x = xPercent / 100
 
   // Initial SL: entry - x%
-  let sl = entryPrice * (1 - x) * strategy_conf.SL ;
+  let sl = entryPrice * (1 - x)
 
   // If price has moved up at least x% → move SL to break-even
   if (currentPrice >= entryPrice * (1 + x)) {

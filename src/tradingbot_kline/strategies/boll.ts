@@ -10,7 +10,7 @@ import { getKey } from "tradingbot_kline/utils";
 export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
     try {
 
-        const [{ indicators: { atr, band }, kline, heiken }, firstCandle] = candlesHistory.slice(-2)
+        const [{ indicators: { atr, band }, kline, heiken }, , firstCandle] = candlesHistory.slice(-3)
 
         if (firstCandle.heiken.close > heiken.close && firstCandle.heiken.close > firstCandle.heiken.open) {
             if (firstCandle.heiken.close > band.lower && heiken.open < band.lower) {
@@ -23,9 +23,9 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
                     largestPoint = Math.max(Math.abs(ema - vwmaList[i]), largestPoint)
                 });
 
-                if (largestPoint > atr * 2.5) {
+                if (largestPoint > atr * 2) {
 
-                    const intervalHigh = "15" as const
+                    const intervalHigh = "60" as const
 
                     await Promise.all([
                         GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true }),
@@ -38,7 +38,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
 
                     const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
 
-                    if (highFrameCandle.indicators?.ma.e.Short > highFrameCandle.indicators?.ma.e.medium) {
+                    if (highFrameCandle.indicators?.ma.e.Short > highFrameCandle.indicators?.ma.e.long) {
                         if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.008) {
 
                             // traderBoy().send(`

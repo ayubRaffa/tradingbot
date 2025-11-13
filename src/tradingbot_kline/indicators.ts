@@ -628,3 +628,28 @@ export function directionalAgreement(btc: OHLC[] | CoinMapData["heiken"][], coin
   return results
 
 }
+
+export function calculateEfficiencyRatio(data: OHLCV[], period: number): number | null {
+  if (data.length < period) {
+    console.error("Not enough data for the given period.");
+    return null;
+  }
+
+  // Get closing prices for simplicity
+  const closes = data.map(d => d.close);
+
+  const startIndex = data.length - period;
+  const endIndex = data.length - 1;
+
+  const change = Math.abs(closes[endIndex] - closes[startIndex]);
+
+  let volatility = 0;
+  for (let i = startIndex + 1; i <= endIndex; i++) {
+    volatility += Math.abs(closes[i] - closes[i - 1]);
+  }
+
+  if (volatility === 0) return 0;
+
+  const efficiencyRatio = change / volatility;
+  return efficiencyRatio;
+}

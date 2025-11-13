@@ -6,12 +6,12 @@ import { BOT_CONFIG } from './config';
 import { Candidates } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { tradedInstrument } from './trades/risk-manager';
 import { ZeroTradesAvg } from './regime';
-import { movingAverageXStrategy } from './strategies/ma';
 import { oversoldStrategy } from './strategies/boll';
-import { instruments } from './api-client';
 import { movingAverageX2Strategy } from './strategies/ma2';
+import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from './trades/publictrades';
+import { tradesState, tradingHelpers } from './trades/risk-manager';
+import { movingAverageX3Strategy } from './strategies/ma3';
 
 
 export let processedKlines = 0
@@ -67,27 +67,10 @@ export function processKlineRawData(data): boolean | null {
 // let v = true
 export async function AnalyzeKline() {
 
-    // if (
-    //   investedInstrument
-    //   && investedInstrument.orderStatus !== "Unfilled"
-    //   && investedInstrument.brokeEven
-    // ) {
-    //   const CandlesHistory = coinsMap.get(getKey(investedInstrument.symbol))
-    //   await RedHeikenExitStrategy(investedInstrument.symbol, CandlesHistory)
-    // }
+  
 
-    // subscribeToPublicTrade("BTCUSDT")
-
-
-
-    // for (const [k, c] of entries) {
-    //     BreakOutStrategy(getSymbol(k), c)
-    // }
-
-    if (
-        tradedInstrument
-        && !tradedInstrument.timedOut
-    ) return
+    if (tradesState.size || tradingHelpers.deciding)
+        return
 
 
 
@@ -116,7 +99,7 @@ export async function AnalyzeKline() {
 
 
 
-        const s = await movingAverageX2Strategy(symbol, c)
+        const s = await movingAverageX3Strategy(symbol, c)
             || await oversoldStrategy(symbol, c)
         // || await movingAverageXStrategy(symbol, c)
         // || await testStrategy(symbol, c) await OverSoldStrategy(symbol, c)
@@ -145,7 +128,7 @@ async function decideInstrument(candidates: typeof Candidates) {
 
 
     //*filter noisy regimes
-    const filteredCandidates = candidates.map(c => {
+    const instruments = candidates.map(c => {
         const history = coinsMap.get(getKey(c.symbol))
         const { indicators, kline } = history[history.length - 1]
         // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
@@ -153,15 +136,51 @@ async function decideInstrument(candidates: typeof Candidates) {
     })
     // .filter(e => !e.isNoisy)
 
-    const { candidate } = filteredCandidates.length
-        ? filteredCandidates.sort((a, b) => b.turnOver - a.turnOver)[0]
-        : {}
 
 
-    if (!candidate) return
+    makeDecision(instruments)
 
-
-
-    ExecuteTrade(candidate.symbol, candidate.str)
 }
 
+interface inst {
+    atrPercent: number;
+    candidate: typeof Candidates[0];
+    turnOver: number;
+}
+
+function makeDecision(instruments: inst[]) {
+    const symbols = instruments.map(e => e.candidate.symbol)
+    console.log("🚀 ~ makeDecision ~ symbols:", symbols)
+    startPublicTradeTracking(symbols)
+
+    tradingHelpers.deciding = true
+
+    const bullishInstruments: inst[] = []
+    setTimeout(() => {
+
+        instruments.forEach((e) => {
+            const cvdState = cvdStates.get(e.candidate.symbol)
+            console.log("🚀 ~ makeDecision ~ cvdState:", cvdState)
+            const [last] = cvdState.vdEma.slice(-1)
+            const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+            const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+            const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
+            if (b === 'bullish') bullishInstruments.push(e)
+
+        });
+
+        const { candidate } = bullishInstruments.length ? bullishInstruments.sort((a, b) => b.turnOver - a.turnOver)[0] : {}
+
+        if (candidate) {
+            killPublicTradeTracking(symbols.filter(e => e !== candidate.symbol))
+            ExecuteTrade(candidate.symbol, candidate.str)
+        } else {
+            tradingHelpers.deciding = false
+            killPublicTradeTracking(symbols.filter(e => e !== candidate.symbol))
+            return
+        }
+
+
+    }, 1000 * 60 - 500);
+
+};

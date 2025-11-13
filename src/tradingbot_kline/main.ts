@@ -37,15 +37,15 @@ async function startMonitoring(): Promise<void> {
     await loadCoinsInstruments();
 
     // fetch history candles
-    await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL)
+    await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, { debug: true })
 
-console.log("first")
-await traderBoy().send(`
+    console.log("first")
+    await traderBoy().send(`
   ${monitoredSymbols.length}
   `)
-  // ${monitoredSymbols.toString()}
-  console.log("second")
-  
+    // ${monitoredSymbols.toString()}
+    console.log("second")
+
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols met the criteria');
     }

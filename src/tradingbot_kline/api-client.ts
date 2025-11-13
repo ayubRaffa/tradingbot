@@ -89,7 +89,7 @@ export async function getSymbols(): Promise<TickerData[]> {
     if (response.retCode !== 0) {
       throw new Error(`API Error: ${response.retMsg}`);
     }
-    const stableCoins = ["USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
+    const stableCoins = ["RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
     // Filter and process symbols based on criterias
     const symbolData = response.result.list
@@ -142,18 +142,30 @@ export async function loadCoinsInstruments() {
 
 
 export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | "60" | "240" | "D",
-  options?: { limit?: number, symbols?: string[], UnConfirmed?: boolean, omitHeiken?: boolean, debug?: boolean }) {
+  options?: {
+    limit?: number,
+    symbols?: string[],
+    UnConfirmed?: boolean,
+    omitHeiken?: boolean,
+    debug?: boolean,
+    backTest?: {
+      start: number,
+      end: number,
+    }
+  }) {
+
 
 
   try {
     const S = options?.symbols || monitoredSymbols
-    const slices = sliceIntoChunks(S, 2).filter(e => e && e.length)
+    const slices = sliceIntoChunks(S, 6).filter(e => e && e.length)
     await Promise.all([
       f(slices[0]),
       f(slices[1]),
-      // f(slices[2]),
-      // f(slices[3]),
-      // f(slices[4]),
+      f(slices[2]),
+      f(slices[3]),
+      f(slices[4]),
+      f(slices[5]),
     ])
     async function f(slice: string[]) {
       if (!slice || !slice.length)
@@ -172,6 +184,8 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
           category: "spot",
           limit,
           interval,
+          ...(options?.backTest?.start && { start: options?.backTest?.start }),
+          ...(options?.backTest?.end && { end: options?.backTest?.end }),
         })
 
         const candlesList = response.result.list
@@ -207,7 +221,9 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
           })
 
           const key = getKey(symbol, interval)
-          console.log("🚀 ~ f ~ key:", key)
+
+          if (options?.debug)
+            console.log("🚀 ~ f ~ key:", key)
 
 
           const klines = candlesList.map(k => klineData(k)).reverse()
@@ -319,26 +335,29 @@ export function closeWebSocket(): void {
 
 
 
-export function subscribeToPublicTrade(symbol: string) {
+export function subscribeToPublicTrade(symbols: string[]) {
   if (!wsClient) return false;
 
   try {
 
-    wsClient.subscribeV5(`publicTrade.${symbol}`, 'spot');
-    logger.info(`Subscribed to ${symbol} PublicTrade stream`);
+    const topics = (symbols as string[]).map(symbol => `publicTrade.${symbol}`);
+
+    wsClient.subscribeV5(topics, 'spot');
+    logger.info(`Subscribed to ${JSON.stringify(symbols)} PublicTrade stream`);
     return true;
   } catch (error) {
     logger.error('Kline subscription error:', (error as Error).message);
     return false;
   }
 }
-export async function unsubscribeFromPublicTrade(symbol: string) {
+export async function unsubscribeFromPublicTrade(symbols: string[]) {
   if (!wsClient) return false;
 
   try {
+    const topics = (symbols as string[]).map(symbol => `publicTrade.${symbol}`);
 
-    wsClient.unsubscribeV5(`publicTrade.${symbol}`, 'spot');
-    logger.info(` ${symbol} unSubscribed from  publicTrade stream`);
+    wsClient.unsubscribeV5(topics, 'spot');
+    logger.info(` ${JSON.stringify(symbols)} unSubscribed from  publicTrade stream`);
     return true;
   } catch (error) {
     logger.error('Kline unsubscription error:', (error as Error).message);

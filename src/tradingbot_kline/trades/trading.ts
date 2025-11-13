@@ -8,7 +8,7 @@ import {
   loadStrategyConfigurations,
   strategy_conf,
   trade,
-  tradedInstrument,
+  tradesState,
   tradingHelpers,
 } from "./risk-manager";
 import { getKey, getMinutes, percentAway, resetTimeout } from "../utils";
@@ -32,12 +32,11 @@ PrivateWsClient.on("update", async (res) => {
     const { symbol, side, orderId, execPrice, execFee, execQty } = (
       res as executionTopic
     ).data[0];
-    const { create, update } = trade(symbol)
     if (side === "Buy") {
-      if (!tradedInstrument) {
-        create(+execPrice)
+      if (!tradesState.has(symbol)) {
+        trade(symbol).create(+execPrice)
       }
-      update({
+      trade(symbol).update({
         orderId,
         triggerPrice: +execPrice,
         orderStatus: "Filled",
@@ -60,10 +59,10 @@ export async function handleTickers(res: tickersTopic) {
   const tickerData = Array.isArray(res.data) ? res.data[0] : res.data;
   if (!tickerData || !tickerData.symbol) return;
 
-  if (!tradedInstrument) return;
-
   const symbol = tickerData.symbol as string
   const lastPrice = +tickerData.lastPrice
+
+  if (!tradesState.has(symbol)) return;
 
   const { entryPosition,
     strategy,
@@ -76,7 +75,7 @@ export async function handleTickers(res: tickersTopic) {
     timedOut,
     highestPrice,
     unfilledTime,
-  } = tradedInstrument;
+  } = tradesState.get(symbol);
 
   if (investedS !== symbol) {
     traderBoy().send(`investedS!==symbol ${investedS}!==${symbol}`)
@@ -85,11 +84,13 @@ export async function handleTickers(res: tickersTopic) {
 
   if (!orderStatus) return;
 
+  const cvdState = cvdStates.get(symbol)
+
+
   // const { Kill, update } = trade(symbol)
 
   if (orderStatus === "Unfilled") {
     const unfilledTime = (Date.now() - tradingHelpers.startTime) / 1000
-    const cvdState = cvdStates.get(symbol)
     if (cvdState?.vdEma?.length > 3 && unfilledTime > strategy_conf.Window_S) {
 
       const [last] = cvdState.vdEma.slice(-1)
@@ -204,18 +205,13 @@ export async function handleTickers(res: tickersTopic) {
     const { indicators, kline } = history[history.length - 1];
 
 
-    // if (isDivergence(history.map(e => e.kline.close))) {
-    //   resetTimeout(50_000, () => traderBoy().send(`divergence symbol: ${symbol} `), true)
-    // }
-
-
 
 
     if (brokeEven) {
       //* exit on ma cross
       //todo
       const exit = strategy_conf.strategy === "movingAverageX" || strategy_conf.strategy === "movingAverageX2"
-        ? indicators.ma.e.Short <= indicators.ma.sm.long
+        ? indicators.ma.e.Short <= indicators.ma.e.medium
         : strategy_conf.strategy === "oversold"
           ? kline.close < indicators.ma.e.medium && kline.open > indicators.ma.e.medium
           : false
@@ -234,7 +230,7 @@ export async function handleTickers(res: tickersTopic) {
       if (lastPrice >= tp) {
         trade(symbol).update({
           orderStatus: "idle",
-          exitReason: `take profit hit ${((tp - triggerPrice) / triggerPrice * 100).toFixed(2)} %: ${symbol}`
+          exitReason: `take profit hit ${((tp - triggerPrice) / triggerPrice * 100).toFixed(2)} %, lastPrice: ${lastPrice}: ${symbol}`
         })
         orders.exit({
           symbol,
@@ -267,7 +263,7 @@ export async function handleTickers(res: tickersTopic) {
           },
           brokeEven: nextSL >= triggerPrice,
         })
-        return orders.amendOrder({
+        orders.amendOrder({
           symbol,
           sellOrderId: slId,
           nextSL
@@ -302,19 +298,22 @@ export async function handleTickers(res: tickersTopic) {
     // }
 
     // off(cvdState && cvdState.bvdEma != tradingHelpers.sendAlert2)
-    // if (cvdState?.vdEma) {
-    //   const [last] = cvdState.vdEma.slice(-1)
-    //   const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
-    //   const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
-    //   const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
-    //   const v = percentAway(last, BUavg, BEavg)
+    if (cvdState?.vdEma) {
+      const [last] = cvdState.vdEma.slice(-1)
+      const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+      const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+      const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
+      const v = percentAway(last, BUavg, BEavg)
 
-    //   if (b != tradingHelpers.sendAlert2) {
-    //     tradingHelpers.sendAlert2 = b
-    //     console.log(v)
-    //     console.log("bvd", `${b}`)
-    //   }
-    // }
+      if (b != tradingHelpers.sendAlert2) {
+        tradingHelpers.sendAlert2 = b
+        console.log(v)
+        console.log("bvd", `trend: ${b}, pct:${v}, last ${last}`)
+
+      }
+    }
+
+
 
 
 
@@ -330,10 +329,14 @@ export async function handleTickers(res: tickersTopic) {
       const candlesHistory = coinsMap.get(key).slice(-25, -1);
       const isLowerHigh = candlesHistory.filter((c) => c.kline.close > lastPrice);
       if (isLowerHigh.length > 5) {
-        traderBoy().send(`symbol: ${symbol} timedOut `);
         trade(symbol).update({
           timedOut: true,
         })
+        orders.exit({
+          symbol,
+          qty: sellingQty,
+        })
+        trade(symbol).Kill({ exitReason: `symbol: ${symbol} timedOut ${getMinutes()}` })
       } else {
         tradingHelpers.extraTime += 1000 * 60 * +BOT_CONFIG.KLINE_INTERVAL * 2;
       }
@@ -348,23 +351,6 @@ export async function ExecuteTrade(
 ) {
 
 
-  if (
-    tradedInstrument /* investedSymbols.has(symbol) || investedSymbols.values().next()?.value?.orderStatus === "Unfilled" */
-  ) {
-    const { timedOut, sellingQty, symbol: investedSymbol } = tradedInstrument
-
-    if (!timedOut) return
-
-    await Promise.all([
-      orders.exit({
-        symbol: investedSymbol,
-        qty: sellingQty,
-      }),
-      trade(investedSymbol).Kill({ exitReason: `symbol timedOut ${investedSymbol},` })
-    ])
-  }
-
-
   loadStrategyConfigurations(strategy);
 
   trade(symbol).create()
@@ -372,15 +358,4 @@ export async function ExecuteTrade(
 
 
 }
-
-export async function ExitTrade(symbol: string) {
-  traderBoy().send(`trailing stop exit (candle), ${symbol}`);
-  await Promise.all([
-    orders.exit({
-      symbol,
-      qty: tradedInstrument.sellingQty,
-    }),
-  ])
-}
-
 

@@ -79,8 +79,8 @@ export async function movingAverageX2Strategy(symbol: string, candlesHistory: Co
                                 return 'movingAverageX2'
 
                             }
-                            else traderBoy().send(`symbol: ${symbol}
-                                        ${noises}`);
+                            // else traderBoy().send(`symbol: ${symbol}
+                            //             ${noises}`);
 
 
 

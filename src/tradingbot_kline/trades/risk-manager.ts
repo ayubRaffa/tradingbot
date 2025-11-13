@@ -37,7 +37,7 @@ export function loadStrategyConfigurations(
       strategy_conf = {
         ...default_Conf,
         X_PERCENT_Multiple: 5,
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
+        MAX_POSITION_HOLD: 1000 * 60 * 60 * 3,
         TIMEOUT_CANDLE_COUNT: 2,
         strategy: "movingAverageX",
       };
@@ -46,7 +46,7 @@ export function loadStrategyConfigurations(
       strategy_conf = {
         ...default_Conf,
         TIMEOUT_CANDLE_COUNT: 3,
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
+        MAX_POSITION_HOLD: 1000 * 60 * 60 * 3,
         X_PERCENT_Multiple: 2.5,
         strategy: "oversold",
 
@@ -58,29 +58,34 @@ export function loadStrategyConfigurations(
   }
 }
 
-
+//todo
 export let tradingHelpers = {
   extraTime: 0,
   startTime: 0,
   sendAlert: "",
   sendAlert2: null,
   orderBookAtCreation: 0,
+  deciding: false
 }
-const resetTradingHelpers = () => { tradingHelpers = { sendAlert2: null, extraTime: 0, startTime: 0, sendAlert: undefined, orderBookAtCreation: 0 } }
+const resetTradingHelpers = () => { tradingHelpers = { deciding: false, sendAlert2: null, extraTime: 0, startTime: 0, sendAlert: undefined, orderBookAtCreation: 0 } }
 
-export let tradedInstrument: TradeValues | null = null;
+
+export const tradesState = new Map<string, TradeValues>()
+
+// export let tradedInstrument: TradeValues | null = null;
 
 export const trade = (symbol: string) => {
+  const tradeState = tradesState.get(symbol)
 
   return {
     create: async (entry?: number) => {
-      if (tradedInstrument) {
-        traderBoy().send(`trade already exist: ${tradedInstrument.toString()}`)
+      if (tradeState) {
+        traderBoy().send(`trade already exist: ${JSON.stringify(trade)}`)
         return
       }
 
       const coin = coinsMap.get(getKey(symbol))
-      if (!coin?.length) {
+      if (!coin) {
         traderBoy().send(`coin not found ${symbol}: ${coin}`);
         return
       }
@@ -94,7 +99,8 @@ export const trade = (symbol: string) => {
         const ts = Date.now();
 
 
-        tradedInstrument = {
+
+        tradesState.set(symbol, {
           orderStatus: "Unfilled",
           symbol,
           entryPosition: {
@@ -105,12 +111,12 @@ export const trade = (symbol: string) => {
             ts,
           },
           strategy: strategy_conf.strategy,
-        };
+        })
       }
       else {
         const xPercent = atr / close * 100 * strategy_conf.X_PERCENT_Multiple
         const stop = computeSteppedSL(entry, entry, xPercent)
-        tradedInstrument = {
+        tradesState.set(symbol, {
           orderStatus: "Filled",
           symbol,
           entryPosition: {
@@ -121,16 +127,16 @@ export const trade = (symbol: string) => {
             size: null
           },
           strategy: strategy_conf.strategy,
-        };
+        })
       }
 
       try {
-        startPublicTradeTracking(symbol)
+        // startPublicTradeTracking([symbol])
         subscribeToTickers([symbol]);
 
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
-          if (tradedInstrument?.orderStatus === "Unfilled") {
+          if (tradesState.get(symbol)?.orderStatus === "Unfilled") {
             trade(symbol).update({ exitReason: `trade canceled ${symbol}, ${cvdStates.get(symbol)?.shortEMA?.length}`, canceled: true })
             trade(symbol).Kill({});
           }
@@ -140,57 +146,59 @@ export const trade = (symbol: string) => {
       }
     },
     update: (values: TradeValues) => {
-      if (!tradedInstrument || tradedInstrument?.symbol !== symbol) {
-        traderBoy().send(`tradedInstrument?.symbol !== symbol ${tradedInstrument?.symbol} ${symbol} `)
+      if (!tradeState) {
+        traderBoy().send(`no trade for this symbol: ${symbol} `)
         return
       }
 
+
+
       Object.keys(values).forEach((v) => {
         if (values[v]) {
-          tradedInstrument[v] = values[v];
+          tradeState[v] = values[v];
         }
       });
     },
     Kill: async (options: { sellValue?: number, price?: number, exitReason?: string }) => {
-      if (tradedInstrument?.symbol !== symbol) {
-        traderBoy().send(`tradedInstrument?.symbol !== symbol: ${tradedInstrument?.symbol}, ${symbol}`);
+      if (!tradeState) {
+        traderBoy().send(`no trade to kill for this symbol: ${symbol} `)
         return
       }
 
       unsubscribeFromTickers([symbol]);
-      killPublicTradeTracking(symbol)
+      killPublicTradeTracking([symbol])
       resetTradingHelpers()
       // clearTradeTout()
 
 
-      if (tradedInstrument?.slId)
+      if (tradeState?.slId)
         orders.cancelOrder({
           symbol,
-          orderId: tradedInstrument.slId,
+          orderId: tradeState.slId,
         });
 
       // const { trend, isErr } = await BtcTrend();
 
       addObjectToFile("trades", {
         symbol,
-        exitReason: options?.exitReason || tradedInstrument?.exitReason,
-        brokeEven: tradedInstrument.brokeEven,
-        strategy: tradedInstrument.strategy,
-        timedOut: tradedInstrument.timedOut,
-        unfilledTimeLapse: tradedInstrument.unfilledTime + "s",
-        timeLapse: ((Date.now() - tradedInstrument.entryPosition.ts) / 1000).toFixed(0) + "s",
+        exitReason: options?.exitReason || tradeState?.exitReason,
+        brokeEven: tradeState.brokeEven,
+        strategy: tradeState.strategy,
+        timedOut: tradeState.timedOut,
+        unfilledTimeLapse: tradeState.unfilledTime + "s",
+        timeLapse: ((Date.now() - tradeState.entryPosition.ts) / 1000).toFixed(0) + "s",
         performance: {
-          profitPrt: ((options.price - tradedInstrument.entryPosition.entry) / tradedInstrument.entryPosition.entry * 100).toFixed(2) + " %",
-          XPercent: (tradedInstrument.entryPosition.xPercent).toFixed(2),
-          EntryValue: (tradedInstrument.entryPosition?.size)?.toFixed(2),
+          profitPrt: ((options.price - tradeState.entryPosition.entry) / tradeState.entryPosition.entry * 100).toFixed(2) + " %",
+          XPercent: (tradeState.entryPosition.xPercent).toFixed(2),
+          EntryValue: (tradeState.entryPosition?.size)?.toFixed(2),
           ExitValue: (options.sellValue)?.toFixed(2),
         },
         // btcMarket: !isErr && ema.medium < ema.medium || trend === "bearish"
-      } as typeof tradedInstrument);
+      } as typeof tradeState);
 
-      const reason = options?.exitReason || tradedInstrument?.exitReason || "conditional stop hit"
+      const reason = options?.exitReason || tradeState?.exitReason || "conditional stop hit"
 
-      tradedInstrument = null;
+      tradesState.delete(symbol);
       traderBoy().send(reason);
     }
   }
@@ -255,10 +263,6 @@ export async function decideEntry(
 
   if (size < MIN_SIZE) {
     await traderBoy().send(`error: size<minSize maxSize:${maxSize}, size:${size}`);
-    if (tradedInstrument)
-      trade(tradedInstrument.symbol).Kill({
-        exitReason: `size lower than the minimum,maxSize:${maxSize}, size:${size}`
-      })
     return null;
   }
 

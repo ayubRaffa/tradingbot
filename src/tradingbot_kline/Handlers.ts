@@ -162,35 +162,33 @@ export function handlePublicTrade(data) {
     console.error("Error handling Bybit trade data:", err);
   }
 
-
-
 }
-// --- Function to analyze aggressiveness ---
-export function getAggressiveness(symbol: string) {
-  const quotes = quoteAggD.get(symbol)
-  if (!quotes) {
-    traderBoy().send(`quotes is undefined ${symbol}`);
-    return null
-  }
-  const total = quotes.bids + quotes.asks;
+// // --- Function to analyze aggressiveness ---
+// export function getAggressiveness(symbol: string) {
+//   const quotes = quoteAggD.get(symbol)
+//   if (!quotes) {
+//     traderBoy().send(`quotes is undefined ${symbol}`);
+//     return null
+//   }
+//   const total = quotes.bids + quotes.asks;
 
-  if (total === 0) {
-    return { ratio: 0, dominantSide: "None", bids: 0, asks: 0 };
-  }
+//   if (total === 0) {
+//     return { ratio: 0, dominantSide: "None", bids: 0, asks: 0 };
+//   }
 
-  const ratio = quotes.bids / total; // Buy ratio
-  let dominantSide = "Neutral";
+//   const ratio = quotes.bids / total; // Buy ratio
+//   let dominantSide = "Neutral";
 
-  if (ratio > 0.55) dominantSide = "Buyers (Bulls)";
-  else if (ratio < 0.45) dominantSide = "Sellers (Bears)";
+//   if (ratio > 0.55) dominantSide = "Buyers (Bulls)";
+//   else if (ratio < 0.45) dominantSide = "Sellers (Bears)";
 
-  const a = {
-    bids: quotes.bids,
-    asks: quotes.asks,
-    ratio: ratio.toFixed(2),
-    dominantSide
-  };
-  quoteAggD.delete(symbol)
-  unsubscribeFromPublicTrade(symbol)
-  return a
-}
+//   const a = {
+//     bids: quotes.bids,
+//     asks: quotes.asks,
+//     ratio: ratio.toFixed(2),
+//     dominantSide
+//   };
+//   quoteAggD.delete(symbol)
+//   unsubscribeFromPublicTrade(symbol)
+//   return a
+// }

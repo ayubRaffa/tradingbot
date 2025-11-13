@@ -3,7 +3,6 @@ import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "../api-clien
 import { calculateEMA } from "../indicators";
 import { drawChart, getKey } from "../utils";
 import { coinsMap } from "../candles_Process";
-import { trade, tradedInstrument } from "./risk-manager";
 
 interface Trade {
     price: number;
@@ -34,37 +33,29 @@ const candleMinutes = 1;     // candle duration in minutes
 const interval = candleMinutes * 60 * 1000 / 10
 const volume_threshold = 10
 
-// let cvd = 0;
-// let cvdHistory: number[] = [];
-// let trades: Trade[] = [];
-// let lastCandleTime = Date.now();
-// let shortTradesMaSeries: number[] = []
-// let longTradesMaSeries: number[] = []
-
-// export let TradesMaSeries: number[] = []
-// export let signal = null
 
 
-export function startPublicTradeTracking(symbol: string) {
-    if (symbol)
-        subscribeToPublicTrade(symbol)
+
+export function startPublicTradeTracking(symbols: string[]) {
+    if (!symbols.length) return
+
+    subscribeToPublicTrade(symbols)
 };
 
-export async function killPublicTradeTracking(symbol: string) {
-    unsubscribeFromPublicTrade(symbol)
-    cvdStates.delete(symbol)
+export async function killPublicTradeTracking(symbols: string[]) {
+    unsubscribeFromPublicTrade(symbols)
+    setTimeout(() => {
+        symbols.forEach(symbol => {
+            cvdStates.delete(symbol)
+        });
+    }, 2_500);
 }
 
 export function handlePublicTrade2(msg) {
     if (!msg.data) return;
     const symbol = msg.data[0]?.s;
-    if (!symbol) return;
 
-    if (!tradedInstrument || tradedInstrument.symbol !== symbol) {
-        console.log("🚀 ~ handlePublicTrade2 ~ tradedInstrument:", tradedInstrument)
-        console.log("🚀 ~ handlePublicTrade2 ~ symbol:", symbol)
-        return
-    }
+    if (!symbol) return
 
     if (!cvdStates.has(symbol)) cvdStates.set(symbol, {
         lastCandleTime: Date.now(),

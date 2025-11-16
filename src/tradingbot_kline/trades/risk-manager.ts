@@ -2,7 +2,7 @@ import {
 
   subscribeToTickers,
   unsubscribeFromTickers,
-} from "tradingbot_kline/api-client";
+} from "tradingbot_kline/api";
 import { RestClientV5 } from "bybit-api";
 import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";

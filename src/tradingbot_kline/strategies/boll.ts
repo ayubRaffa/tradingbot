@@ -1,5 +1,5 @@
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
-import { GetKlineHistory } from "tradingbot_kline/api-client";
+import { GetKlineHistory } from "tradingbot_kline/api";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { Strategies } from "tradingbot_kline/trades/types";
 import { CoinMapData } from "tradingbot_kline/types";
@@ -7,13 +7,13 @@ import { getKey } from "tradingbot_kline/utils";
 
 
 
-export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapData[], start?: number): Promise<Strategies["name"]> {
+
+    const [{ indicators: { atr, band }, kline, heiken }, , firstCandle] = candlesHistory.slice(-3)
+
     try {
-
-        const [{ indicators: { atr, band }, kline, heiken }, , firstCandle] = candlesHistory.slice(-3)
-
-        if (firstCandle.heiken.close > heiken.close && firstCandle.heiken.close > firstCandle.heiken.open) {
-            if (firstCandle.heiken.close > band.lower && heiken.open < band.lower) {
+        if (firstCandle.heiken.c > heiken.c && firstCandle.heiken.c > firstCandle.heiken.o) {
+            if (firstCandle.heiken.c > band.lower && heiken.o < band.lower) {
 
                 const vwmaList = candlesHistory.slice(-30).map(e => e.indicators.band.sma)
                 const emaList = candlesHistory.slice(-30).map(e => e.indicators.ma.e.long)
@@ -28,7 +28,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
                     const intervalHigh = "60" as const
 
                     await Promise.all([
-                        GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true }),
+                        GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { start: start - 200 * 60 * 1000 } }),
                         // GetKlineHistory(intervalMedium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true }),
                     ])
 
@@ -38,14 +38,11 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
 
                     const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
 
-                    if (highFrameCandle.indicators?.ma.e.Short > highFrameCandle.indicators?.ma.e.long) {
-                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.008) {
+                    if (highFrameCandle.indicators?.ma.e.short > highFrameCandle.indicators?.ma.e.long) {
+                        //todo
+                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.008) {
 
-                            // traderBoy().send(`
-                            // oversold
-                            // band :${JSON.stringify(band)}
 
-                            // symbol: ${symbol}`);
                             return 'oversold'
                         }
                     }
@@ -59,6 +56,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
         return null
 
     } catch (error) {
-        traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)
+        traderBoy().send(`error oversoldStrategy: ${error.toString()}`)
+        return null
     }
 }

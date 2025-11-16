@@ -135,14 +135,14 @@ function wickNoiseByColor(candles: OHLC[], window: number) {
   const redRatios: number[] = [];
 
   for (const c of sliced) {
-    const isGreen = c.close >= c.open;
-    const range = Math.max(c.high - c.low, 1e-8); // prevent div by 0
+    const isGreen = c.c >= c.o;
+    const range = Math.max(c.h - c.l, 1e-8); // prevent div by 0
 
-    const lowerWick = Math.min(c.open, c.close) - c.low;
+    const lowerWick = Math.min(c.o, c.c) - c.l;
     if (isGreen) {
       greenRatios.push(lowerWick / range);
     } else {
-      // const upperWick = c.high - Math.max(c.open, c.close);
+      // const upperWick = c.h - Math.max(c.o, c.c);
       redRatios.push(lowerWick / range);
     }
   }
@@ -172,8 +172,8 @@ function InconsistentVolatility(
 
   const pctChanges: number[] = [];
   for (let i = 1; i < candles.length; i++) {
-    const prev = candles[i - 1].close;
-    const curr = candles[i].close;
+    const prev = candles[i - 1].c;
+    const curr = candles[i].c;
     const change = (curr - prev) / prev;
     pctChanges.push(Math.abs(change));
   }
@@ -192,15 +192,15 @@ function getColorFlipRate(candles: OHLC[], window: number): number {
   const recent = candles.slice(-window);
   let flips = 0;
   for (let i = 1; i < recent.length; i++) {
-    const prevUp = recent[i - 1].close > recent[i - 1].open;
-    const currUp = recent[i].close > recent[i].open;
+    const prevUp = recent[i - 1].c > recent[i - 1].o;
+    const currUp = recent[i].c > recent[i].o;
     if (prevUp !== currUp) flips++;
   }
   return flips / (recent.length - 1);
 }
 export function ZeroTradesAvg(candles: OHLC[], window: number): number {
   const recent = candles.slice(-window);
-  const close0s = recent.filter(e => e.close - e.open === 0)
+  const close0s = recent.filter(e => e.c - e.o === 0)
 
   return close0s.length / recent.length;
 }

@@ -4,24 +4,10 @@
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 850_000, // Increased to $1M turnover to ensure high liquidity
-  VOLUME_SPIKE_THRESHOLD: 10, // Higher threshold to reduce false volume spikes
-  ATR_SPIKE_THRESHOLD: 10,
-  PRICE_BREAKOUT_THRESHOLD: 2, // Used as a filter; 1% min price change (if applied)
-  MIN_PRICE_CHANGE_PCT: 5,
-  VOLUME_AVERAGE_PERIOD: 45,// periods for volume average
-  MAX_MONITORED_SYMBOLS: 10, // Reduced to focus on top symbols
-  DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
+  MAX_MONITORED_SYMBOLS: 1, // Reduced to focus on top symbols
   KLINE_INTERVAL: '1',
-  LIMIT_HISTORY: 450,
-  ADX_PERIOD: 14,
-  ST_ATR_PERIOD: 14,
-  ST_MULTIPLIER: 3,
+  LIMIT_HISTORY: 300,
   MA: {
-    S: {
-      long: 300,
-      medium: 40,
-      short: 7
-    },
     E: {
       long: 100,
       medium: 35,
@@ -29,6 +15,10 @@ export const BOT_CONFIG = {
     },
     SM: {
       long: 150
+    },
+    KA: {
+      long: { fast: 12, slow: 30 },
+      short: { fast: 3, slow: 30 }
     }
   },
 } as const

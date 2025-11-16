@@ -1,6 +1,6 @@
 import { Strategies } from "tradingbot_kline/trades/types"
 import { traderBoy } from "../alerts/telegram"
-import { GetKlineHistory } from "../api-client"
+import { GetKlineHistory } from "../api"
 import { coinsMap } from "../candles_Process"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
@@ -33,7 +33,7 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
         //* green heiken
         // eslint-disable-next-line no-constant-condition
-        if (true/* heiken.close > heiken.open */) {
+        if (true/* heiken.C > heiken.open */) {
 
             //* golden cross accrued
             if (isGoldenCross(symbol, ma, fifthHistory.indicators.ma, atr)) {
@@ -73,11 +73,11 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                         const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
 
                         //* high frame atr
-                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.005) {
+                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.C >= 0.005) {
 
 
                             //* trend
-                            if (highFrameCandle.indicators?.ma.e.Short > highFrameCandle.indicators?.ma.e.medium) {
+                            if (highFrameCandle.indicators?.ma.e.short > highFrameCandle.indicators?.ma.e.medium) {
 
 
 
@@ -111,14 +111,14 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
                         // else traderBoy().send(`
                         // : ${symbol}
-                        // kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
+                        // kline.C - ma.ema.medium > atr * 4 ${kline.C - ma.e.medium}
                         // atr ${atr}`);
                     }
                     // else traderBoy().send(`largest 2 isWide: ${largestPoint > atr} ${symbol}`)
                 }
                 // else traderBoy().send(`
                 //  ${symbol}
-                //   largestPoint to price: ${largestPoint / kline.close * 100} `);
+                //   largestPoint to price: ${largestPoint / kline.C * 100} `);
 
             }
         }

@@ -1,6 +1,6 @@
 import { Strategies } from "tradingbot_kline/trades/types"
 import { traderBoy } from "../alerts/telegram"
-import { GetKlineHistory } from "../api-client"
+import { GetKlineHistory } from "../api"
 import { coinsMap } from "../candles_Process"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
@@ -22,7 +22,7 @@ export async function movingAverageX2Strategy(symbol: string, candlesHistory: Co
 
 
         //* golden cross accrued
-        if (ma.e.Short > ma.e.medium && thirdHistory.indicators.ma.e.Short < thirdHistory.indicators.ma.e.medium) {
+        if (ma.e.short > ma.e.medium && thirdHistory.indicators.ma.e.short < thirdHistory.indicators.ma.e.medium) {
 
             const mediumEmaList = candlesHistory.slice(-25).map(e => e.indicators.ma.e.medium)
             const longEmaList = candlesHistory.slice(-25).map(e => e.indicators.ma.e.long)
@@ -36,7 +36,7 @@ export async function movingAverageX2Strategy(symbol: string, candlesHistory: Co
             if (largestPoint > atr * 2) {
 
                 const mediumEmaList = candlesHistory.slice(-15).map(e => e.indicators.ma.e.medium)
-                const shortEmaList = candlesHistory.slice(-15).map(e => e.indicators.ma.e.Short)
+                const shortEmaList = candlesHistory.slice(-15).map(e => e.indicators.ma.e.short)
 
                 largestPoint = 0
                 shortEmaList.forEach((shortEma, i) => {
@@ -59,11 +59,11 @@ export async function movingAverageX2Strategy(symbol: string, candlesHistory: Co
                     const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
 
                     //* high frame atr
-                    if (highFrameCandle.indicators.atr / highFrameCandle.kline.close >= 0.007) {
+                    if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.007) {
 
 
                         //* trend
-                        if (highFrameCandle.indicators?.ma.e.Short > highFrameCandle.indicators?.ma.e.medium) {
+                        if (highFrameCandle.indicators?.ma.e.short > highFrameCandle.indicators?.ma.e.medium) {
 
 
 

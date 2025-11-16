@@ -5,7 +5,7 @@ import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { WsOptions } from "./config";
 import { floorToStep } from "tradingbot_kline/utils";
-import { instruments } from "tradingbot_kline/api-client";
+import { instruments } from "tradingbot_kline/api";
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   const instrument = instruments[symbol];

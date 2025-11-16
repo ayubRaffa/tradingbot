@@ -3,21 +3,12 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, } from './api-client';
-import { getSymbols } from './api-client'; // This function would need to be implemented
+import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, } from './api';
+import { getSymbols } from './api'; // This function would need to be implemented
 import logger from './logger';
 import { sleep } from './utils';
 import { traderBoy } from './alerts/telegram';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
-
-
-
-
-export let monitoredSymbols: string[] = [];
-export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
-
-
-
 
 /**
  * Starts the monitoring process
@@ -39,12 +30,10 @@ async function startMonitoring(): Promise<void> {
     // fetch history candles
     await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, { debug: true })
 
-    console.log("first")
     await traderBoy().send(`
   ${monitoredSymbols.length}
   `)
     // ${monitoredSymbols.toString()}
-    console.log("second")
 
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols met the criteria');
@@ -81,7 +70,8 @@ async function startMonitoring(): Promise<void> {
       console.log('\n🛑 Monitoring stopped');
       process.exit(0);
     });
-
+    process.on("unhandledRejection", console.error);
+    process.on("uncaughtException", console.error);
   } catch (error) {
     logger.error('❌ Failed to start monitoring:', error);
     await traderBoy().send(`error: ${JSON.stringify(error)}`)

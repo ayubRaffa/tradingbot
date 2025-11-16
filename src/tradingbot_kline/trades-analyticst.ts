@@ -1,5 +1,5 @@
 import { traderBoy } from "./alerts/telegram";
-import { restClient, subscribeToPublicTrade, unsubscribeFromPublicTrade } from "./api-client";
+import { restClient, subscribeToPublicTrade, unsubscribeFromPublicTrade } from "./api";
 import { coinsMap } from "./candles_Process";
 import { BOT_CONFIG } from "./config";
 import { handleOrderBook } from "./Handlers";

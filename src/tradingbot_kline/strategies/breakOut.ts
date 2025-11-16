@@ -1,6 +1,6 @@
 import { Strategies } from "tradingbot_kline/trades/types"
 import { traderBoy } from "../alerts/telegram"
-import { restClient } from "../api-client"
+import { restClient } from "../api"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
 import { CoinMapData } from "../types"
@@ -30,7 +30,7 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
 
     //*price change
     const priceChangePct = (lastHistory.kline.close - lastHistory.kline.open) / lastHistory.kline.open * 100
-    if (priceChangePct < BOT_CONFIG.MIN_PRICE_CHANGE_PCT)
+    if (priceChangePct < 5)
       return
 
 

@@ -10,6 +10,7 @@
     "klines",
     "OHLC",
     "OHLCV",
+    "OHLCVT",
     "SMMA",
     "Stoch",
     "Supertrend",

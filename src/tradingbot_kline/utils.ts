@@ -52,8 +52,27 @@ export function formatTime(timestamp: number): string {
 
 
 
-// Define the path for the storage file
+export const WriteTextFile = async (
+  key: string,
+  text: string
+): Promise<boolean> => {
+  try {
+    const filePath = path.join(__dirname, `/trades/text/${key}.txt`);
 
+    // Ensure directory exists
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
+    fs.writeFileSync(filePath, text, "utf-8");
+    return true;
+
+  } catch (error) {
+    console.error("Error WriteTextFile:", error);
+    return false;
+  }
+};
 // Function to add an object to the array stored in the JSON file
 export const ReadJsonFile = async (key: string): Promise<{ brokeEven: boolean }[]> => {
   try {
@@ -240,4 +259,14 @@ export function percentAway(num: number, avgPos: number, avgNeg: number) {
   const percent = (diff / Math.abs(avg)) * 100;
 
   return percent;
+}
+
+
+export function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error("Timeout")), ms)
+    )
+  ]);
 }

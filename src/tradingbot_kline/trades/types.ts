@@ -3,7 +3,7 @@
  */
 
 export interface Strategies {
-  name: "oversold" | "breakOut" | "movingAverageX2" | "movingAverageX" | "maAlign"
+  name: "oversold" | "breakOut" | "movingAverageX2" | "movingAverageX" | "movingAverageX_KAMA"
 }
 
 export interface TradeValues {

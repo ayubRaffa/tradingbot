@@ -1,4 +1,4 @@
-import { OHLCV } from './types';
+import { OHLCVT } from './types';
 import logger from './logger';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utils';
@@ -43,13 +43,13 @@ export function processKlineRawData(data): boolean | null {
             return null
         }
 
-        const klineData: OHLCV = {
-            // timestamp: Number(kline.start || kline.t || kline[0] || 0),
-            open: Number(kline.open ?? kline.o ?? kline[1] ?? 0),
-            high: Number(kline.high ?? kline.h ?? kline[2] ?? 0),
-            low: Number(kline.low ?? kline.l ?? kline[3] ?? 0),
-            close: Number(kline.close ?? kline.c ?? kline[4] ?? 0),
-            volume: Number(kline.volume ?? kline.v ?? kline[5] ?? 0),
+        const klineData: OHLCVT = {
+            t: Number(kline.start || kline.t || kline[0] || 0),
+            o: Number(kline.open ?? kline.o ?? kline[1] ?? 0),
+            h: Number(kline.high ?? kline.h ?? kline[2] ?? 0),
+            l: Number(kline.low ?? kline.l ?? kline[3] ?? 0),
+            c: Number(kline.close ?? kline.c ?? kline[4] ?? 0),
+            v: Number(kline.volume ?? kline.v ?? kline[5] ?? 0),
             // turnover: kline?.turnover,
             // confirm: Boolean(kline.confirm),
         };
@@ -67,7 +67,7 @@ export function processKlineRawData(data): boolean | null {
 // let v = true
 export async function AnalyzeKline() {
 
-  
+
 
     if (tradesState.size || tradingHelpers.deciding)
         return
@@ -82,7 +82,7 @@ export async function AnalyzeKline() {
         if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8)
             return false
 
-        const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.close * 100
+        const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
 
         return priceChangePct > 0.1 && priceChangePct < 0.8
     })
@@ -100,7 +100,7 @@ export async function AnalyzeKline() {
 
 
         const s = await movingAverageX3Strategy(symbol, c)
-            || await oversoldStrategy(symbol, c)
+        // || await oversoldStrategy(symbol, c)
         // || await movingAverageXStrategy(symbol, c)
         // || await testStrategy(symbol, c) await OverSoldStrategy(symbol, c)
 
@@ -132,7 +132,7 @@ async function decideInstrument(candidates: typeof Candidates) {
         const history = coinsMap.get(getKey(c.symbol))
         const { indicators, kline } = history[history.length - 1]
         // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
-        return { atrPercent: indicators.atr / kline.close, candidate: c, turnOver: kline.volume * kline.close }
+        return { atrPercent: indicators.atr / kline.c, candidate: c, turnOver: kline.v * kline.c }
     })
     // .filter(e => !e.isNoisy)
 
@@ -160,7 +160,7 @@ function makeDecision(instruments: inst[]) {
 
         instruments.forEach((e) => {
             const cvdState = cvdStates.get(e.candidate.symbol)
-            console.log("🚀 ~ makeDecision ~ cvdState:", cvdState)
+            if (!cvdState || !cvdState.vdEma?.length) return
             const [last] = cvdState.vdEma.slice(-1)
             const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
             const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10

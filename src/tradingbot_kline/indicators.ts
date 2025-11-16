@@ -4,7 +4,7 @@
 
 
 import { BOT_CONFIG } from './config';
-import { BollingerBand, CoinMapData, OHLCV } from './types';
+import { BollingerBand, CoinMapData, OHLCVT } from './types';
 
 
 
@@ -14,31 +14,31 @@ function safeAvg(arr: number[]): number {
 }
 
 
-export function toHeikenAshy(candles: OHLC[]): { open: number, high: number, low: number, close: number } {
+export function toHeikenAshy(candles: OHLCVT[]): OHLC {
   if (candles.length === 0) throw new Error("No candle data");
 
   const prevCandles = [...candles].slice(-10)
 
-  let haOpen = (prevCandles[0].open + prevCandles[0].close) / 2;
-  let haClose = (prevCandles[0].open + prevCandles[0].high + prevCandles[0].low + prevCandles[0].close) / 4;
-  let haHigh = Math.max(prevCandles[0].high, haOpen, haClose);
-  let haLow = Math.min(prevCandles[0].low, haOpen, haClose);
+  let haOpen = (prevCandles[0].o + prevCandles[0].c) / 2;
+  let haClose = (prevCandles[0].o + prevCandles[0].h + prevCandles[0].l + prevCandles[0].c) / 4;
+  let haHigh = Math.max(prevCandles[0].h, haOpen, haClose);
+  let haLow = Math.min(prevCandles[0].l, haOpen, haClose);
 
   for (let i = 1; i < prevCandles.length; i++) {
-    const { open, high, low, close } = prevCandles[i];
-    haClose = (open + high + low + close) / 4;
+    const { o, h, l, c } = prevCandles[i];
+    haClose = (o + h + l + c) / 4;
     haOpen = (haOpen + haClose) / 2;
-    haHigh = Math.max(high, haOpen, haClose);
-    haLow = Math.min(low, haOpen, haClose);
+    haHigh = Math.max(h, haOpen, haClose);
+    haLow = Math.min(l, haOpen, haClose);
   }
 
-  return { open: haOpen, high: haHigh, low: haLow, close: haClose };
+  return { o: haOpen, h: haHigh, l: haLow, c: haClose };
 }
 
 
 export function computeADX(
-  candlesArr: OHLC[],
-  period = BOT_CONFIG.ADX_PERIOD
+  candlesArr: OHLCVT[],
+  period = 14
 ): { adx: number; trend: "bullish" | "bearish" | "range" } {
   const data = candlesArr.slice();
   if (data.length < period + 2) {
@@ -53,13 +53,13 @@ export function computeADX(
   for (let i = 1; i < data.length; i++) {
     const cur = data[i];
     const prev = data[i - 1];
-    const highDiff = cur.high - prev.high;
-    const lowDiff = prev.low - cur.low;
+    const highDiff = cur.h - prev.h;
+    const lowDiff = prev.l - cur.l;
 
     const tr = Math.max(
-      cur.high - cur.low,
-      Math.abs(cur.high - prev.close),
-      Math.abs(cur.low - prev.close)
+      cur.h - cur.l,
+      Math.abs(cur.h - prev.c),
+      Math.abs(cur.l - prev.c)
     );
     TR.push(tr);
 
@@ -218,7 +218,7 @@ export function computeStochRSI_Last(
 }
 
 
-export function computeRSI(candles: OHLC[], period = 14, N = 0,) {
+export function computeRSI(candles: OHLCVT[], period = 14, N = 0,) {
   const kline = candles.slice(0, candles.length - N)
   if (kline.length < period + 1) return null;
 
@@ -226,7 +226,7 @@ export function computeRSI(candles: OHLC[], period = 14, N = 0,) {
   let losses = 0;
 
   for (let i = kline.length - period; i < kline.length; i++) {
-    const change = candles[i].close - candles[i - 1].close;
+    const change = candles[i].c - candles[i - 1].c;
     if (change > 0) gains += change;
     else losses -= change; // negative
   }
@@ -238,32 +238,32 @@ export function computeRSI(candles: OHLC[], period = 14, N = 0,) {
   const rs = avgGain / avgLoss;
   return { rsi: 100 - 100 / (1 + rs), avgGain, avgLoss }
 }
-export function calculateSMMA(prices: OHLC[], period: number): number | null {
+export function calculateSMMA(prices: OHLCVT[], period: number): number | null {
   if (prices.length < period) {
     // Not enough data to compute initial SMMA
     return null;
   }
 
   // Step 1: Calculate initial SMMA (as SMA of the first N prices)
-  const initialSMMA = prices.slice(0, period).reduce((sum, p) => sum + p.close, 0) / period;
+  const initialSMMA = prices.slice(0, period).reduce((sum, p) => sum + p.c, 0) / period;
 
   // Step 2: Loop from period to end to update SMMA step-by-step
   let smma = initialSMMA;
 
   for (let i = period; i < prices.length; i++) {
-    smma = (smma * (period - 1) + prices[i].close) / period;
+    smma = (smma * (period - 1) + prices[i].c) / period;
   }
 
   // Final smma is the value for the last candle
   return smma;
 }
-export function calculateSMMA2(prices: OHLC[], period: number): number | null {
+export function calculateSMMA2(prices: OHLCVT[], period: number): number | null {
   if (prices.length === 0) return null;
 
   let smma: number | null = null;
 
   for (let i = 0; i < prices.length; i++) {
-    const close = prices[i].close;
+    const close = prices[i].c;
 
     if (i === 0) {
       // TradingView seeds SMMA with the first close, not an SMA
@@ -280,10 +280,10 @@ export function calculateSMMA2(prices: OHLC[], period: number): number | null {
 /**
  * Calculates Simple Moving Average (SMA)
  */
-export function calculateSMA(prices: OHLC[], period: number): number {
+export function calculateSMA(prices: OHLCVT[], period: number): number {
   if (prices.length < period) return 0;
 
-  const sum = prices.slice(-period).reduce((total, kline) => total + kline.close, 0);
+  const sum = prices.slice(-period).reduce((total, kline) => total + kline.c, 0);
   return sum / period;
 }
 
@@ -304,7 +304,7 @@ export function calculateEMA(data: number[], period: number): number[] {
 
   return ema;
 }
-type OHLC = { open: number; high: number; low: number; close: number };
+type OHLC = { o: number; h: number; l: number; c: number };
 
 export function calculateEMA_TV(prices: number[], length: number): number {
   if (prices.length < length) throw new Error("Not enough data");
@@ -321,11 +321,11 @@ export function calculateEMA_TV(prices: number[], length: number): number {
   return ema; // EMA value of the last candle
 }
 export function getSMMA(
-  ohlc: OHLC[],
+  ohlc: OHLCVT[],
   length: number,
   prevSMMA?: number
 ): number {
-  const prices = ohlc.map(e => e.close)
+  const prices = ohlc.map(e => e.c)
   // update mode: use previous SMMA and latest price
   if (prevSMMA !== undefined) {
     const lastPrice = prices[prices.length - 1];
@@ -346,11 +346,11 @@ export function getSMMA(
     smma = ((smma * (length - 1)) + prices[i]) / length;
   }
 
-  return smma;
+  return +smma.toFixed(10);
 }
 
-export function getSMMA2(ohlc: OHLC[], length: number, prevSMMA?: number): number | null {
-  const prices = ohlc.map(e => e.close);
+export function getSMMA2(ohlc: OHLCVT[], length: number, prevSMMA?: number): number | null {
+  const prices = ohlc.map(e => e.c);
   if (prices.length < length) return null;
 
   // update mode
@@ -369,13 +369,13 @@ export function getSMMA2(ohlc: OHLC[], length: number, prevSMMA?: number): numbe
 }
 
 export function getEMA(
-  ohlc: OHLC[],
+  ohlc: OHLCVT[],
   length: number,
   prevEMA?: number
 ): number {
   const k = 2 / (length + 1);
 
-  const prices = ohlc.map(e => e.close)
+  const prices = ohlc.map(e => e.c)
 
   // if previous EMA is known, update it with the last price
   if (prevEMA !== undefined) {
@@ -392,11 +392,11 @@ export function getEMA(
   for (let i = length; i < prices.length; i++) {
     ema = (prices[i] - ema) * k + ema;
   }
-  return ema;
+  return +(ema).toFixed(10);
 }
 
 
-export function calculateATR_Wilders(kline: OHLC[], period = 14): number {
+export function calculateATR_Wilders(kline: OHLCVT[], period = 14): number {
   if (kline.length < period + 1) {
     console.log("🚀 ~ calculateATR_Wilders ~ kline.length:", kline.length)
     return null
@@ -406,9 +406,9 @@ export function calculateATR_Wilders(kline: OHLC[], period = 14): number {
   const trueRanges: number[] = [];
 
   for (let i = 1; i < kline.length; i++) {
-    const high = kline[i].high;
-    const low = kline[i].low;
-    const prevClose = kline[i - 1].close;
+    const high = kline[i].h;
+    const low = kline[i].l;
+    const prevClose = kline[i - 1].c;
 
     const tr1 = high - low;
     const tr2 = Math.abs(high - prevClose);
@@ -432,10 +432,10 @@ export function calculateATR_Wilders(kline: OHLC[], period = 14): number {
 
 
 export function calculateSupertrend(
-  data: OHLC[],
+  data: OHLCVT[],
   atr: number,
   prevATR: number | undefined,
-  period: number = BOT_CONFIG.ST_ATR_PERIOD,
+  period: 14,
   multiplier: number = 2
 ): { supertrend: number; trend: "bullish" | "bearish" } | null {
   if (data.length < period + 1) {
@@ -448,7 +448,7 @@ export function calculateSupertrend(
 
   // --- Step 1: Calculate Basic Upper and Lower Bands for the last candle ---
   const last = data[data.length - 1];
-  const hl2 = (last.high + last.low) / 2;
+  const hl2 = (last.h + last.l) / 2;
 
   const upperBasic = hl2 + multiplier * atr;
   const lowerBasic = hl2 - multiplier * atr;
@@ -462,12 +462,12 @@ export function calculateSupertrend(
   if (data.length >= period + 2) {
     // prevATR = prevATR ?? calculateATR_Wilders(data.slice(0, -1), period);
     const prev = data[data.length - 2];
-    const prevHl2 = (prev.high + prev.low) / 2;
+    const prevHl2 = (prev.h + prev.l) / 2;
     const prevUpper = prevHl2 + multiplier * (prevATR ?? atr);
     const prevLower = prevHl2 - multiplier * (prevATR ?? atr);
 
     prevTrend =
-      prev.close > prevUpper ? "bullish" : prev.close < prevLower ? "bearish" : prevTrend;
+      prev.c > prevUpper ? "bullish" : prev.c < prevLower ? "bearish" : prevTrend;
     prevSupertrend = prevTrend === "bullish" ? prevLower : prevUpper;
   }
 
@@ -483,9 +483,9 @@ export function calculateSupertrend(
     finalLower = prevSupertrend;
   }
 
-  if (last.close > finalUpper) {
+  if (last.c > finalUpper) {
     trend = "bullish";
-  } else if (last.close < finalLower) {
+  } else if (last.c < finalLower) {
     trend = "bearish";
   }
 
@@ -496,7 +496,7 @@ export function calculateSupertrend(
 
 
 export function computeBollingerBand(
-  candles: OHLC[],
+  candles: OHLCVT[],
   period: number,
   stdDevMultiplier = 2
 ): BollingerBand | null {
@@ -505,7 +505,7 @@ export function computeBollingerBand(
   };
 
   const slice = candles.slice(-period);
-  const closes = slice.map(c => c.close);
+  const closes = slice.map(c => c.c);
 
   const sma = closes.reduce((a, b) => a + b, 0) / period;
 
@@ -519,7 +519,7 @@ export function computeBollingerBand(
     lower: sma - stdDevMultiplier * stdDev,
   };
 }
-export function computeBollingerBandVWMA(candles: OHLCV[], period: number, stdDevMultiplier = 2): BollingerBand | null {
+export function computeBollingerBandVWMA(candles: OHLCVT[], period: number, stdDevMultiplier = 2): BollingerBand | null {
   // const period = BOT_CONFIG.BOLLINGER_PERIOD;
   // const stdDevMultiplier = BOT_CONFIG.STD_DEV_MULTIPLIER;
 
@@ -530,13 +530,13 @@ export function computeBollingerBandVWMA(candles: OHLCV[], period: number, stdDe
   const slice = candles.slice(-period);
 
   // --- VWMA calculation ---
-  const weightedSum = slice.reduce((sum, c) => sum + c.close * c.volume, 0);
-  const volumeSum = slice.reduce((sum, c) => sum + c.volume, 0);
+  const weightedSum = slice.reduce((sum, c) => sum + c.c * c.v, 0);
+  const volumeSum = slice.reduce((sum, c) => sum + c.v, 0);
   const vwma = weightedSum / volumeSum;
 
   // --- Standard deviation (use VWMA as mean) ---
   const variance =
-    slice.reduce((sum, c) => sum + Math.pow(c.close - vwma, 2), 0) / period;
+    slice.reduce((sum, c) => sum + Math.pow(c.c - vwma, 2), 0) / period;
   const stdDev = Math.sqrt(variance);
 
   return {
@@ -551,7 +551,7 @@ export function isSpikeSurge(s: number[], type: "volume" | "atr"): boolean {
   const recents = s.slice(0, -5); // exclude last 3
   const highest = recents.sort((a, b) => b - a)[0]
   const current = s[s.length - 1];
-  const threshold = type === "atr" ? BOT_CONFIG.ATR_SPIKE_THRESHOLD : BOT_CONFIG.VOLUME_SPIKE_THRESHOLD
+  const threshold = type === "atr" ? 5 : 10
   return current / highest >= threshold;
 }
 
@@ -579,12 +579,12 @@ export interface Divergence {
   indCurIdx: number
 }
 export function detectBullishDivergences(
-  candles: OHLC[],
+  candles: OHLCVT[],
   indicator: number[],
   lookBack = 5,
   minDiffPct = 0.003
 ): Divergence[] {
-  const prices = candles.map(c => c.close)
+  const prices = candles.map(c => c.c)
   const { troughs: priceTroughs } = findExtrema(prices, lookBack)
   // const { troughs: indTroughs } = findExtrema(indicator, lookBack)
   const divs: Divergence[] = []
@@ -610,7 +610,7 @@ export function detectBullishDivergences(
   return divs
 }
 
-export function directionalAgreement(btc: OHLC[] | CoinMapData["heiken"][], coin: OHLC[] | CoinMapData["heiken"][], returnCount: number, length: number) {
+export function directionalAgreement(btc: OHLCVT[] | CoinMapData["heiken"][], coin: OHLCVT[] | CoinMapData["heiken"][], returnCount: number, length: number) {
   const results: number[] = []
   let delayedCoin = [...coin].slice(-length)
   const Btc = [...btc].slice(-length)
@@ -619,8 +619,8 @@ export function directionalAgreement(btc: OHLC[] | CoinMapData["heiken"][], coin
     let same = 0;
     const total = Math.min(Btc.length, delayedCoin.length);
     for (let i = 0; i < total; i++) {
-      const dirBTC = Btc[i].close > Btc[i].open ? 1 : Btc[i].close < Btc[i].open ? -1 : 0;
-      const dirCoin = delayedCoin[i].close > delayedCoin[i].open ? 1 : delayedCoin[i].close < delayedCoin[i].open ? -1 : 0;
+      const dirBTC = Btc[i].c > Btc[i].o ? 1 : Btc[i].c < Btc[i].o ? -1 : 0;
+      const dirCoin = delayedCoin[i].c > delayedCoin[i].o ? 1 : delayedCoin[i].c < delayedCoin[i].o ? -1 : 0;
       if (dirBTC === dirCoin) same++;
     }
     results.push(+(same / total).toFixed(2)); // percentage of same-direction moves
@@ -629,27 +629,293 @@ export function directionalAgreement(btc: OHLC[] | CoinMapData["heiken"][], coin
 
 }
 
-export function calculateEfficiencyRatio(data: OHLCV[], period: number): number | null {
-  if (data.length < period) {
-    console.error("Not enough data for the given period.");
-    return null;
-  }
+export function calculateEfficiencyRatio(closes: number[], period: number): number | null {
+  if (closes.length <= period) return null;
 
-  // Get closing prices for simplicity
-  const closes = data.map(d => d.close);
+  // const closes = data.map(d => d.c);
 
-  const startIndex = data.length - period;
-  const endIndex = data.length - 1;
+  const end = closes.length - 1;
+  const start = end - period;
 
-  const change = Math.abs(closes[endIndex] - closes[startIndex]);
+  // Kaufman's direction
+  const direction = Math.abs(closes[end] - closes[start]);
 
+  // Kaufman's volatility
   let volatility = 0;
-  for (let i = startIndex + 1; i <= endIndex; i++) {
-    volatility += Math.abs(closes[i] - closes[i - 1]);
+  for (let i = start; i < end; i++) {
+    volatility += Math.abs(closes[i + 1] - closes[i]);
   }
 
   if (volatility === 0) return 0;
+  return +(direction / volatility).toFixed(2);
+}
 
-  const efficiencyRatio = change / volatility;
-  return efficiencyRatio;
+// externalER is a function the user provides:
+// externalER(closes: number[], length: number) => number
+
+// export function computeKAMA({
+//   ohlc,
+//   fastLength = 2,
+//   slowLength = 30,
+//   highPassPeriod = 0,
+// }: {
+//   ohlc: OHLCVT[];
+//   fastLength?: number;
+//   slowLength?: number;
+//   highPassPeriod?: number;
+// }): number | null {
+
+//   const closes = ohlc.map(c => c.c);
+//   const len = closes.length;
+//   if (len < Math.max(fastLength, slowLength) + 2) return null;
+
+//   // TradingView smoothing constants
+//   const fastSC = 2 / (fastLength + 1);
+//   const slowSC = 2 / (slowLength + 1);
+
+//   // Apply optional high-pass filter (TradingView style)
+//   let hpCloses = closes;
+//   if (highPassPeriod > 0) {
+//     hpCloses = highPassFilter(closes, highPassPeriod);
+//   }
+
+//   // Efficiency Ratio from user-defined function
+//   const er = calculateEfficiencyRatio(hpCloses, slowLength);
+
+//   // TradingView smoothing constant
+//   const sc = Math.pow(er * (fastSC - slowSC) + slowSC, 2);
+
+//   // Now compute actual KAMA series iteratively
+//   let kama = hpCloses[0];
+//   for (let i = 1; i < hpCloses.length; i++) {
+//     kama = kama + sc * (hpCloses[i] - kama);
+//   }
+
+//   return +(kama).toFixed(10);
+// }
+
+// // --- High-pass filter similar to TradingView’s method ---
+// function highPassFilter(values: number[], period: number): number[] {
+//   if (period < 1) return values.slice();
+//   const alpha = (Math.cos(2 * Math.PI / period) + Math.sin(2 * Math.PI / period) - 1) /
+//     Math.cos(2 * Math.PI / period);
+//   const out = [];
+//   out[0] = values[0];
+//   for (let i = 1; i < values.length; i++) {
+//     out[i] = alpha * (out[i - 1] + values[i] - values[i - 1]);
+//   }
+//   return out;
+// }
+
+
+export function computeFDI(ohlc: OHLCVT[], length: number = 100): number | null {
+
+  const closes = ohlc.map(c => c.c);
+  const len = closes.length;
+
+  if (len < length + 1) return null;
+
+  const start = len - length;
+
+  // Calculate total price path distance
+  let totalDist = 0;
+  for (let i = start + 1; i < len; i++) {
+    totalDist += Math.abs(closes[i] - closes[i - 1]);
+  }
+
+  if (totalDist === 0) return 1.0; // perfectly flat → lowest fractal dimension
+
+  const n = length;
+  const fdi = (Math.log(n) - Math.log(totalDist)) / Math.log(n);
+
+  return fdi;
+}
+
+
+// TypeScript: compute only the last KAMA value (TradingView-style, simplified ER)
+// - Ignores the dominant-cycle spectral code you posted (per your request).
+// - Parameters:
+//    * ohlc: OHLC array {open, high, low, close}[]
+//    * length: KAMA seeding length (SMA seed) and ER lookback
+//    * fastLength: fast EMA length used inside KAMA
+//    * slowLength: slow EMA length used inside KAMA
+//    * highPassPeriod: optional high-pass period (0 = no HP filter)
+// - Returns: last KAMA value or null if insufficient data.
+
+
+export function computeKama({
+  ohlc,
+  length = 14,
+  fastLength = 2,
+  slowLength = 30,
+  highPassPeriod = 0
+}: {
+  ohlc: OHLCVT[];
+  length?: number;
+  fastLength?: number;
+  slowLength?: number;
+  highPassPeriod?: number;
+}): number | null {
+  if (!Array.isArray(ohlc) || ohlc.length === 0) return null;
+
+  const closes = ohlc.map((c) => c.c);
+  const n = closes.length;
+
+  // Need at least `length` bars to seed SMA
+  if (n < length) return null;
+
+  // High-pass filter (IIR used commonly in Pine scripts)
+  function highPassFilter(values: number[], period: number): number[] {
+    if (period <= 0 || values.length === 0) return values.slice();
+    const w = (2 * Math.PI) / period;
+    const cosw = Math.cos(w);
+    const sinw = Math.sin(w);
+    // alpha formula commonly used in Pine high-pass implementations
+    const alpha = (cosw + sinw - 1) / cosw;
+    const out = new Array(values.length);
+    out[0] = values[0];
+    for (let i = 1; i < values.length; i++) {
+      out[i] = alpha * (out[i - 1] + values[i] - values[i - 1]);
+    }
+    return out;
+  }
+
+  const hpCloses = highPassPeriod > 0 ? highPassFilter(closes, highPassPeriod) : closes.slice();
+
+  // Seed KAMA with SMA of first `length` hpCloses
+  let sum = 0;
+  for (let i = 0; i < length; i++) sum += hpCloses[i];
+  let prevKama = sum / length;
+
+  // Precompute fast/slow smoothing constants
+  const fastest = 2 / (fastLength + 1);
+  const slowest = 2 / (slowLength + 1);
+
+  // Iterate from seed index to end recalculating ER and SC per bar
+  // start at index = length (next bar after seed)
+  for (let i = length; i < n; i++) {
+    // ER lookback length: use `length` (same as KAMA seed) but ensure we have enough bars
+    const erLen = Math.min(length, i); // i is at least length, so erLen >= length, safe
+    const startIdx = i - erLen;
+    // Compute numerator = abs(price[i] - price[i - erLen])
+    const change = Math.abs(hpCloses[i] - hpCloses[startIdx]);
+    // Compute denominator = sum of abs diff over window (i - erLen + 1 .. i)
+    let volatility = 0;
+    for (let k = startIdx + 1; k <= i; k++) {
+      volatility += Math.abs(hpCloses[k] - hpCloses[k - 1]);
+    }
+    const er = volatility === 0 ? 0 : change / volatility; // ER in [0,1]
+    const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+    // KAMA update using hpCloses value
+    prevKama = prevKama + sc * (hpCloses[i] - prevKama);
+  }
+
+  return prevKama;
+}
+
+export function kamaWithHighPassC(
+  closes: number[],
+  fastLength: number,
+  slowLength: number,
+  hpLength: number,
+  length: number
+): number | null {
+  if (closes.length < hpLength + length) return null;
+
+  const hp = new Array(closes.length).fill(0);
+  const sma = (arr: number[], start: number, period: number) => {
+    let s = 0;
+    for (let i = start - period + 1; i <= start; i++) s += arr[i];
+    return s / period;
+  };
+
+  for (let i = hpLength - 1; i < closes.length; i++) {
+    hp[i] = closes[i] - sma(closes, i, hpLength);
+  }
+
+  return computeKamaFromSeries(hp, closes, fastLength, slowLength, length);
+}
+export function kamaWithHighPassA(
+  closes: number[],
+  fastLength: number,
+  slowLength: number,
+  hpLength: number,
+  length: number
+): number | null {
+  if (closes.length < Math.max(length + 2, hpLength + 2)) return null;
+
+  const hp: number[] = new Array(closes.length).fill(0);
+
+  const alpha = (Math.cos(2 * Math.PI / hpLength) + Math.sin(2 * Math.PI / hpLength) - 1) / Math.cos(2 * Math.PI / hpLength);
+
+  for (let i = 2; i < closes.length; i++) {
+    const v = closes[i];
+    const v1 = closes[i - 1];
+    const v2 = closes[i - 2];
+
+    hp[i] =
+      (1 - alpha / 2) ** 2 * (v - 2 * v1 + v2) +
+      2 * (1 - alpha) * hp[i - 1] -
+      (1 - alpha) ** 2 * hp[i - 2];
+  }
+
+  return computeKamaFromSeries(hp, closes, fastLength, slowLength, length);
+}
+
+export function kamaWithHighPassB(
+  closes: number[],
+  fastLength: number,
+  slowLength: number,
+  hpLength: number,
+  length: number
+): number | null {
+  if (closes.length < length + 1) return null;
+
+  const hp = new Array(closes.length).fill(0);
+  const alpha = 2 / (hpLength + 1);
+
+  for (let i = 1; i < closes.length; i++) {
+    hp[i] = alpha * (hp[i - 1] + closes[i] - closes[i - 1]);
+  }
+
+  return computeKamaFromSeries(hp, closes, fastLength, slowLength, length);
+}
+
+function computeKamaFromSeries(
+  hp: number[],
+  closes: number[],
+  fastLength: number,
+  slowLength: number,
+  length: number
+): number | null {
+  const n = closes.length;
+  const kama = new Array(n).fill(0);
+
+  // Efficiency Ratio (ER)
+  const calcER = (i: number) => {
+    if (i < length) return 0;
+
+    const change = Math.abs(hp[i] - hp[i - length]);
+    let volatility = 0;
+    for (let x = i - length + 1; x <= i; x++) {
+      volatility += Math.abs(hp[x] - hp[x - 1]);
+    }
+
+    return volatility === 0 ? 0 : change / volatility;
+  };
+
+  const fastSC = 2 / (fastLength + 1);
+  const slowSC = 2 / (slowLength + 1);
+
+  kama[length] = closes[length];
+
+  for (let i = length + 1; i < n; i++) {
+    const er = calcER(i);
+    const sc = Math.pow(er * (fastSC - slowSC) + slowSC, 2);
+
+    kama[i] = kama[i - 1] + sc * (closes[i] - kama[i - 1]);
+  }
+
+  return kama[n - 1];
 }

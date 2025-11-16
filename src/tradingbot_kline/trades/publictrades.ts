@@ -1,5 +1,5 @@
 
-import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "../api-client";
+import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "../api";
 import { calculateEMA } from "../indicators";
 import { drawChart, getKey } from "../utils";
 import { coinsMap } from "../candles_Process";

@@ -1,6 +1,7 @@
 {
   "scripts": {
-    "start": "bun   src/tradingbot_kline/main.ts "
+    "start": "bun   src/tradingbot_kline/main.ts ",
+    "backtest": "bun  --inspect src/tradingbot_kline/backTest/main.ts "
   },
   "dependencies": {
     "@types/asciichart": "^1.5.8",
@@ -8,7 +9,7 @@
     "@types/node-telegram-bot-api": "^0.64.12",
     "asciichart": "^1.5.25",
     "blessed": "^0.1.81",
-    "bybit-api": "^4.4.0",
+    "bybit-api": "4.3.2",
     "dotenv": "^17.2.3",
     "jiti": "^2.6.1",
     "node-telegram-bot-api": "^0.66.0",

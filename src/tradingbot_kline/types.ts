@@ -26,12 +26,12 @@ export interface KlineData {
   confirm: boolean; // Whether the candle is closed
 }
 export interface OHLC {
-  open: number
-  high: number;
-  low: number;
-  close: number;// Whether the candle is closed
+  o: number
+  h: number;
+  l: number;
+  c: number;// Whether the candle is closed
 }
-export interface OHLCV extends OHLC { volume: number }
+export interface OHLCVT extends OHLC { v: number, t: number }
 
 export interface BreakoutSignal {
   symbol: string;
@@ -115,6 +115,7 @@ export interface indicators {
   er: number,
   // adx: number,
   atr: number,
+  fdi: number,
   // heikenAtr: number
   /* trend14: "long" | "short", */
   // trend: "bullish" | "bearish",
@@ -131,10 +132,14 @@ export interface indicators {
     //   long: number,
     //   Short: number,
     // },
+    ka: {
+      short: number,
+      long: number
+    }
     e: {
       medium: number,
       long: number,
-      Short: number,
+      short: number,
     },
     sm: {
       long: number
@@ -152,7 +157,7 @@ export interface indicators {
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
 
 export interface CoinMapData {
-  kline: OHLCV,
+  kline: OHLCVT,
   indicators?: indicators,
   trades?: trades,
   heiken?: OHLC

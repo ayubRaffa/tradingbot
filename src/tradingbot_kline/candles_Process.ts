@@ -47,7 +47,7 @@ export function updateHistory(
       MA.KA.short.fast,
       MA.KA.short.slow,
       48,
-      14
+      30
     )
     console.log("🚀 ~ updateHistory ~ shortKama:", key, shortKama)
     const longKama = kamaWithHighPassB(
@@ -71,16 +71,16 @@ export function updateHistory(
         // rsi,
         ma: {
           e: {
-            short: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.short),
-            medium: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.medium),
-            long: getEMA(klinesHistory, MA.E.long, history[history.length - 1]?.indicators?.ma.e.long),
+            s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.short),
+            m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.medium),
+            l: getEMA(klinesHistory, MA.E.long, history[history.length - 1]?.indicators?.ma.e.l),
           },
           ka: {
-            long: longKama,
-            short: shortKama
+            l: longKama,
+            s: shortKama
           },
           sm: {
-            long: getSMMA(klinesHistory, MA.SM.long, history[history.length - 1]?.indicators?.ma.sm.long),
+            l: getSMMA(klinesHistory, MA.SM.long, history[history.length - 1]?.indicators?.ma.sm.long),
           }
         },
         // ma: {

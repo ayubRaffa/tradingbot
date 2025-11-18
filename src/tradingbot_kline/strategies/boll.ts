@@ -7,7 +7,7 @@ import { getKey } from "tradingbot_kline/utils";
 
 
 
-export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapData[], start?: number): Promise<Strategies["name"]> {
+export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
 
     const [{ indicators: { atr, band }, kline, heiken }, , firstCandle] = candlesHistory.slice(-3)
 
@@ -16,7 +16,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
             if (firstCandle.heiken.c > band.lower && heiken.o < band.lower) {
 
                 const vwmaList = candlesHistory.slice(-30).map(e => e.indicators.band.sma)
-                const emaList = candlesHistory.slice(-30).map(e => e.indicators.ma.e.long)
+                const emaList = candlesHistory.slice(-30).map(e => e.indicators.ma.e.l)
 
                 let largestPoint = 0
                 emaList.forEach((ema, i) => {
@@ -28,7 +28,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
                     const intervalHigh = "60" as const
 
                     await Promise.all([
-                        GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { start: start - 200 * 60 * 1000 } }),
+                        GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end:kline.t } }),
                         // GetKlineHistory(intervalMedium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true }),
                     ])
 
@@ -38,7 +38,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
 
                     const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
 
-                    if (highFrameCandle.indicators?.ma.e.short > highFrameCandle.indicators?.ma.e.long) {
+                    if (highFrameCandle.indicators?.ma.e.s > highFrameCandle.indicators?.ma.e.l) {
                         //todo
                         if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.008) {
 

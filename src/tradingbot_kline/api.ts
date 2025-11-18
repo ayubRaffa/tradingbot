@@ -4,7 +4,7 @@
 
 import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
-import { OHLCVT, TickerData } from './types';
+import { intervals, OHLCVT, TickerData } from './types';
 import logger from './logger';
 // import { isNoisyMarket } from './regime';
 import { coinsMap, updateHistory } from './candles_Process';
@@ -144,7 +144,7 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | "60" | "240" | "D",
+export async function GetKlineHistory(interval: intervals,
     options?: {
         limit?: number,
         symbols?: string[],
@@ -162,7 +162,7 @@ export async function GetKlineHistory(interval: "1" | "3" | "5" | "15" | "30" | 
     try {
         const S = options?.symbols || monitoredSymbols
         const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
-       
+
 
         // await f(S)
         async function f(slice: string[]) {

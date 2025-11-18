@@ -97,7 +97,7 @@ function computeCandle(symbol: string) {
     const state = cvdStates.get(symbol);
     const [closePrice] = coinsMap.get(getKey(symbol)).slice(-1)
     for (const t of state.trades) {
-        if (t.size * closePrice.kline.close > volume_threshold) {
+        if (t.size * closePrice.kline.c > volume_threshold) {
             state.cvd += t.side === "Buy" ? t.size : -t.size;
             state.vd += t.side === "Buy" ? t.size : -t.size;
         }

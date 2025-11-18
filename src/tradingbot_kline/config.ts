@@ -17,8 +17,8 @@ export const BOT_CONFIG = {
       long: 150
     },
     KA: {
-      long: { fast: 12, slow: 30 },
-      short: { fast: 3, slow: 30 }
+      long: { fast: 11, slow: 30 },
+      short: { fast: 6, slow: 30 }
     }
   },
 } as const

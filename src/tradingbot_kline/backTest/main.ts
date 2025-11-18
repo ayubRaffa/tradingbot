@@ -3,22 +3,27 @@ import { coinsMap } from "tradingbot_kline/candles_Process";
 import { BOT_CONFIG } from "tradingbot_kline/config";
 import { ZeroTradesAvg } from "tradingbot_kline/regime";
 import { oversoldStrategy } from "tradingbot_kline/strategies/boll";
-import { movingAverageX3Strategy } from "tradingbot_kline/strategies/ma3";
+import { movingAverageX3Strategy, movingAverageX_KAMAStrategy } from "tradingbot_kline/strategies/ma3";
 import { Strategies } from "tradingbot_kline/trades/types";
+import { intervals } from "tradingbot_kline/types";
 import { addObjectToFile, getKey, getSymbol, WriteTextFile } from "tradingbot_kline/utils";
 
 
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
 const baseDate = 1763323397148
-const start = baseDate - 3 * 24 * 60 * 60 * 1000 // 16 _ 11
 
+const end = (interval: intervals, next: number = 0) => baseDate - 1000 * +interval * 60 * 1000 * next
 
+// console.log(new Date(prev1000("1")),
+//     new Date(prev1000("1", 1)),
+//     new Date(prev1000("1", 2)))
+// process.exit()
 const results: Record<Strategies["name"], { BE: number, SL: number }> | null = null
 
 
 console.log('🚀 Starting back Monitor...\n');
 
-async function fetchHistory(): Promise<boolean> {
+async function fetchHistory(page: number = 0): Promise<boolean> {
     try {
 
         // Get initial symbols
@@ -36,15 +41,13 @@ async function fetchHistory(): Promise<boolean> {
         await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, {
             debug: true,
             backTest: {
-                start,
-                end: start + 24 * 60 * 60 * 1000,
+                end: end(BOT_CONFIG.KLINE_INTERVAL, page),
             },
             limit: 1000
 
         })
 
-        WriteTextFile(baseDate.toString(), JSON.stringify(Array.from(coinsMap.entries())))
-        process.exit()
+
         console.log(`
   ${monitoredSymbols.length}
   `)
@@ -91,15 +94,15 @@ async function startBackTesting(nextMin: number = 0) {
         const symbol = getSymbol(key)
 
 
-        const s = await movingAverageX3Strategy(symbol, subject, start + (BOT_CONFIG.LIMIT_HISTORY + nextMin) * 60 * 1000)
-        // || await oversoldStrategy(symbol, subject, start)
-        // || await movingAverageXStrategy(symbol, c)
+        const s = await movingAverageX3Strategy(symbol, subject)
+            || await oversoldStrategy(symbol, subject)
+            || await movingAverageX_KAMAStrategy(symbol, subject)
         // || await testStrategy(symbol, c) await OverSoldStrategy(symbol, c)
 
 
         if (s) Candidates.push({ str: s, symbol });
 
-        (["1", "3", "5", "15", "30", "60", "240"]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
+        (["1", "3", "5", "15", "30", "60", "240"] as intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
         })
 
@@ -161,20 +164,13 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 }
 
 (async function () {
-    const isFetched = await fetchHistory()
-    if (isFetched) {
-        startBackTesting()
+
+    for (let i = 0; i < 2; i++) {
+        await fetchHistory(i)
     }
+    // startBackTesting()
 })()
 
 
 
 
-
-
-function getRandomTimestamp(): number {
-    const now = Date.now() - 24 * 60 * 60 * 1000;
-    const NDaysAgo = now - 2 * 24 * 60 * 60 * 1000; // milliseconds in 2 days
-    const randomTime = Math.random() * (now - NDaysAgo) + NDaysAgo;
-    return +randomTime.toFixed(0);
-}

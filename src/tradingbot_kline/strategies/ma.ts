@@ -13,11 +13,11 @@ import { Market } from "tradingbot_kline/regime"
 
 
 function isGoldenCross(symbol: string, ma: indicators["ma"], forthPrev: indicators["ma"], atr: number) {
-    // if (ma.e.medium >= ma.sm.long && forthPrev.e.medium < forthPrev.sm.long) return true
+    // if (ma.e.m >= ma.sm.l && forthPrev.e.m < forthPrev.sm.l) return true
     if (
-        (ma.e.medium < ma.sm.long
-            && ma.sm.long - ma.e.medium < atr
-            && ma.e.medium - forthPrev.e.medium > atr * 0.5)
+        (ma.e.m < ma.sm.l
+            && ma.sm.l - ma.e.m < atr
+            && ma.e.m - forthPrev.e.m > atr * 0.5)
     ) {
         // traderBoy().send(` preGolderCross symbol: ${symbol}`);
         return true
@@ -38,8 +38,8 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
             //* golden cross accrued
             if (isGoldenCross(symbol, ma, fifthHistory.indicators.ma, atr)) {
 
-                const mediumEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.e.medium)
-                const longSmmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.sm.long)
+                const mediumEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.e.m)
+                const longSmmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.sm.l)
 
                 let largestPoint = 0
                 longSmmaList.forEach((longSmma, i) => {
@@ -49,7 +49,7 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                 //* filter 1
                 if (largestPoint > atr * 2) {
 
-                    const longEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.e.long)
+                    const longEmaList = candlesHistory.slice(-50).map(e => e.indicators.ma.e.l)
                     largestPoint = 0
                     longEmaList.forEach((longEma, i) => {
                         largestPoint = Math.max(Math.abs(longEma - longSmmaList[i]), largestPoint)
@@ -73,11 +73,11 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                         const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
 
                         //* high frame atr
-                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.C >= 0.005) {
+                        if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.005) {
 
 
                             //* trend
-                            if (highFrameCandle.indicators?.ma.e.short > highFrameCandle.indicators?.ma.e.medium) {
+                            if (highFrameCandle.indicators?.ma.e.s > highFrameCandle.indicators?.ma.e.m) {
 
 
 
@@ -99,19 +99,19 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
                             }
                             // else traderBoy().send(`
                             // symbol: ${symbol}
-                            // smma: ${ma.sm.long}
+                            // smma: ${ma.sm.l}
                             // medium > short`);
 
                         }
                         // else traderBoy().send(`
                         // symbol: ${symbol}
-                        // smma: ${ma.sm.long}
+                        // smma: ${ma.sm.l}
                         // atr / close < 0.008`);
 
 
                         // else traderBoy().send(`
                         // : ${symbol}
-                        // kline.C - ma.ema.medium > atr * 4 ${kline.C - ma.e.medium}
+                        // kline.C - ma.ema.m > atr * 4 ${kline.C - ma.e.m}
                         // atr ${atr}`);
                     }
                     // else traderBoy().send(`largest 2 isWide: ${largestPoint > atr} ${symbol}`)

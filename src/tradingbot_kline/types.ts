@@ -13,6 +13,8 @@ export interface Instruments {
   maxOrderAmt: number
 }
 
+export type intervals = "1" | "3" | "5" | "15" | "30" | "60" | "240" | "D"
+
 export interface KlineData {
   symbol: string;
   interval: string;
@@ -133,16 +135,16 @@ export interface indicators {
     //   Short: number,
     // },
     ka: {
-      short: number,
-      long: number
+      s: number,
+      l: number
     }
     e: {
-      medium: number,
-      long: number,
-      short: number,
+      m: number,
+      l: number,
+      s: number,
     },
     sm: {
-      long: number
+      l: number
     }
   },
 

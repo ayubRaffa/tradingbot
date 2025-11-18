@@ -882,6 +882,7 @@ export function kamaWithHighPassB(
   return computeKamaFromSeries(hp, closes, fastLength, slowLength, length);
 }
 
+//todo median as source
 function computeKamaFromSeries(
   hp: number[],
   closes: number[],

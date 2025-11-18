@@ -8,10 +8,15 @@ import { CoinMapData } from "../types"
 import { getKey } from "../utils"
 
 
+const intervals = {
+    "1": {
+        high: "60",
+        medium: "15",
+    },
+} as const
 
 
-
-export async function movingAverageX3Strategy(symbol: string, candlesHistory: CoinMapData[], end?: number): Promise<Strategies["name"]> {
+export async function movingAverageX3Strategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
 
     try {
         let failStep = ''
@@ -20,87 +25,59 @@ export async function movingAverageX3Strategy(symbol: string, candlesHistory: Co
 
 
         //* golden cross accrued
-        if (lastHistory.indicators.ma.e.short > lastHistory.indicators.ma.e.medium
-            && thirdHistory.indicators.ma.e.short < thirdHistory.indicators.ma.e.medium
-            && fifthHistory.indicators.ma.e.short < fifthHistory.indicators.ma.e.medium
+        if (lastHistory.indicators.ma.e.s > lastHistory.indicators.ma.e.m
+            && thirdHistory.indicators.ma.e.s < thirdHistory.indicators.ma.e.m
+            && fifthHistory.indicators.ma.e.s < fifthHistory.indicators.ma.e.m
         ) {
 
 
-            if (candlesHistory.slice(-7).find(e => e.indicators.er > 0.25)) {
-                const intervalHigh = "30" as const
-                const intervalMedium = "5" as const
 
-                await Promise.all([
-                    GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end } }),
-                    GetKlineHistory(intervalMedium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end } }),
-                ])
+            const intervalHigh = intervals["1"].high
+            const intervalMedium = intervals["1"].medium
 
-
-                //* regime check
-                const keyHigh = getKey(symbol, intervalHigh)
-
-                const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
-
-                //* high frame atr
-                //todo
-                if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.007) {
+            await Promise.all([
+                GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end:lastHistory.kline.t } }),
+                GetKlineHistory(intervalMedium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end:lastHistory.kline.t } }),
+            ])
 
 
-                    //* trend
-                    if (highFrameCandle.indicators?.ma.e.short > highFrameCandle.indicators?.ma.e.medium) {
+            //* regime check
+            const keyHigh = getKey(symbol, intervalHigh)
+
+            const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
+
+            //* high frame atr
+
+            //todo
+            if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.007) {
+
+
+                //* trend
+                if (highFrameCandle.indicators?.ma.e.s > highFrameCandle.indicators?.ma.e.m) {
 
 
 
-                        const keyMedium = getKey(symbol, intervalMedium)
-                        const MediumFrameCandle = coinsMap.get(keyMedium).slice(-1)[0]
+                    const keyMedium = getKey(symbol, intervalMedium)
+                    const MediumFrameState = coinsMap.get(keyMedium)
+                    const lastMediumFrameCandle = MediumFrameState.slice(-1)[0]
 
 
-                        // if (MediumFrameCandle.indicators.er > 0.2) {
-                        // 
-                        // }
-                        // else {
-                        failStep = "mediumframe er"
-                        // traderBoy().send(`
-                        //     symbol: ${symbol}
-                        //         er 5 : ${MediumFrameCandle.indicators.er}
-                        //             `);
-                        // }
+                    if (MediumFrameState.slice(-5).find(e => e.indicators.er > 0.25)) {
 
-                        return 'movingAverageX2'
+                        if (lastHistory.indicators.atr / lastMediumFrameCandle.indicators.atr > 0.3) {
 
 
-                    } else {
-                        failStep = "highframe trend"
-                    }
-                } else {
-                    failStep = "highframe atr"
-                }
+                            return 'movingAverageX2'
 
-                // else traderBoy().send(`
-                // symbol: ${symbol}
-                // smma: ${ma.sm.long}
-                // atr / close < 0.008`);
+                        } else failStep = "lastHistory.indicators.atr / lastMediumFrameCandle.indicators.atr > 0.3"
+                    } else failStep = "er on mediumFrame"
+                } else failStep = "higherFrame trend"
 
-
-                // else traderBoy().send(`
-                // : ${symbol}
-                // kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
-                // atr ${atr}`);
-
-                // else traderBoy().send(`largest 2 isWide: ${largestPoint > atr} ${symbol}`)
-            } else {
-                failStep = "er<0.3"
-                traderBoy().send(`
-                    ${symbol}
-                    er: ${lastHistory.indicators.er} 
-                    ers : ${JSON.stringify(candlesHistory.slice(-7).map(e => e.indicators.er))}
-                    
-                    `);
-            }
+            } else failStep = "higherFrame atr"
 
         }
 
-        // console.log(failStep)
+        console.log("failStep", failStep, symbol)
 
         return null
 
@@ -112,7 +89,7 @@ export async function movingAverageX3Strategy(symbol: string, candlesHistory: Co
 
     }
 }
-export async function movingAverageX_KAMAStrategy(symbol: string, candlesHistory: CoinMapData[], end?: number): Promise<Strategies["name"]> {
+export async function movingAverageX_KAMAStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
 
     try {
         let failStep = ''
@@ -121,46 +98,55 @@ export async function movingAverageX_KAMAStrategy(symbol: string, candlesHistory
 
 
         //* golden cross accrued
-        if (lastHistory.indicators.ma.ka.short > lastHistory.indicators.ma.ka.long
-            && thirdHistory.indicators.ma.ka.short < thirdHistory.indicators.ma.ka.long
-            && fifthHistory.indicators.ma.ka.short < fifthHistory.indicators.ma.ka.long
+        if (lastHistory.indicators.ma.ka.s > lastHistory.indicators.ma.ka.l
+            && thirdHistory.indicators.ma.ka.s < thirdHistory.indicators.ma.ka.l
+            && fifthHistory.indicators.ma.ka.s < fifthHistory.indicators.ma.ka.l
         ) {
 
 
 
-            const intervalHigh = "30" as const
-            const intervalMedium = "5" as const
+            const intervalHigh = intervals["1"].high
+            const intervalMedium = intervals["1"].medium
 
             await Promise.all([
-                GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end } }),
-                // GetKlineHistory(intervalMedium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end } }),
+                GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } }),
+                GetKlineHistory(intervalMedium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } }),
             ])
 
 
             //* regime check
             const keyHigh = getKey(symbol, intervalHigh)
+            const keyMedium = getKey(symbol, intervalMedium)
 
             const highFrameState = coinsMap.get(keyHigh)
             const highFrameCandle = highFrameState.slice(-1)[0]
 
             //* high frame atr
             //todo
-            if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.007) {
+            if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.009) {
 
 
                 //* trend
-                if (highFrameCandle.indicators?.ma.e.medium > highFrameCandle.indicators?.ma.e.long) {
+                if (highFrameCandle.indicators?.ma.e.m > highFrameCandle.indicators?.ma.e.l) {
 
                     if (highFrameState.slice(-5).find(e => e.indicators.er > 0.20)) {
 
 
-                        // const keyMedium = getKey(symbol, intervalMedium)
-                        // const MediumFrameCandle = coinsMap.get(keyMedium).slice(-1)[0]
+                        // const keym = getKey(symbol, intervalm)
+                        const MediumFrameState = coinsMap.get(keyMedium)
+                        const lastMediumFrameCandle = MediumFrameState.slice(-1)[0]
 
 
+                        if (MediumFrameState.slice(-5).find(e => e.indicators.er > 0.25)) {
+
+                            if (lastHistory.indicators.atr / lastMediumFrameCandle.indicators.atr > 0.3) {
 
 
-                        return 'movingAverageX_KAMA'
+                                return 'movingAverageX_KAMA'
+
+                            } else failStep = "lastHistory.indicators.atr / lastMediumFrameCandle.indicators.atr > 0.3"
+                        } else failStep = "er on mediumFrame"
+
 
                     }
 
@@ -179,7 +165,7 @@ export async function movingAverageX_KAMAStrategy(symbol: string, candlesHistory
 
             // else traderBoy().send(`
             // : ${symbol}
-            // kline.close - ma.ema.medium > atr * 4 ${kline.close - ma.e.medium}
+            // kline.close - ma.ema.m > atr * 4 ${kline.close - ma.e.m}
             // atr ${atr}`);
 
             // else traderBoy().send(`largest 2 isWide: ${largestPoint > atr} ${symbol}`)
@@ -187,7 +173,7 @@ export async function movingAverageX_KAMAStrategy(symbol: string, candlesHistory
 
         }
 
-        // console.log(failStep)
+        console.log("failStep", failStep, symbol, "movingAverageX_KAMA")
 
         return null
 

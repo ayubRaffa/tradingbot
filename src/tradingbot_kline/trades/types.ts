@@ -3,7 +3,13 @@
  */
 
 export interface Strategies {
-  name: "oversold" |"oversold_Er"| "breakOut" | "movingAverageX2" | "movingAverageX" | "movingAverageX_KAMA"
+  name: "oversold"
+  | "oversold_Er"
+  | "breakOut"
+  | "movingAverageX2"
+  | "movingAverageX"
+  | "movingAverageX_KAMA"
+  | "custom"
 }
 
 export interface TradeValues {

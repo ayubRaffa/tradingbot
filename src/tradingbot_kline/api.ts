@@ -168,7 +168,7 @@ export async function GetKlineHistory(interval: intervals,
         const S = options?.symbols || monitoredSymbols
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
-        const run = limitConcurrency(3);
+        const run = limitConcurrency(8);
         // await f(S)
         async function processSymbol(symbol: string) {
 
@@ -223,6 +223,7 @@ export async function GetKlineHistory(interval: intervals,
                     const key = getKey(symbol, interval)
 
                     // if (options?.debug)
+                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
 
                     const klines = candlesList.map(k => klineData(k)).reverse()

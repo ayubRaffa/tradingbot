@@ -7,6 +7,7 @@ import {
   calculateEfficiencyRatio,
   getSMMA,
   computeKAMASimple,
+  calcFDI,
 } from "./indicators";
 import { CoinMapData, KlineAlert, OHLCVT } from "./types";
 
@@ -43,34 +44,34 @@ export function updateHistory(
       fastLength: MA.KA.short.fast,
       slowLength: MA.KA.short.slow,
       length: MA.KA.short.length,
-      mode: "log",
+      mode: "raw",
     })
     const longKama = computeKAMASimple(klinesHistory.map(e => e.c), {
       fastLength: MA.KA.long.fast,
       slowLength: MA.KA.long.slow,
       length: MA.KA.long.length,
-      mode: "log",
+      mode: "raw",
     })
-    // const fdi = calcFDI(klinesHistory.map(e => e.c), 30)
+    const fdi = calcFDI(klinesHistory.map(e => e.c), 30)
     history.push({
       kline,
       heiken,
       indicators: {
-        er: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 50),
+        er: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 35),
         band: computeBollingerBandVWMA(klinesHistory, 150, 2.5),
         atr,
-        // fdi,
+        fdi,
         // ...calculateSupertrend(klinesHistory, atr, history[history.length - 2]?.indicators?.atr),
         // rsi,
         ma: {
           e: {
-            sh: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.sh),
+            s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.s),
             m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.m),
             l: getEMA(klinesHistory, MA.E.long, history[history.length - 1]?.indicators?.ma.e.l),
           },
           ka: {
             l: longKama,
-            sh: shortKama
+            s: shortKama
           },
           sm: {
             l: getSMMA(klinesHistory, MA.SM.long, history[history.length - 1]?.indicators?.ma.sm.l),

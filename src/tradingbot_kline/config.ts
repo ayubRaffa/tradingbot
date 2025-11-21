@@ -4,7 +4,7 @@
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 850_000, // Increased to $1M turnover to ensure high liquidity
-  MAX_MONITORED_SYMBOLS: 50, // Reduced to focus on top symbols
+  MAX_MONITORED_SYMBOLS: 2, // Reduced to focus on top symbols
   KLINE_INTERVAL: '1',
   LIMIT_HISTORY: 300,
   MA: {
@@ -17,8 +17,8 @@ export const BOT_CONFIG = {
       long: 150
     },
     KA: {
-      long: { fast: 10, slow: 30, length: 30 },
-      short: { fast: 5, slow: 30, length: 15 }
+      long: { fast: 12, slow: 30, length: 24 },
+      short: { fast: 4, slow: 30, length: 15 }
     }
   },
 } as const

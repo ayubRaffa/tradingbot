@@ -216,7 +216,7 @@ export async function handleTickers(res: tickersTopic) {
       //* exit on ma cross
       //todo
       const exit = strategy_conf.strategy === "movingAverageX" || strategy_conf.strategy === "movingAverageX2"
-        ? indicators.ma.e.sh <= indicators.ma.e.m
+        ? indicators.ma.e.s <= indicators.ma.e.m
         : strategy_conf.strategy === "oversold"
           ? kline.c < indicators.ma.e.m && kline.o > indicators.ma.e.m
           : false

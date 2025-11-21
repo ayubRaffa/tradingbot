@@ -86,17 +86,17 @@ import { getKey } from "tradingbot_kline/utils"
 export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
   try {
 
-    // let failStep = ""
+    let failStep = ""
 
     const lastHistory = candlesHistory[candlesHistory.length - 1]
 
-    if (lastHistory.indicators.ma.e.sh > lastHistory.indicators.ma.e.m) {
-      if (lastHistory.indicators.er >= 0.3) {
-        if (!(candlesHistory.slice(-20, -2).find(e => e.indicators.er >= 0.3))) {
+    if (lastHistory.indicators.ma.e.s > lastHistory.indicators.ma.e.m) {
+      if (candlesHistory.slice(-2).find(e => e.indicators.er >= 0.3)) {
+        if (!(candlesHistory.slice(-100, -3).find(e => e.indicators.er >= 0.25))) {
 
 
-          // await GetKlineHistory(intervals["1"].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } })
-          // const MediumFrameState = coinsMap.get(getKey(symbol, intervals["1"].medium))
+          // await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } })
+          // const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
 
           // if (MediumFrameState.slice(-1)[0].indicators.fdi < 1.5) {
 
@@ -108,7 +108,6 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
           //   console.log("failStep", failStep, symbol, "movingAverageX_KAMA")
 
 
-          return "breakOut"
         }
       }
     }

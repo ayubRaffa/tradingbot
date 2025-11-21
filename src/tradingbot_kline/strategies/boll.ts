@@ -26,20 +26,17 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
 
                 if (largestPoint > atr * 2) {
 
-                    const intervalHigh = "60" as const
 
                     await Promise.all([
-                        GetKlineHistory(intervalHigh, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: kline.t } }),
+                        GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: kline.t } }),
                         // GetKlineHistory(intervalMedium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true }),
                     ])
 
 
-                    //* regime check
-                    const keyHigh = getKey(symbol, intervalHigh)
 
-                    const highFrameCandle = coinsMap.get(keyHigh).slice(-1)[0]
+                    const highFrameCandle = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium)).slice(-1)[0]
 
-                    if (highFrameCandle.indicators?.ma.e.sh > highFrameCandle.indicators?.ma.e.l) {
+                    if (highFrameCandle.indicators?.ma.e.s > highFrameCandle.indicators?.ma.e.l) {
                         //todo
                         if (highFrameCandle.indicators.atr / highFrameCandle.kline.c >= 0.008) {
 
@@ -70,19 +67,15 @@ export async function oversold_ErStrategy(symbol: string, candlesHistory: CoinMa
             if (firstCandle.heiken.c > indicators.band.lower && heiken.o < indicators.band.lower) {
 
 
-
-
-
-
                 await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: kline.t } })
 
 
-                const mediumFrameCandle = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium)).slice(-1)[0]
+                const mediumFrame = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
+                const mediumFrameCandle = mediumFrame.slice(-1)[0]
+                if (mediumFrameCandle.indicators?.ma.e.s > mediumFrameCandle.indicators?.ma.e.m) {
 
-                if (mediumFrameCandle.indicators?.ma.e.sh > mediumFrameCandle.indicators?.ma.e.l) {
 
-
-                    if (candlesHistory.slice(-3).find(e => e.indicators.er >= 0.3)) {
+                    if (mediumFrame.slice(-5).find(e => e.indicators.er >= 0.3)) {
 
 
                         if (indicators.atr / mediumFrameCandle.indicators.atr >= 0.3) {
@@ -92,6 +85,61 @@ export async function oversold_ErStrategy(symbol: string, candlesHistory: CoinMa
                         }
                     }
                 }
+            }
+        }
+
+        return null
+
+    } catch (error) {
+        traderBoy().send(`error oversoldStrategy: ${error.toString()}`)
+        return null
+    }
+}
+export async function oversold_Er2Strategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+
+    const [{ indicators, kline, heiken }, , firstCandle] = candlesHistory.slice(-3)
+
+    try {
+        if (firstCandle.heiken.c > heiken.c && firstCandle.heiken.c > firstCandle.heiken.o) {
+            if (firstCandle.heiken.c > indicators.band.lower && heiken.o < indicators.band.lower) {
+
+
+                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: kline.t } })
+
+
+                const mediumFrame = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
+                const mediumFrameCandle = mediumFrame.slice(-1)[0]
+                if (mediumFrameCandle.indicators?.ma.e.s > mediumFrameCandle.indicators?.ma.e.l) {
+
+
+                    if (mediumFrame.slice(-5).find(e => e.indicators.er >= 0.3)) {
+
+
+
+                        return 'oversold_Er2'
+                    }
+                }
+            }
+        }
+
+        return null
+
+    } catch (error) {
+        traderBoy().send(`error oversoldStrategy: ${error.toString()}`)
+        return null
+    }
+}
+export async function oversold_Er1Strategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+
+    const [{ indicators, kline, heiken }, , firstCandle] = candlesHistory.slice(-3)
+
+    try {
+        if (firstCandle.heiken.c > heiken.c && firstCandle.heiken.c > firstCandle.heiken.o) {
+            if (firstCandle.heiken.c > indicators.band.lower && heiken.o < indicators.band.lower) {
+
+
+
+                return 'oversold_Er1'
             }
         }
 

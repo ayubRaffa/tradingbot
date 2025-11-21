@@ -1,7 +1,7 @@
 {
   "scripts": {
     "start": "bun   src/tradingbot_kline/main.ts ",
-    "backtest": "bun  --inspect src/tradingbot_kline/backTest/main.ts "
+    "backtest": "bun  src/tradingbot_kline/backTest/main.ts "
   },
   "dependencies": {
     "@types/asciichart": "^1.5.8",

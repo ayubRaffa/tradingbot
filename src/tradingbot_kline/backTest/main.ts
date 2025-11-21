@@ -1,8 +1,9 @@
 import { GetKlineHistory, getSymbols, monitoredSymbols } from "tradingbot_kline/api";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { BOT_CONFIG } from "tradingbot_kline/config";
-import { oversold_ErStrategy, oversoldStrategy } from "tradingbot_kline/strategies/boll";
+import { oversold_Er1Strategy, oversold_Er2Strategy, oversold_ErStrategy, oversoldStrategy } from "tradingbot_kline/strategies/boll";
 import { BreakOutStrategy } from "tradingbot_kline/strategies/breakOut";
+import { CustomStrategy } from "tradingbot_kline/strategies/custom";
 import { movingAverageX3Strategy, movingAverageX_KAMAStrategy } from "tradingbot_kline/strategies/ma3";
 import { Strategies } from "tradingbot_kline/trades/types";
 import { CoinMapData, intervals } from "tradingbot_kline/types";
@@ -17,7 +18,7 @@ const end = (interval: intervals, next: number = 0) => baseDate - 1000 * +interv
 //     new Date(prev1000("1", 1)),
 //     new Date(prev1000("1", 2)))
 // process.exit()
-type r = Record<Strategies["name"], { BE?: number, SL?: number, symbol?: string, periods?: number[], none?: number }>
+type r = Record<Strategies["name"], { BE?: number, SL?: number, none?: number }>
 
 const ResultsState = new Map<intervals, r>()
 
@@ -97,11 +98,14 @@ async function startBackTesting(nextMin: number, slice: string) {
         const symbol = getSymbol(key)
 
 
-        const s = await movingAverageX3Strategy(symbol, subject)
-            || await oversoldStrategy(symbol, subject)
-            || await movingAverageX_KAMAStrategy(symbol, subject)
-            || await oversold_ErStrategy(symbol, subject)
+        const s = await movingAverageX_KAMAStrategy(symbol, subject)
+            // || await oversoldStrategy(symbol, subject)
+            // || await movingAverageX3Strategy(symbol, subject)
+            // || await oversold_ErStrategy(symbol, subject)
             || await BreakOutStrategy(symbol, subject)
+        // || await CustomStrategy(symbol, subject)
+        // || await oversold_Er1Strategy(symbol, subject)
+        // || await oversold_Er2Strategy(symbol, subject)
 
 
         if (s) Candidates.push({ str: s, symbol });
@@ -151,26 +155,27 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
     console.log("🚀 ~ t ~ symbol:", candidate)
     const key = BOT_CONFIG.KLINE_INTERVAL
     if (!ResultsState.has(key)) ResultsState.set(key, {
-        oversold: null,
-        oversold_Er: null,
-        breakOut: null,
-        movingAverageX2: null,
-        movingAverageX: null,
-        movingAverageX_KAMA: null,
+        oversold: undefined,
+        oversold_Er: undefined,
+        breakOut: undefined,
+        movingAverageX2: undefined,
+        movingAverageX: undefined,
+        movingAverageX_KAMA: undefined,
+        custom: undefined
     })
 
     const results = ResultsState.get(key)
 
-    results[candidate.str] ||= { BE: 0, SL: 0, none: 0, periods: [], symbol: candidate.symbol }
+    results[candidate.str] ||= { BE: 0, SL: 0, none: 0 }
 
     const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
 
     const { c: entry, t: timestamp } = history[history.length + subjectIndexStart].kline
-    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 5)
+    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 4)
 
-    const exitCandle = history.slice(subjectIndexStart).find(e =>
-        e.kline.l <= entry + xPercent
-        || e.kline.h >= entry - xPercent
+    const exitCandle = history.slice(subjectIndexStart + 1).find(e =>
+        e.kline.l <= entry - xPercent
+        || e.kline.h >= entry + xPercent
     )
 
     if (!exitCandle) {
@@ -178,9 +183,9 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
         return
     }
 
-    const exitPeriod = exitCandle.kline.t - timestamp
+    // const exitPeriod = exitCandle.kline.t - timestamp
 
-    results[candidate.str].periods.push(exitPeriod)
+    // results[candidate.str].periods.push(+(exitPeriod / 1000).toFixed(0))
 
     if (exitCandle.kline.h >= entry + xPercent) {
         results[candidate.str].BE++
@@ -193,8 +198,9 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
     // await fetchHistory(0)
     // addObjectToFile("symbols", monitoredSymbols)
-    // addObjectToFile(`${i}_${BOT_CONFIG.KLINE_INTERVAL}`, entries)
-    entries = await ReadJsonFile("0_1") as [string, CoinMapData[]][]
+    // const entries = Array.from(coinsMap.entries())
+    // await addObjectToFile(`data_${0}_${BOT_CONFIG.KLINE_INTERVAL}`, entries)
+    entries = await ReadJsonFile(`data_${"0"}_${BOT_CONFIG.KLINE_INTERVAL}`) as [string, CoinMapData[]][]
     await startBackTesting(0, "0")
 
 })()

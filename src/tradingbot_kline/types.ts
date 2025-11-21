@@ -13,7 +13,7 @@ export interface Instruments {
   maxOrderAmt: number
 }
 
-export type intervals = "1" | "3" | "5" | "15" | "30" | "60" | "240" | "D"
+export type intervals = "1" | "3" | "5" | "15" | "30" | "60" | "240" | "D" | "W"
 
 export interface KlineData {
   symbol: string;
@@ -117,7 +117,7 @@ export interface indicators {
   er: number,
   // adx: number,
   atr: number,
-  fdi: number,
+  // fdi: number,
   // heikenAtr: number
   /* trend14: "long" | "short", */
   // trend: "bullish" | "bearish",
@@ -135,13 +135,13 @@ export interface indicators {
     //   Short: number,
     // },
     ka: {
-      s: number,
+      sh: number,
       l: number
     }
     e: {
       m: number,
       l: number,
-      s: number,
+      sh: number,
     },
     sm: {
       l: number

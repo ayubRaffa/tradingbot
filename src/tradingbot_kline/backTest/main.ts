@@ -1,13 +1,12 @@
 import { GetKlineHistory, getSymbols, monitoredSymbols } from "tradingbot_kline/api";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { BOT_CONFIG } from "tradingbot_kline/config";
-import { ZeroTradesAvg } from "tradingbot_kline/regime";
-import { oversoldStrategy } from "tradingbot_kline/strategies/boll";
+import { oversold_ErStrategy, oversoldStrategy } from "tradingbot_kline/strategies/boll";
+import { BreakOutStrategy } from "tradingbot_kline/strategies/breakOut";
 import { movingAverageX3Strategy, movingAverageX_KAMAStrategy } from "tradingbot_kline/strategies/ma3";
 import { Strategies } from "tradingbot_kline/trades/types";
-import { intervals } from "tradingbot_kline/types";
-import { addObjectToFile, getKey, getSymbol, WriteTextFile } from "tradingbot_kline/utils";
-
+import { CoinMapData, intervals } from "tradingbot_kline/types";
+import { addObjectToFile, getKey, getSymbol, ReadJsonFile, WriteTextFile } from "tradingbot_kline/utils";
 
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
 const baseDate = 1763323397148
@@ -18,8 +17,9 @@ const end = (interval: intervals, next: number = 0) => baseDate - 1000 * +interv
 //     new Date(prev1000("1", 1)),
 //     new Date(prev1000("1", 2)))
 // process.exit()
-const results: Record<Strategies["name"], { BE: number, SL: number }> | null = null
+type r = Record<Strategies["name"], { BE?: number, SL?: number, symbol?: string, periods?: number[], none?: number }>
 
+const ResultsState = new Map<intervals, r>()
 
 console.log('🚀 Starting back Monitor...\n');
 
@@ -27,7 +27,7 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
     try {
 
         // Get initial symbols
-        await getSymbols();
+        await getSymbols(true);
 
 
         if (!monitoredSymbols.length) {
@@ -66,17 +66,18 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
 
     }
 }
+let entries: [string, CoinMapData[]][] = null
 
-async function startBackTesting(nextMin: number = 0) {
-    const entries = Array.from(coinsMap.entries())/* .filter(([k, c]) => {
-            // const m = Market(c.map(e => e.heiken)).isNoisy
-            if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8)
-                return false
-
-            const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
-
-            return priceChangePct > 0.1 && priceChangePct < 0.8
-        }) */
+async function startBackTesting(nextMin: number, slice: string) {
+    /* const entries = Array.from(coinsMap.entries()) .filter(([k, c]) => {
+             // const m = Market(c.map(e => e.heiken)).isNoisy
+             if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8)
+                 return false
+ 
+             const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
+ 
+             return priceChangePct > 0.1 && priceChangePct < 0.8
+         }) */
 
 
 
@@ -84,10 +85,12 @@ async function startBackTesting(nextMin: number = 0) {
     const lengthForTest = 1000 - BOT_CONFIG.LIMIT_HISTORY
 
     if (lengthForTest === nextMin + 10) {
-        console.log("results", results)
+        console.log("results", Array.from(ResultsState.entries()))
+        await addObjectToFile("results_" + slice, Array.from(ResultsState.entries()))
         process.exit()
     }
     const subjectIndexStart = -lengthForTest + nextMin
+    console.log("🚀 ~ startBackTesting ~ subjectIndexStart:", subjectIndexStart)
 
     for await (const [key, c] of entries) {
         const subject = c.slice(0, subjectIndexStart)
@@ -97,7 +100,8 @@ async function startBackTesting(nextMin: number = 0) {
         const s = await movingAverageX3Strategy(symbol, subject)
             || await oversoldStrategy(symbol, subject)
             || await movingAverageX_KAMAStrategy(symbol, subject)
-        // || await testStrategy(symbol, c) await OverSoldStrategy(symbol, c)
+            || await oversold_ErStrategy(symbol, subject)
+            || await BreakOutStrategy(symbol, subject)
 
 
         if (s) Candidates.push({ str: s, symbol });
@@ -113,50 +117,72 @@ async function startBackTesting(nextMin: number = 0) {
         decideInstrument(Candidates, subjectIndexStart)
     }
     Candidates.length = 0
-    startBackTesting(nextMin + 1)
+    startBackTesting(nextMin + 1, slice)
 
     // const CandlesHistory = coinsMap.get(getKey(symbol))
 };
 
-async function decideInstrument(candidates: typeof Candidates, subjectIndexStart: number) {
-    console.log("🚀 ~ decideInstrument ~ candidates:", candidates)
+function decideInstrument(candidates: typeof Candidates, subjectIndexStart: number) {
 
 
     //*filter noisy regimes
-    const instruments = candidates.map(c => {
-        const history = coinsMap.get(getKey(c.symbol))
-        const { indicators, kline } = history[history.length - 1]
-        // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
-        return { atrPercent: indicators.atr / kline.c, candidate: c, turnOver: kline.v * kline.c }
+    candidates.map(c => {
+        // const history = entries.find(e => e[0] === getKey(c.symbol))[1]
+        // const { indicators, kline } = history[history.length - 1]
+        // // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
+        // return { atrPercent: indicators.atr / kline.c, candidate: c, turnOver: kline.v * kline.c }
+
+        computeResults(c, subjectIndexStart)
+
     })
     // .filter(e => !e.isNoisy)
 
-    const { candidate } = instruments.sort((a, b) => b.turnOver - a.turnOver)[0]
+    // const { candidate } = instruments.sort((a, b) => b.turnOver - a.turnOver)[0]
 
 
 
-    computeResults(candidate, subjectIndexStart)
+    // computeResults(candidate, subjectIndexStart)
 
 }
 
 
 
 const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: number) => {
-    console.log("🚀 ~ t ~ symbol:", candidate.symbol)
-    const history = coinsMap.get(getKey(candidate.symbol))
-    console.log("🚀 ~ t ~ history:", history.length)
+    console.log("🚀 ~ t ~ symbol:", candidate)
+    const key = BOT_CONFIG.KLINE_INTERVAL
+    if (!ResultsState.has(key)) ResultsState.set(key, {
+        oversold: null,
+        oversold_Er: null,
+        breakOut: null,
+        movingAverageX2: null,
+        movingAverageX: null,
+        movingAverageX_KAMA: null,
+    })
 
+    const results = ResultsState.get(key)
+
+    results[candidate.str] ||= { BE: 0, SL: 0, none: 0, periods: [], symbol: candidate.symbol }
+
+    const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
+
+    const { c: entry, t: timestamp } = history[history.length + subjectIndexStart].kline
+    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 5)
 
     const exitCandle = history.slice(subjectIndexStart).find(e =>
-        e.kline.l <= history[history.length + subjectIndexStart].kline.c + (e.indicators.atr * 5)
-        || e.kline.h >= history[history.length + subjectIndexStart].kline.c - (e.indicators.atr * 5)
-        || e.kline.l <= history[history.length + subjectIndexStart].kline.c + (e.indicators.atr * 5) * 2
-
+        e.kline.l <= entry + xPercent
+        || e.kline.h >= entry - xPercent
     )
 
-    results[candidate.str] ||= { BE: 0, SL: 0 }
+    if (!exitCandle) {
+        results[candidate.str].none++
+        return
+    }
 
-    if (exitCandle.kline.l <= history[history.length + subjectIndexStart].kline.c) {
+    const exitPeriod = exitCandle.kline.t - timestamp
+
+    results[candidate.str].periods.push(exitPeriod)
+
+    if (exitCandle.kline.h >= entry + xPercent) {
         results[candidate.str].BE++
     } else
         results[candidate.str].SL++
@@ -165,10 +191,12 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
 (async function () {
 
-    for (let i = 0; i < 2; i++) {
-        await fetchHistory(i)
-    }
-    // startBackTesting()
+    // await fetchHistory(0)
+    // addObjectToFile("symbols", monitoredSymbols)
+    // addObjectToFile(`${i}_${BOT_CONFIG.KLINE_INTERVAL}`, entries)
+    entries = await ReadJsonFile("0_1") as [string, CoinMapData[]][]
+    await startBackTesting(0, "0")
+
 })()
 
 

@@ -22,7 +22,7 @@ export async function movingAverageX2Strategy(symbol: string, candlesHistory: Co
 
 
         //* golden cross accrued
-        if (ma.e.s > ma.e.m && thirdHistory.indicators.ma.e.s < thirdHistory.indicators.ma.e.m) {
+        if (ma.e.sh > ma.e.m && thirdHistory.indicators.ma.e.sh < thirdHistory.indicators.ma.e.m) {
 
             const mediumEmaList = candlesHistory.slice(-25).map(e => e.indicators.ma.e.m)
             const longEmaList = candlesHistory.slice(-25).map(e => e.indicators.ma.e.l)
@@ -36,7 +36,7 @@ export async function movingAverageX2Strategy(symbol: string, candlesHistory: Co
             if (largestPoint > atr * 2) {
 
                 const mediumEmaList = candlesHistory.slice(-15).map(e => e.indicators.ma.e.m)
-                const shortEmaList = candlesHistory.slice(-15).map(e => e.indicators.ma.e.s)
+                const shortEmaList = candlesHistory.slice(-15).map(e => e.indicators.ma.e.sh)
 
                 largestPoint = 0
                 shortEmaList.forEach((shortEma, i) => {
@@ -63,7 +63,7 @@ export async function movingAverageX2Strategy(symbol: string, candlesHistory: Co
 
 
                         //* trend
-                        if (highFrameCandle.indicators?.ma.e.s > highFrameCandle.indicators?.ma.e.m) {
+                        if (highFrameCandle.indicators?.ma.e.sh > highFrameCandle.indicators?.ma.e.m) {
 
 
 

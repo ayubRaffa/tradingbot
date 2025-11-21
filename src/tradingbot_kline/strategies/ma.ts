@@ -77,7 +77,7 @@ export async function movingAverageXStrategy(symbol: string, candlesHistory: Coi
 
 
                             //* trend
-                            if (highFrameCandle.indicators?.ma.e.s > highFrameCandle.indicators?.ma.e.m) {
+                            if (highFrameCandle.indicators?.ma.e.sh > highFrameCandle.indicators?.ma.e.m) {
 
 
 

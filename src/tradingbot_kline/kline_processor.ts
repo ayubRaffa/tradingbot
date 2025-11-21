@@ -7,8 +7,6 @@ import { Candidates } from 'tradingbot_kline/Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
 import { ZeroTradesAvg } from './regime';
-import { oversoldStrategy } from './strategies/boll';
-import { movingAverageX2Strategy } from './strategies/ma2';
 import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from './trades/publictrades';
 import { tradesState, tradingHelpers } from './trades/risk-manager';
 import { movingAverageX3Strategy } from './strategies/ma3';
@@ -77,7 +75,7 @@ export async function AnalyzeKline() {
     let entries = Array.from(coinsMap.entries())
 
 
-    entries = entries.filter(([k, c]) => {
+    entries = entries.filter(([, c]) => {
         // const m = Market(c.map(e => e.heiken)).isNoisy
         if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8)
             return false

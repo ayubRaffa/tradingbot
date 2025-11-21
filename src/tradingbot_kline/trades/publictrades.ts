@@ -1,7 +1,7 @@
 
 import { subscribeToPublicTrade, unsubscribeFromPublicTrade } from "../api";
 import { calculateEMA } from "../indicators";
-import { drawChart, getKey } from "../utils";
+import { getKey } from "../utils";
 import { coinsMap } from "../candles_Process";
 
 interface Trade {

@@ -5,13 +5,10 @@ import {
   getEMA,
   computeBollingerBandVWMA,
   calculateEfficiencyRatio,
-  computeKama,
-  computeFDI,
   getSMMA,
-  kamaWithHighPassB,
+  computeKAMASimple,
 } from "./indicators";
 import { CoinMapData, KlineAlert, OHLCVT } from "./types";
-import { getKey } from "./utils";
 
 const { MA, LIMIT_HISTORY } = BOT_CONFIG
 
@@ -42,45 +39,41 @@ export function updateHistory(
     // const heikenHistory = history.map(e => e.heiken).concat(heiken).filter(e => e)
     const atr = calculateATR_Wilders(klinesHistory)
 
-    const shortKama = kamaWithHighPassB(
-      klinesHistory.map(e => e.c),
-      MA.KA.short.fast,
-      MA.KA.short.slow,
-      48,
-      30
-    )
-    console.log("🚀 ~ updateHistory ~ shortKama:", key, shortKama)
-    const longKama = kamaWithHighPassB(
-      klinesHistory.map(e => e.c),
-      MA.KA.long.fast,
-      MA.KA.long.slow,
-      48,
-      30
-    )
-    console.log("🚀 ~ updateHistory ~ longKama:", key, longKama)
-    // const rsi = computeRSI(klinesHistory)
+    const shortKama = computeKAMASimple(klinesHistory.map(e => e.c), {
+      fastLength: MA.KA.short.fast,
+      slowLength: MA.KA.short.slow,
+      length: MA.KA.short.length,
+      mode: "log",
+    })
+    const longKama = computeKAMASimple(klinesHistory.map(e => e.c), {
+      fastLength: MA.KA.long.fast,
+      slowLength: MA.KA.long.slow,
+      length: MA.KA.long.length,
+      mode: "log",
+    })
+    // const fdi = calcFDI(klinesHistory.map(e => e.c), 30)
     history.push({
       kline,
       heiken,
       indicators: {
         er: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 50),
-        band: computeBollingerBandVWMA(klinesHistory, 200, 2.5),
+        band: computeBollingerBandVWMA(klinesHistory, 150, 2.5),
         atr,
-        // fdi: computeFDI(klinesHistory, 60),
+        // fdi,
         // ...calculateSupertrend(klinesHistory, atr, history[history.length - 2]?.indicators?.atr),
         // rsi,
         ma: {
           e: {
-            s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.short),
-            m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.medium),
+            sh: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.sh),
+            m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.m),
             l: getEMA(klinesHistory, MA.E.long, history[history.length - 1]?.indicators?.ma.e.l),
           },
           ka: {
             l: longKama,
-            s: shortKama
+            sh: shortKama
           },
           sm: {
-            l: getSMMA(klinesHistory, MA.SM.long, history[history.length - 1]?.indicators?.ma.sm.long),
+            l: getSMMA(klinesHistory, MA.SM.long, history[history.length - 1]?.indicators?.ma.sm.l),
           }
         },
         // ma: {
@@ -102,19 +95,4 @@ export function updateHistory(
   if (history.length > (options?.limit || BOT_CONFIG.LIMIT_HISTORY) * 1.5) {
     coinsMap.set(key, history.slice(10));
   }
-}
-
-
-export async function BtcTrend() {
-  // await GetKlineHistory(,{
-  //   symbols: ["BTCUSDT"],
-  // })
-  const k = getKey("BTCUSDT")
-  const btc = coinsMap.get(k).slice()
-  // coinsMap.delete(k)
-  // if (btc) {
-  //   const { indicators: { trend, adx } } = btc[btc.length - 1]
-  //   return { trend, adx, }
-  // }
-  return { isErr: true }
 }

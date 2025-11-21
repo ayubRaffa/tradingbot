@@ -3,7 +3,6 @@
  */
 
 
-import { BOT_CONFIG } from './config';
 import { BollingerBand, CoinMapData, OHLCVT } from './types';
 
 
@@ -519,7 +518,7 @@ export function computeBollingerBand(
     lower: sma - stdDevMultiplier * stdDev,
   };
 }
-export function computeBollingerBandVWMA(candles: OHLCVT[], period: number, stdDevMultiplier = 2): BollingerBand | null {
+export function computeBollingerBandVWMA(candles: OHLCVT[], period: number, stdDevMultiplier = 2.3): BollingerBand | null {
   // const period = BOT_CONFIG.BOLLINGER_PERIOD;
   // const stdDevMultiplier = BOT_CONFIG.STD_DEV_MULTIPLIER;
 
@@ -707,29 +706,67 @@ export function calculateEfficiencyRatio(closes: number[], period: number): numb
 //   return out;
 // }
 
+export function calcFDI(closes: number[], N: number): number {
+  const size = closes.length;
+  if (size < N) return NaN;
+
+  const slice = closes.slice(size - N);
+  let hh = -Infinity;
+  let ll = Infinity;
+
+  for (let i = 0; i < N; i++) {
+    const c = slice[i];
+    if (c > hh) hh = c;
+    if (c < ll) ll = c;
+  }
+
+  const range = hh - ll;
+  if (range === 0) return NaN;
+
+  let length = 0;
+  const invN2 = 1 / (N * N);
+
+  // diff[i] uses close[i] not normalized index
+  // TradingView loops i = 1 → N-1 (1-based), so here 0 → N-2
+  const diff: number[] = new Array(N);
+  for (let i = 0; i < N; i++) {
+    diff[i] = (slice[i] - ll) / range;
+  }
+
+  for (let i = 0; i < N - 1; i++) {
+    const d = diff[i] - diff[i + 1];
+    length += Math.sqrt(d * d + invN2);
+  }
+
+  return 1 + (Math.log(length) + Math.log(2)) / Math.log(2 * N);
+}
 
 export function computeFDI(ohlc: OHLCVT[], length: number = 100): number | null {
-
-  const closes = ohlc.map(c => c.c);
+  const closes = ohlc.map(i => i.c);
   const len = closes.length;
 
   if (len < length + 1) return null;
 
   const start = len - length;
 
-  // Calculate total price path distance
-  let totalDist = 0;
+  // Straight-line price distance (S)
+  const S = Math.abs(closes[len - 1] - closes[start]);
+  if (S === 0) return 2.0; // perfectly flat → max fractal dimension
+
+  // Total path length (L)
+  let L = 0;
   for (let i = start + 1; i < len; i++) {
-    totalDist += Math.abs(closes[i] - closes[i - 1]);
+    L += Math.abs(closes[i] - closes[i - 1]);
   }
 
-  if (totalDist === 0) return 1.0; // perfectly flat → lowest fractal dimension
-
   const n = length;
-  const fdi = (Math.log(n) - Math.log(totalDist)) / Math.log(n);
 
-  return fdi;
+  // FDI formula
+  const FDI = 1 + (Math.log(L) + Math.log(n) - Math.log(S)) / Math.log(2 * n);
+
+  return FDI;
 }
+
 
 
 // TypeScript: compute only the last KAMA value (TradingView-style, simplified ER)
@@ -919,4 +956,1489 @@ function computeKamaFromSeries(
   }
 
   return kama[n - 1];
+}
+
+
+export function computeKAMA(
+  closes: number[],
+  length: number,
+  fastLength: number,
+  slowLength: number
+): number | null {
+  const n = closes.length;
+  if (n < length) return null;
+
+  const kama = new Array(n).fill(0);
+
+  const fastSC = 2 / (fastLength + 1);
+  const slowSC = 2 / (slowLength + 1);
+
+  // initialize first KAMA with the first close after length
+  kama[length - 1] = closes[length - 1];
+
+  for (let i = length; i < n; i++) {
+    // Efficiency Ratio
+    const change = Math.abs(closes[i] - closes[i - length]);
+    let volatility = 0;
+    for (let j = i - length + 1; j <= i; j++) {
+      volatility += Math.abs(closes[j] - closes[j - 1]);
+    }
+    const er = volatility === 0 ? 0 : change / volatility;
+
+    const sc = Math.pow(er * (fastSC - slowSC) + slowSC, 2);
+
+    // KAMA update
+    kama[i] = kama[i - 1] + sc * (closes[i] - kama[i - 1]);
+  }
+
+  return kama[n - 1];
+}
+
+
+
+
+
+
+interface FDIConfig {
+  period?: number;
+  smoothing?: number;
+}
+
+interface FDIResult {
+  fdi: number;
+  signal: number;
+}
+
+/**
+ * Calculate Fractal Dimension Index (FDI) for the last price only
+ */
+export function calculateFDI(
+  prices: number[],
+  config: FDIConfig = {}
+): FDIResult {
+  const {
+    period = 20,
+    smoothing = 3
+  } = config;
+
+  if (prices.length < period + smoothing) {
+    throw new Error(`Insufficient data. Need at least ${period + smoothing} price points`);
+  }
+
+  //  Calculate fractal dimension for the last window
+  const lastFractalDimension = calculateHiguchiFractalDimensionLast(prices, period);
+
+  // For smoothing, we need some historical FD values
+  const recentFDs = calculateRecentFractalDimensions(prices, period, smoothing);
+
+  // Add the latest fractal dimension to the historical values for smoothing
+  const allFDs = [...recentFDs, lastFractalDimension];
+
+  // Smooth using EMA (only need the last value)
+  const smoothedFD = calculateEMALast(allFDs, smoothing);
+  const signalLine = calculateEMALast([...allFDs.slice(0, -1), smoothedFD], smoothing);
+
+  return {
+    fdi: smoothedFD,
+    signal: signalLine
+  };
+}
+
+/**
+ * Calculate Higuchi's Fractal Dimension for the last price window only
+ */
+function calculateHiguchiFractalDimensionLast(prices: number[], period: number): number {
+  const window = prices.slice(-period); // Get only the last 'period' prices
+
+  const kMax = Math.floor(period / 4); // Maximum lag
+  let L: number[] = [];
+
+  // Calculate curve length for different k values
+  for (let k = 1; k <= kMax; k++) {
+    let Lk = 0;
+
+    for (let m = 0; m < k; m++) {
+      let sum = 0;
+      const N = Math.floor((period - m - 1) / k);
+
+      for (let j = 1; j < N; j++) {
+        sum += Math.abs(window[m + j * k] - window[m + (j - 1) * k]);
+      }
+
+      Lk += (sum * (period - 1)) / (N * k * k);
+    }
+
+    L.push(Lk / k);
+  }
+
+  // Calculate fractal dimension using linear regression for the last window only
+  const logK: number[] = [];
+  const logL: number[] = [];
+
+  for (let k = 1; k <= kMax; k++) {
+    logK.push(Math.log(1 / k));
+    logL.push(Math.log(L[k - 1]));
+  }
+
+  return Math.abs(calculateSlope(logK, logL));
+}
+
+/**
+ * Calculate recent fractal dimensions for smoothing (only needed values)
+ */
+function calculateRecentFractalDimensions(prices: number[], period: number, smoothing: number): number[] {
+  const fds: number[] = [];
+  const neededPoints = smoothing * 2; // We need enough points for EMA calculation
+
+  // Calculate FD for the last few windows only
+  for (let i = prices.length - neededPoints; i < prices.length; i++) {
+    if (i >= period - 1) {
+      const window = prices.slice(i - period + 1, i + 1);
+      fds.push(calculateHiguchiFractalDimensionForWindow(window));
+    }
+  }
+
+  return fds;
+}
+
+/**
+ * Calculate Higuchi's Fractal Dimension for a specific window
+ */
+function calculateHiguchiFractalDimensionForWindow(window: number[]): number {
+  const period = window.length;
+  const kMax = Math.floor(period / 4);
+  let L: number[] = [];
+
+  for (let k = 1; k <= kMax; k++) {
+    let Lk = 0;
+
+    for (let m = 0; m < k; m++) {
+      let sum = 0;
+      const N = Math.floor((period - m - 1) / k);
+
+      for (let j = 1; j < N; j++) {
+        sum += Math.abs(window[m + j * k] - window[m + (j - 1) * k]);
+      }
+
+      Lk += (sum * (period - 1)) / (N * k * k);
+    }
+
+    L.push(Lk / k);
+  }
+
+  const logK: number[] = [];
+  const logL: number[] = [];
+
+  for (let k = 1; k <= kMax; k++) {
+    logK.push(Math.log(1 / k));
+    logL.push(Math.log(L[k - 1]));
+  }
+
+  return Math.abs(calculateSlope(logK, logL));
+}
+
+/**
+ * Calculate only the last EMA value
+ */
+function calculateEMALast(values: number[], period: number): number {
+  if (values.length < period) {
+    return values[values.length - 1]; // Not enough data for proper EMA
+  }
+
+  const multiplier = 2 / (period + 1);
+
+  // Start with SMA of first 'period' values
+  let ema = values.slice(0, period).reduce((sum, val) => sum + val, 0) / period;
+
+  // Calculate EMA for remaining values (only care about the last result)
+  for (let i = period; i < values.length; i++) {
+    ema = (values[i] - ema) * multiplier + ema;
+  }
+
+  return ema;
+}
+
+/**
+ * Calculate slope using linear regression (unchanged)
+ */
+function calculateSlope(x: number[], y: number[]): number {
+  const n = x.length;
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+
+  for (let i = 0; i < n; i++) {
+    sumX += x[i];
+    sumY += y[i];
+    sumXY += x[i] * y[i];
+    sumX2 += x[i] * x[i];
+  }
+
+  return (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+}
+
+
+
+// --------------
+
+interface KAMAConfig {
+  length?: number;
+  fastLength?: number;
+  slowLength?: number;
+  hpPeriod?: number;
+}
+
+interface KAMAState {
+  hp: [number, number];
+  filt: [number, number];
+  kama: number;
+  corr: number[];
+  cosinePart: number[];
+  sinePart: number[];
+  sqSum: number[];
+  r1: number[];
+  r2: number[];
+  pwr: number[];
+  prices: number[];
+}
+
+interface KAMAResult {
+  kama: number;
+  dominantCycle: number;
+  newState: KAMAState;
+}
+
+// Initialize KAMA state
+function initializeKAMAState(config: KAMAConfig = {}): KAMAState {
+  const length = config.length || 14;
+
+  return {
+    hp: [0, 0],
+    filt: [0, 0],
+    kama: 0,
+    corr: new Array(length).fill(0),
+    cosinePart: new Array(length).fill(0),
+    sinePart: new Array(length).fill(0),
+    sqSum: new Array(length).fill(0),
+    r1: new Array(length).fill(0),
+    r2: new Array(length).fill(0),
+    pwr: new Array(length).fill(0),
+    prices: []
+  };
+}
+
+// Calculate dominant cycle using Ehlers' method
+function calculateDominantCycle(
+  prices: number[],
+  state: KAMAState,
+  config: KAMAConfig
+): number {
+  const length = config.length || 14;
+  const hpPeriod = config.hpPeriod || 48;
+  const pi = 2 * Math.asin(1);
+
+  const alpha1 = (Math.cos(0.707 * 2 * pi / hpPeriod) +
+    Math.sin(0.707 * 2 * pi / hpPeriod) - 1) /
+    Math.cos(0.707 * 2 * pi / hpPeriod);
+
+  // High-pass filter
+  const currentHP = (1 - alpha1 / 2) * (1 - alpha1 / 2) *
+    (prices[0] - 2 * prices[1] + prices[2]) +
+    2 * (1 - alpha1) * state.hp[0] -
+    (1 - alpha1) * (1 - alpha1) * state.hp[1];
+
+  // Super smoother filter
+  const a1 = Math.exp(-1.414 * pi / 10);
+  const b1 = 2 * a1 * Math.cos(1.414 * 180 / 10);
+  const c2 = b1;
+  const c3 = -a1 * a1;
+  const c1 = 1 - c2 - c3;
+
+  const currentFilt = c1 * (currentHP + state.hp[0]) / 2 +
+    c2 * state.filt[0] +
+    c3 * state.filt[1];
+
+  // Pearson correlation for each lag
+  const corr = [...state.corr];
+  for (let lag = 0; lag < length; lag++) {
+    let m = lag;
+    let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+
+    for (let count = 0; count <= m; count++) {
+      const x = count === 0 ? currentFilt : (state.filt[count - 1] || 0);
+      const yIndex = lag + count;
+      const y = yIndex === 0 ? currentFilt : (state.filt[yIndex - 1] || 0);
+
+      sx += x;
+      sy += y;
+      sxx += x * x;
+      sxy += x * y;
+      syy += y * y;
+    }
+
+    const denominator = (m * sxx - sx * sx) * (m * syy - sy * sy);
+    if (denominator > 0) {
+      corr[lag] = (m * sxy - sx * sy) / Math.sqrt(denominator);
+    } else {
+      corr[lag] = 0;
+    }
+  }
+
+  // Calculate cosine and sine parts
+  const cosinePart = [...state.cosinePart];
+  const sinePart = [...state.sinePart];
+  const sqSum = [...state.sqSum];
+
+  for (let period = 8; period < length; period++) {
+    cosinePart[period] = 0;
+    sinePart[period] = 0;
+
+    for (let n2 = 8; n2 < length; n2++) {
+      cosinePart[period] += corr[n2] * Math.cos(360 * n2 / period * (pi / 180));
+      sinePart[period] += corr[n2] * Math.sin(360 * n2 / period * (pi / 180));
+    }
+
+    sqSum[period] = cosinePart[period] * cosinePart[period] +
+      sinePart[period] * sinePart[period];
+  }
+
+  // Smooth the squared sums
+  const r1 = [...state.r1];
+  const r2 = [...state.r2];
+
+  for (let period = 8; period < length; period++) {
+    r2[period] = r1[period];
+    r1[period] = 0.2 * sqSum[period] * sqSum[period] + 0.8 * r2[period];
+  }
+
+  // Find maximum power level for normalization
+  let maxPwr = 0;
+  for (let period = 8; period < length; period++) {
+    if (r1[period] > maxPwr) {
+      maxPwr = r1[period];
+    }
+  }
+  maxPwr *= 0.991;
+
+  const pwr = [...state.pwr];
+  for (let period = 8; period < length; period++) {
+    pwr[period] = maxPwr > 0 ? r1[period] / maxPwr : 0;
+  }
+
+  // Compute dominant cycle using CG of spectrum
+  let spx = 0, sp = 0;
+  for (let period = 8; period < length; period++) {
+    if (pwr[period] >= 0.5) {
+      spx += period * pwr[period];
+      sp += pwr[period];
+    }
+  }
+
+  let dominantCycle = 10; // Default value
+  if (sp !== 0) {
+    dominantCycle = spx / sp;
+  }
+
+  // Constrain dominant cycle
+  if (dominantCycle < 8) dominantCycle = 8;
+  if (dominantCycle > 14) dominantCycle = 14;
+
+  // Update state
+  state.hp = [currentHP, state.hp[0]];
+  state.filt = [currentFilt, state.filt[0]];
+  state.corr = corr;
+  state.cosinePart = cosinePart;
+  state.sinePart = sinePart;
+  state.sqSum = sqSum;
+  state.r1 = r1;
+  state.r2 = r2;
+  state.pwr = pwr;
+
+  return dominantCycle;
+}
+
+// Calculate KAMA value
+function calculateKAMAValue(
+  prices: number[],
+  dominantCycle: number,
+  previousKAMA: number,
+  config: KAMAConfig
+): number {
+  const fastLength = config.fastLength || 2;
+  const slowLength = config.slowLength || 30;
+
+  const fastest = 2 / (fastLength + 1);
+  const slowest = 2 / (slowLength + 1);
+
+  // Efficiency ratio calculation
+  const cyclePeriod = Math.floor(dominantCycle);
+  const num = Math.abs(prices[0] - prices[cyclePeriod]);
+
+  let denom = 0;
+  for (let i = 0; i < cyclePeriod && i < prices.length - 1; i++) {
+    denom += Math.abs(prices[i] - prices[i + 1]);
+  }
+
+  const er = denom !== 0 ? num / denom : 0;
+
+  // Smoothing constant
+  const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+  // KAMA calculation
+  return previousKAMA + sc * (prices[0] - previousKAMA);
+}
+
+// Main KAMA calculation function
+function calculateKAMA(
+  prices: number[],
+  state: KAMAState,
+  config: KAMAConfig = {}
+): KAMAResult {
+  if (prices.length < (config.length || 14) + 10) {
+    throw new Error(`Insufficient data. Need at least ${(config.length || 14) + 10} price points`);
+  }
+
+  // Update prices in state
+  const newState = {
+    ...state,
+    prices: [...prices]
+  };
+
+  // Calculate dominant cycle
+  const dominantCycle = calculateDominantCycle(prices, newState, config);
+
+  // Calculate KAMA value
+  const previousKAMA = newState.kama || prices[0];
+  const kama = calculateKAMAValue(prices, dominantCycle, previousKAMA, config);
+
+  // Update KAMA in state
+  newState.kama = kama;
+
+  return {
+    kama,
+    dominantCycle,
+    newState
+  };
+}
+
+// Function to update KAMA with new price (for streaming data)
+function updateKAMA(
+  newPrice: number,
+  state: KAMAState,
+  config: KAMAConfig = {}
+): KAMAResult {
+  // Add new price and maintain price history
+  const newPrices = [newPrice, ...state.prices.slice(0, -1)];
+
+  // If this is the first price, initialize the array
+  if (state.prices.length === 0) {
+    const length = config.length || 14;
+    // For initial call, we need to create a reasonable price history
+    // In practice, you'd want to accumulate enough prices first
+    const initialPrices = new Array(length + 10).fill(newPrice);
+    return calculateKAMA(initialPrices, state, config);
+  }
+
+  return calculateKAMA(newPrices, state, config);
+}
+
+// Utility function for one-off calculation
+export function calculateKAMAOneShot(
+  prices: number[],
+  config: KAMAConfig = {}
+): { kama: number; dominantCycle: number } {
+  const initialState = initializeKAMAState(config);
+  const result = calculateKAMA(prices, initialState, config);
+  return {
+    kama: result.kama,
+    dominantCycle: result.dominantCycle
+  };
+}
+
+// Example usage:
+/*
+// For one-off calculation
+const prices = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
+const result = calculateKAMAOneShot(prices, {
+    length: 14,
+    fastLength: 2,
+    slowLength: 30,
+    hpPeriod: 48
+});
+
+console.log(`KAMA: ${result.kama}`);
+console.log(`Dominant Cycle: ${result.dominantCycle}`);
+
+// For streaming data
+let state = initializeKAMAState({
+    length: 14,
+    fastLength: 2,
+    slowLength: 30,
+    hpPeriod: 48
+});
+
+// Initialize with some prices first
+const initialPrices = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
+let initialResult = calculateKAMA(initialPrices, state, {
+    length: 14,
+    fastLength: 2,
+    slowLength: 30,
+    hpPeriod: 48
+});
+
+state = initialResult.newState;
+
+// Update with new price
+const newResult = updateKAMA(115, state, {
+    length: 14,
+    fastLength: 2,
+    slowLength: 30,
+    hpPeriod: 48
+});
+
+console.log(`Updated KAMA: ${newResult.kama}`);
+console.log(`Updated Dominant Cycle: ${newResult.dominantCycle}`);
+*/
+
+
+//""""""""""""""""""""""""""""""""""""
+
+
+
+
+
+export function computeModifiedKAMA(
+  src: number[],         // source series, e.g., ohlc4
+  length: number = 14,   // length for dominant cycle estimation
+  fastLength: number = 2,
+  slowLength: number = 30,
+  hpPeriod: number = 48  // high-pass filter period
+): number | null {
+  const n = src.length;
+  if (n < length + 2) return null;
+
+  // ---- High-pass filter (similar to Pine Script) ----
+  const hp: number[] = new Array(n).fill(0);
+  const alpha1 = (Math.cos(0.707 * 2 * Math.PI / hpPeriod) + Math.sin(0.707 * 2 * Math.PI / hpPeriod) - 1) /
+    Math.cos(0.707 * 2 * Math.PI / hpPeriod);
+  for (let i = 2; i < n; i++) {
+    hp[i] = (1 - alpha1 / 2) ** 2 * (src[i] - 2 * src[i - 1] + src[i - 2]) +
+      2 * (1 - alpha1) * hp[i - 1] -
+      (1 - alpha1) ** 2 * hp[i - 2];
+  }
+
+  // ---- Dominant cycle estimation (simplified) ----
+  // In Pine Script, it's a spectral correlation. We'll approximate:
+  // Use absolute correlation over the last 'length' bars to determine dominant cycle
+  let dominantCycle = 0;
+  let maxCorr = 0;
+  for (let cycle = 8; cycle <= length; cycle++) {
+    let sumCorr = 0;
+    for (let i = 0; i + cycle < n; i++) {
+      sumCorr += Math.abs(hp[i + cycle] - hp[i]);
+    }
+    if (sumCorr > maxCorr) {
+      maxCorr = sumCorr;
+      dominantCycle = cycle;
+    }
+  }
+  if (dominantCycle < 8) dominantCycle = 8;
+  if (dominantCycle > 14) dominantCycle = 14;
+
+  // ---- Efficiency Ratio ----
+  const lastIndex = n - 1;
+  const change = Math.abs(src[lastIndex] - src[lastIndex - dominantCycle]);
+  let volatility = 0;
+  for (let i = lastIndex - dominantCycle + 1; i <= lastIndex; i++) {
+    volatility += Math.abs(src[i] - src[i - 1]);
+  }
+  const er = volatility === 0 ? 0 : change / volatility;
+
+  // ---- Smoothing constant ----
+  const fastest = 2 / (fastLength + 1);
+  const slowest = 2 / (slowLength + 1);
+  const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+  // ---- KAMA calculation ----
+  let kama = src[lastIndex - 1]; // initialize with previous value
+  kama = kama + sc * (src[lastIndex] - kama);
+
+  return kama;
+}
+
+
+
+
+
+export function computeExactKAMA(
+  src: number[],         // e.g., ohlc4
+  length: number = 14,
+  fastLength: number = 2,
+  slowLength: number = 30,
+  hpPeriod: number = 48
+): number | null {
+  const n = src.length;
+  if (n < length + 2) return null;
+
+  // ---- High-pass filter ----
+  const hp: number[] = new Array(n).fill(0);
+  const alpha1 = (Math.cos(0.707 * 2 * Math.PI / hpPeriod) + Math.sin(0.707 * 2 * Math.PI / hpPeriod) - 1) /
+    Math.cos(0.707 * 2 * Math.PI / hpPeriod);
+  for (let i = 2; i < n; i++) {
+    hp[i] = (1 - alpha1 / 2) ** 2 * (src[i] - 2 * src[i - 1] + src[i - 2]) +
+      2 * (1 - alpha1) * hp[i - 1] -
+      (1 - alpha1) ** 2 * hp[i - 2];
+  }
+
+  // ---- Spectral correlation arrays ----
+  const corr = new Array(length).fill(0);
+  const cosinePart = new Array(length).fill(0);
+  const sinePart = new Array(length).fill(0);
+  const sqSum = new Array(length).fill(0);
+  const r1 = new Array(length).fill(0);
+  const r2 = new Array(length).fill(0);
+  const pwr = new Array(length).fill(0);
+
+  // Compute correlations for lags
+  for (let lag = 0; lag < length; lag++) {
+    let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    const m = lag;
+    for (let count = 0; count <= m; count++) {
+      const x = hp[count] || 0;
+      const y = hp[lag + count] || 0;
+      sx += x; sy += y; sxx += x * x; sxy += x * y; syy += y * y;
+    }
+    const denom = Math.sqrt((m * sxx - sx * sx) * (m * syy - sy * sy));
+    corr[lag] = denom > 0 ? (m * sxy - sx * sy) / denom : 0;
+  }
+
+  // Compute cosine/sine parts and power spectrum
+  for (let period = 8; period < length; period++) {
+    for (let n2 = 8; n2 < length; n2++) {
+      cosinePart[period] += (corr[n2] || 0) * Math.cos((360 * n2) / period);
+      sinePart[period] += (corr[n2] || 0) * Math.sin((360 * n2) / period);
+    }
+    sqSum[period] = cosinePart[period] ** 2 + sinePart[period] ** 2;
+  }
+
+  // Smooth power spectrum
+  let maxPwr = 0;
+  for (let period = 8; period < length; period++) {
+    r2[period] = r1[period];
+    r1[period] = 0.2 * sqSum[period] ** 2 + 0.8 * r2[period];
+    if (r1[period] > maxPwr) maxPwr = r1[period];
+  }
+
+  // Normalize and compute dominant cycle
+  for (let period = 8; period < length; period++) pwr[period] = r1[period] / maxPwr;
+  let spx = 0, sp = 0;
+  for (let period = 8; period < length; period++) {
+    if (pwr[period] >= 0.5) { spx += period * pwr[period]; sp += pwr[period]; }
+  }
+  let dominantCycle = sp !== 0 ? spx / sp : 8;
+  if (dominantCycle < 8) dominantCycle = 8;
+  if (dominantCycle > 14) dominantCycle = 14;
+
+  // ---- Efficiency ratio ----
+  const lastIndex = n - 1;
+  const change = Math.abs(src[lastIndex] - src[lastIndex - Math.floor(dominantCycle)]);
+  let volatility = 0;
+  for (let i = lastIndex - Math.floor(dominantCycle) + 1; i <= lastIndex; i++) {
+    volatility += Math.abs(src[i] - src[i - 1]);
+  }
+  const er = volatility === 0 ? 0 : change / volatility;
+
+  // ---- Smoothing constant ----
+  const fastest = 2 / (fastLength + 1);
+  const slowest = 2 / (slowLength + 1);
+  const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+  // ---- KAMA calculation ----
+  let kama = src[lastIndex - 1];
+  kama = kama + sc * (src[lastIndex] - kama);
+
+  return kama;
+}
+
+
+
+export function computeTradingViewKAMA(
+  src: number[],       // Source series (ohlc4 or closes)
+  length: number = 14,
+  fastLength: number = 2,
+  slowLength: number = 30,
+  hpPeriod: number = 48
+): number | null {
+  const n = src.length;
+  if (n < length + 2) return null;
+
+  // ---- High-pass filter ----
+  const hp: number[] = new Array(n).fill(0);
+  const alpha1 = (Math.cos(0.707 * 2 * Math.PI / hpPeriod) + Math.sin(0.707 * 2 * Math.PI / hpPeriod) - 1) /
+    Math.cos(0.707 * 2 * Math.PI / hpPeriod);
+  for (let i = 2; i < n; i++) {
+    hp[i] = (1 - alpha1 / 2) ** 2 * (src[i] - 2 * src[i - 1] + src[i - 2]) +
+      2 * (1 - alpha1) * hp[i - 1] -
+      (1 - alpha1) ** 2 * hp[i - 2];
+  }
+
+  // ---- Arrays for spectral correlation ----
+  const corr = new Array(length).fill(0);
+  const cosinePart = new Array(length).fill(0);
+  const sinePart = new Array(length).fill(0);
+  const sqSum = new Array(length).fill(0);
+  const r1 = new Array(length).fill(0);
+  const r2 = new Array(length).fill(0);
+  const pwr = new Array(length).fill(0);
+
+  // ---- Compute correlations ----
+  for (let lag = 0; lag < length; lag++) {
+    let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    const m = lag;
+    for (let count = 0; count <= m; count++) {
+      const x = hp[count] || 0;
+      const y = hp[lag + count] || 0;
+      sx += x; sy += y;
+      sxx += x * x; sxy += x * y; syy += y * y;
+    }
+    const denom = Math.sqrt((m * sxx - sx * sx) * (m * syy - sy * sy));
+    corr[lag] = denom > 0 ? (m * sxy - sx * sy) / denom : 0;
+  }
+
+  // ---- Cosine/sine parts & power spectrum ----
+  for (let period = 8; period < length; period++) {
+    for (let n2 = 8; n2 < length; n2++) {
+      cosinePart[period] += (corr[n2] || 0) * Math.cos((360 * n2) / period);
+      sinePart[period] += (corr[n2] || 0) * Math.sin((360 * n2) / period);
+    }
+    sqSum[period] = cosinePart[period] ** 2 + sinePart[period] ** 2;
+  }
+
+  // ---- Smooth power spectrum ----
+  let maxPwr = 0;
+  for (let period = 8; period < length; period++) {
+    r2[period] = r1[period];
+    r1[period] = 0.2 * sqSum[period] ** 2 + 0.8 * r2[period];
+    if (r1[period] > maxPwr) maxPwr = r1[period];
+  }
+
+  // ---- Normalize & compute dominant cycle ----
+  for (let period = 8; period < length; period++) pwr[period] = r1[period] / maxPwr;
+  let spx = 0, sp = 0;
+  for (let period = 8; period < length; period++) {
+    if (pwr[period] >= 0.5) { spx += period * pwr[period]; sp += pwr[period]; }
+  }
+  let dominantCycle = sp !== 0 ? spx / sp : 8;
+  if (dominantCycle < 8) dominantCycle = 8;
+  if (dominantCycle > 14) dominantCycle = 14;
+
+  // ---- Efficiency ratio ----
+  const lastIndex = n - 1;
+  const change = Math.abs(src[lastIndex] - src[lastIndex - Math.floor(dominantCycle)]);
+  let volatility = 0;
+  for (let i = lastIndex - Math.floor(dominantCycle) + 1; i <= lastIndex; i++) {
+    volatility += Math.abs(src[i] - src[i - 1]);
+  }
+  const er = volatility === 0 ? 0 : change / volatility;
+
+  // ---- Smoothing constant ----
+  const fastest = 2 / (fastLength + 1);
+  const slowest = 2 / (slowLength + 1);
+  const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+  // ---- KAMA calculation ----
+  let kama = src[lastIndex - 1];
+  kama = kama + sc * (src[lastIndex] - kama);
+
+  return kama;
+}
+
+
+// -----
+
+
+export function computeFullKAMA(
+  src: number[],         // source series (e.g., ohlc4)
+  length: number = 14,   // length for spectral correlation
+  fastLength: number = 2,
+  slowLength: number = 30,
+  hpPeriod: number = 48
+): number | null {
+  const n = src.length;
+  if (n < length + 2) return null;
+
+  // ---- High-pass filter ----
+  const hp: number[] = new Array(n).fill(0);
+  const alpha1 = (Math.cos(0.707 * 2 * Math.PI / hpPeriod) + Math.sin(0.707 * 2 * Math.PI / hpPeriod) - 1) /
+    Math.cos(0.707 * 2 * Math.PI / hpPeriod);
+  for (let i = 2; i < n; i++) {
+    hp[i] = (1 - alpha1 / 2) ** 2 * (src[i] - 2 * src[i - 1] + src[i - 2]) +
+      2 * (1 - alpha1) * hp[i - 1] -
+      (1 - alpha1) ** 2 * hp[i - 2];
+  }
+
+  // ---- Arrays for spectral correlation ----
+  const corr = new Array(length).fill(0);
+  const cosinePart = new Array(length).fill(0);
+  const sinePart = new Array(length).fill(0);
+  const sqSum = new Array(length).fill(0);
+  const r1 = new Array(length).fill(0);
+  const r2 = new Array(length).fill(0);
+  const pwr = new Array(length).fill(0);
+
+  const kama: number[] = new Array(n).fill(0);
+
+  // Initialize KAMA with first available value
+  kama[length] = src[length];
+
+  // ---- Compute KAMA recursively ----
+  for (let i = length + 1; i < n; i++) {
+
+    // ---- Compute spectral correlation for dominant cycle ----
+    for (let lag = 0; lag < length; lag++) {
+      let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      const m = lag;
+      for (let count = 0; count <= m; count++) {
+        const x = hp[count] || 0;
+        const y = hp[lag + count] || 0;
+        sx += x; sy += y;
+        sxx += x * x; sxy += x * y; syy += y * y;
+      }
+      const denom = Math.sqrt((m * sxx - sx * sx) * (m * syy - sy * sy));
+      corr[lag] = denom > 0 ? (m * sxy - sx * sy) / denom : 0;
+    }
+
+    for (let period = 8; period < length; period++) {
+      cosinePart[period] = 0;
+      sinePart[period] = 0;
+      for (let n2 = 8; n2 < length; n2++) {
+        cosinePart[period] += (corr[n2] || 0) * Math.cos((360 * n2) / period);
+        sinePart[period] += (corr[n2] || 0) * Math.sin((360 * n2) / period);
+      }
+      sqSum[period] = cosinePart[period] ** 2 + sinePart[period] ** 2;
+    }
+
+    let maxPwr = 0;
+    for (let period = 8; period < length; period++) {
+      r2[period] = r1[period];
+      r1[period] = 0.2 * sqSum[period] ** 2 + 0.8 * r2[period];
+      if (r1[period] > maxPwr) maxPwr = r1[period];
+    }
+
+    for (let period = 8; period < length; period++) pwr[period] = r1[period] / maxPwr;
+
+    let spx = 0, sp = 0;
+    for (let period = 8; period < length; period++) {
+      if (pwr[period] >= 0.5) { spx += period * pwr[period]; sp += pwr[period]; }
+    }
+    let dominantCycle = sp !== 0 ? spx / sp : 8;
+    if (dominantCycle < 8) dominantCycle = 8;
+    if (dominantCycle > 14) dominantCycle = 14;
+
+    // ---- Efficiency Ratio ----
+    const dc = Math.floor(dominantCycle);
+    const change = Math.abs(src[i] - src[i - dc]);
+    let volatility = 0;
+    for (let j = i - dc + 1; j <= i; j++) {
+      volatility += Math.abs(src[j] - src[j - 1]);
+    }
+    const er = volatility === 0 ? 0 : change / volatility;
+
+    // ---- Smoothing constant ----
+    const fastest = 2 / (fastLength + 1);
+    const slowest = 2 / (slowLength + 1);
+    const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+    // ---- Recursive KAMA ----
+    kama[i] = kama[i - 1] + sc * (src[i] - kama[i - 1]);
+  }
+
+  return kama[n - 1];
+}
+
+//real kama
+
+export function computeEfficientKAMA(
+  src: number[],
+  length: number = 14,
+  fastLength: number = 2,
+  slowLength: number = 30,
+  hpPeriod: number = 48
+): number | null {
+  const n = src.length;
+  if (n < length + 2) return null;
+
+  //---apply median ---
+  src[src.length - 1] = medianOfLast(src, 5)
+
+  // ---- High-pass filter ----
+  const hp: number[] = new Array(n).fill(0);
+  const alpha1 = (Math.cos(0.707 * 2 * Math.PI / hpPeriod) + Math.sin(0.707 * 2 * Math.PI / hpPeriod) - 1) /
+    Math.cos(0.707 * 2 * Math.PI / hpPeriod);
+
+  for (let i = 2; i < n; i++) {
+    hp[i] = (1 - alpha1 / 2) ** 2 * (src[i] - 2 * src[i - 1] + src[i - 2]) +
+      2 * (1 - alpha1) * hp[i - 1] -
+      (1 - alpha1) ** 2 * hp[i - 2];
+  }
+
+  // ---- Reusable arrays ----
+  const corr = new Array(length).fill(0);
+  const cosinePart = new Array(length).fill(0);
+  const sinePart = new Array(length).fill(0);
+  const sqSum = new Array(length).fill(0);
+  const r1 = new Array(length).fill(0);
+  const r2 = new Array(length).fill(0);
+
+  let kama = src[length]; // initial KAMA
+
+  // ---- Loop over candles ----
+  for (let i = length + 1; i < n; i++) {
+    // ---- Compute correlations ----
+    for (let lag = 0; lag < length; lag++) {
+      let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      const m = lag;
+      for (let count = 0; count <= m; count++) {
+        const x = hp[count];
+        const y = hp[lag + count];
+        sx += x; sy += y;
+        sxx += x * x; sxy += x * y; syy += y * y;
+      }
+      const denom = Math.sqrt((m * sxx - sx * sx) * (m * syy - sy * sy));
+      corr[lag] = denom > 0 ? (m * sxy - sx * sy) / denom : 0;
+    }
+
+    // ---- Compute power spectrum ----
+    let maxPwr = 0;
+    for (let period = 8; period < length; period++) {
+      cosinePart[period] = 0;
+      sinePart[period] = 0;
+      for (let n2 = 8; n2 < length; n2++) {
+        cosinePart[period] += corr[n2] * Math.cos((360 * n2) / period);
+        sinePart[period] += corr[n2] * Math.sin((360 * n2) / period);
+      }
+      sqSum[period] = cosinePart[period] ** 2 + sinePart[period] ** 2;
+
+      r2[period] = r1[period];
+      r1[period] = 0.2 * sqSum[period] ** 2 + 0.8 * r2[period];
+      if (r1[period] > maxPwr) maxPwr = r1[period];
+    }
+
+    // ---- Dominant cycle ----
+    let spx = 0, sp = 0;
+    for (let period = 8; period < length; period++) {
+      const p = r1[period] / maxPwr;
+      if (p >= 0.5) { spx += period * p; sp += p; }
+    }
+    let dominantCycle = sp !== 0 ? spx / sp : 8;
+    if (dominantCycle < 8) dominantCycle = 8;
+    if (dominantCycle > 14) dominantCycle = 14;
+
+    // ---- Efficiency ratio ----
+    const dc = Math.floor(dominantCycle);
+    const change = Math.abs(src[i] - src[i - dc]);
+    let volatility = 0;
+    for (let j = i - dc + 1; j <= i; j++) volatility += Math.abs(src[j] - src[j - 1]);
+    const er = volatility === 0 ? 0 : change / volatility;
+
+    // ---- Smoothing constant ----
+    const fastest = 2 / (fastLength + 1);
+    const slowest = 2 / (slowLength + 1);
+    const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+    // ---- Recursive KAMA ----
+    kama = kama + sc * (src[i] - kama);
+  }
+
+  return kama;
+}
+//real kama
+export function computeTradingViewKAMALast(
+  src: number[],                 // source series (ohlc4 recommended)
+  length: number = 14,           // length param from the script
+  fastLength: number = 2,
+  slowLength: number = 30,
+  hpPeriod: number = 48
+): number | null {
+  const n = src.length;
+  if (n < length + 3) return null; // need a few bars for filters
+
+  const pi = 2 * Math.asin(1);
+
+  // small typed arrays (reused)
+  const corr = new Float64Array(length);
+  const cosinePart = new Float64Array(length);
+  const sinePart = new Float64Array(length);
+  const sqSum = new Float64Array(length);
+  const r1 = new Float64Array(length);
+  const r2 = new Float64Array(length);
+  const pwr = new Float64Array(length);
+
+  // recursive state variables
+  let avg_length = 0;
+  let hpPrev1 = 0, hpPrev2 = 0;      // hp[i-1], hp[i-2]
+  let filtPrev1 = 0, filtPrev2 = 0;  // filt[i-1], filt[i-2]
+  let max_pwr = 0;
+
+  // KAMA state
+  let kama = src[0];
+
+  // constants used in loops
+  const alpha1_const = (Math.cos(0.707 * 2 * pi / hpPeriod) + Math.sin(0.707 * 2 * pi / hpPeriod) - 1) /
+    Math.cos(0.707 * 2 * pi / hpPeriod);
+  const a1 = Math.exp(-1.414 * pi / 10);
+  const b1 = 2 * a1 * Math.cos(1.414 * 180 / 10); // kept literal as in Pine
+  const c2 = b1;
+  const c3 = -a1 * a1;
+  const c1 = 1 - c2 - c3;
+
+  // helper to safe-index src/hp (like nz in Pine - use 0 for out of range)
+  const safe = (arr: number[], idx: number) => (idx >= 0 && idx < arr.length ? arr[idx] : 0);
+
+  // iterate bars exactly as Pine does, updating recursive state
+  for (let i = 0; i < n; i++) {
+    // --- high-pass filter (hp) ---
+    // hp := (1-alpha1/2)*(1-alpha1/2)*(src-2*src[1]+src[2]) + 2*(1-alpha1)*nz(hp[1]) - (1-alpha1)*(1-alpha1)*nz(hp[2])
+    const s0 = safe(src, i);
+    const s1 = safe(src, i - 1);
+    const s2 = safe(src, i - 2);
+
+    const oneMinusAlpha1 = 1 - alpha1_const;
+    const hp_i = (oneMinusAlpha1 / 2) * (oneMinusAlpha1 / 2) * (s0 - 2 * s1 + s2)
+      + 2 * oneMinusAlpha1 * hpPrev1
+      - (oneMinusAlpha1 * oneMinusAlpha1) * hpPrev2;
+
+    // shift hp history
+    hpPrev2 = hpPrev1;
+    hpPrev1 = hp_i;
+
+    // --- super-smoother filter (filt) ---
+    // filt := c1*(hp+hp[1])/2 + c2*nz(filt[1]) + c3*nz(filt[2])
+    const filt_i = c1 * (hp_i + hpPrev1) / 2 + c2 * filtPrev1 + c3 * filtPrev2;
+
+    filtPrev2 = filtPrev1;
+    filtPrev1 = filt_i;
+
+    // store filt values temporarily into an array-like window for correlation.
+    // We'll use a small buffer window read directly from filt history by recomputing when needed.
+    // To compute correlations exactly as Pine, we need access to filt[count] for count up to length-1.
+    // For efficiency, when i < length we will treat missing earlier filt as 0 (matches nz behavior in early bars).
+
+    // Only compute spectral correlation once we have at least 'length' samples (but Pine computes even earlier with nz behavior).
+    // We'll follow Pine: compute for every bar using available filt history (missing treated as 0).
+    // Build local window of filt values for indices [i - (length - 1) ... i] mapped to 0..length-1
+    const windowF = new Float64Array(length);
+    for (let k = 0; k < length; k++) {
+      const idx = i - (length - 1) + k; // maps k-> absolute index
+      if (idx < 0) windowF[k] = 0;
+      else if (idx === i) windowF[k] = filt_i;
+      else if (idx === i - 1) windowF[k] = filtPrev1;
+      else if (idx === i - 2) windowF[k] = filtPrev2;
+      else windowF[k] = 0; // earlier values not kept (treated as nz->0)
+    }
+
+    // --- compute pearson correlations for lags 0..length-1 ---
+    // corr[lag] computed from windowF[count] and windowF[lag+count]
+    for (let lag = 0; lag < length; lag++) {
+      let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      const m = lag; // m in Pine is lag or avg_length based; script sets m := avg_length; if avg_length==0, m := lag
+      for (let count = 0; count <= m; count++) {
+        const x = windowF[count];
+        const y = windowF[lag + count] || 0;
+        sx += x;
+        sy += y;
+        sxx += x * x;
+        sxy += x * y;
+        syy += y * y;
+      }
+      const denom = Math.sqrt((m * sxx - sx * sx) * (m * syy - sy * sy));
+      corr[lag] = denom > 0 ? (m * sxy - sx * sy) / denom : 0;
+    }
+
+    // --- cosine/sine parts & sqSum for periods 8..length-1 ---
+    for (let period = 8; period < length; period++) {
+      let csum = 0;
+      let ssum = 0;
+      for (let n2 = 8; n2 < length; n2++) {
+        // keep the exact trig expression from Pine: cos(360*n2/period) and sin(360*n2/period)
+        const angle = (360 * n2) / period; // intentionally not converted to degrees->radians to match Pine code literal
+        const corrVal = corr[n2] || 0;
+        csum += corrVal * Math.cos(angle);
+        ssum += corrVal * Math.sin(angle);
+      }
+      cosinePart[period] = csum;
+      sinePart[period] = ssum;
+      sqSum[period] = csum * csum + ssum * ssum;
+    }
+
+    // --- smooth power spectrum r1/r2 like Pine (r1 := .2*sq_sum^2 + .8*r2) and track max_pwr ---
+    max_pwr *= 0.991; // Shrink previous max like Pine's `max_pwr := .991*max_pwr`
+    for (let period = 8; period < length; period++) {
+      r2[period] = r1[period];
+      r1[period] = 0.2 * sqSum[period] * sqSum[period] + 0.8 * r2[period];
+      if (r1[period] > max_pwr) max_pwr = r1[period];
+    }
+
+    // --- normalize power and find dominant cycle center of gravity ---
+    for (let period = 8; period < length; period++) {
+      pwr[period] = max_pwr !== 0 ? r1[period] / max_pwr : 0;
+    }
+    let spx = 0, sp = 0;
+    for (let period = 8; period < length; period++) {
+      if (pwr[period] >= 0.5) {
+        spx += period * pwr[period];
+        sp += pwr[period];
+      }
+    }
+    let dominant_cycle = sp !== 0 ? spx / sp : 8;
+    if (dominant_cycle < 8) dominant_cycle = 8;
+    if (dominant_cycle > 14) dominant_cycle = 14;
+
+    // --- Efficiency ratio (ER) computed over dominant_cycle using src (not hp) as in Pine ---
+    const dc = Math.floor(dominant_cycle);
+    const idxNow = i;
+    const idxAgo = i - dc;
+    const change = Math.abs(safe(src, idxNow) - safe(src, idxAgo));
+    let volatility = 0;
+    for (let j = idxAgo + 1; j <= idxNow; j++) {
+      volatility += Math.abs(safe(src, j) - safe(src, j - 1));
+    }
+    const er = volatility === 0 ? 0 : change / volatility;
+
+    // --- smoothing constant & KAMA update ---
+    const fastest = 2 / (fastLength + 1);
+    const slowest = 2 / (slowLength + 1);
+    const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+    // KAMA recursion uses previous KAMA value (kama variable)
+    // Pine does: kama := nz(kama[1]) + sc*(src - nz(kama[1]))
+    // We follow same recursion: kama = prevKama + sc*(src_i - prevKama)
+    const prevKama = kama;
+    const src_i = safe(src, i);
+    kama = prevKama + sc * (src_i - prevKama);
+  }
+
+  return kama;
+}
+
+
+function medianOfLast(src: number[], window: number): number {
+  const n = src.length;
+  const start = Math.max(0, n - window);
+  const slice = src.slice(start, n).sort((a, b) => a - b);
+  const mid = Math.floor(slice.length / 2);
+
+  return slice.length % 2 === 0
+    ? (slice[mid - 1] + slice[mid]) / 2
+    : slice[mid];
+}
+
+
+export function computeEfficientKAMA2(
+  src: number[],
+  length: number = 14,
+  fastLength: number = 2,
+  slowLength: number = 30,
+  hpPeriod: number = 48
+): number | null {
+  const n = src.length;
+  if (n < length + 2) return null;
+
+  // Apply median of last 5 values
+  src[src.length - 1] = medianOfLast(src, 5);
+
+  // High-pass filter
+  const hp: number[] = new Array(n).fill(0);
+  const alpha1 = (Math.cos(0.707 * 2 * Math.PI / hpPeriod) + Math.sin(0.707 * 2 * Math.PI / hpPeriod) - 1) /
+    Math.cos(0.707 * 2 * Math.PI / hpPeriod);
+
+  for (let i = 2; i < n; i++) {
+    hp[i] = (1 - alpha1 / 2) ** 2 * (src[i] - 2 * src[i - 1] + src[i - 2]) +
+      2 * (1 - alpha1) * hp[i - 1] -
+      (1 - alpha1) ** 2 * hp[i - 2];
+  }
+
+  // Variables for KAMA
+  let kama = src[length]; // initial KAMA
+  const fastest = 2 / (fastLength + 1);
+  const slowest = 2 / (slowLength + 1);
+
+  // Arrays for correlation, power spectrum, etc.
+  const corr = new Array(length).fill(0);
+  const cosinePart = new Array(length).fill(0);
+  const sinePart = new Array(length).fill(0);
+  const sqSum = new Array(length).fill(0);
+  const r1 = new Array(length).fill(0);
+  const r2 = new Array(length).fill(0);
+
+  // Loop over candles, starting from 'length + 1' to 'n'
+  for (let i = length + 1; i < n; i++) {
+    // Recalculate correlations only once for this 'i' value
+    for (let lag = 0; lag < length; lag++) {
+      let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      const m = lag;
+      for (let count = 0; count <= m; count++) {
+        const x = hp[count];
+        const y = hp[lag + count];
+        sx += x; sy += y;
+        sxx += x * x; sxy += x * y; syy += y * y;
+      }
+      const denom = Math.sqrt((m * sxx - sx * sx) * (m * syy - sy * sy));
+      corr[lag] = denom > 0 ? (m * sxy - sx * sy) / denom : 0;
+    }
+
+    // Precompute the power spectrum components only once
+    let maxPwr = 0;
+    for (let period = 8; period < length; period++) {
+      cosinePart[period] = 0;
+      sinePart[period] = 0;
+      for (let n2 = 8; n2 < length; n2++) {
+        cosinePart[period] += corr[n2] * Math.cos((360 * n2) / period);
+        sinePart[period] += corr[n2] * Math.sin((360 * n2) / period);
+      }
+      sqSum[period] = cosinePart[period] ** 2 + sinePart[period] ** 2;
+
+      r2[period] = r1[period];
+      r1[period] = 0.2 * sqSum[period] ** 2 + 0.8 * r2[period];
+      if (r1[period] > maxPwr) maxPwr = r1[period];
+    }
+
+    // Dominant cycle computation - simplified
+    let spx = 0, sp = 0;
+    for (let period = 8; period < length; period++) {
+      const p = r1[period] / maxPwr;
+      if (p >= 0.5) {
+        spx += period * p;
+        sp += p;
+      }
+    }
+    let dominantCycle = sp !== 0 ? spx / sp : 8;
+    dominantCycle = Math.min(Math.max(dominantCycle, 8), 14);
+
+    // Calculate the Efficiency Ratio (ER)
+    const dc = Math.floor(dominantCycle);
+    const change = Math.abs(src[i] - src[i - dc]);
+    let volatility = 0;
+    for (let j = i - dc + 1; j <= i; j++) {
+      volatility += Math.abs(src[j] - src[j - 1]);
+    }
+    const er = volatility === 0 ? 0 : change / volatility;
+
+    // Calculate the smoothing constant (SC)
+    const sc = Math.pow(er * (fastest - slowest) + slowest, 2);
+
+    // Calculate the new KAMA value
+    kama = kama + sc * (src[i] - kama);
+  }
+
+  return kama;
+}
+export function computeEfficientKAMA3(
+  src: number[],
+  length: number = 14,
+  fastLength: number = 2,
+  slowLength: number = 30,
+  hpPeriod: number = 48
+): number | null {
+  const n = src.length;
+  if (n < length + 2) return null;
+
+  // --- MEDIAN FIX ---
+  src[n - 1] = medianOfLast(src, 5);
+
+  // --- HIGH-PASS FILTER ---
+  const hp = new Array(n).fill(0);
+  const w = 0.707 * 2 * Math.PI / hpPeriod;
+  const alpha1 = (Math.cos(w) + Math.sin(w) - 1) / Math.cos(w);
+
+  for (let i = 2; i < n; i++) {
+    const a = (1 - alpha1 / 2) ** 2;
+    const b = 2 * (1 - alpha1);
+    const c = (1 - alpha1) ** 2;
+    hp[i] = a * (src[i] - 2 * src[i - 1] + src[i - 2]) + b * hp[i - 1] - c * hp[i - 2];
+  }
+
+  // --- PRECOMPUTE SIN/COS TABLE ---
+  const cosT: number[][] = [];
+  const sinT: number[][] = [];
+
+  for (let p = 0; p < length; p++) {
+    cosT[p] = [];
+    sinT[p] = [];
+    for (let j = 0; j < length; j++) {
+      const ang = (2 * Math.PI * j) / p || 0;
+      cosT[p][j] = Math.cos(ang);
+      sinT[p][j] = Math.sin(ang);
+    }
+  }
+
+  // RMA smoothing arrays
+  const r1 = new Array(length).fill(0);
+  const r2 = new Array(length).fill(0);
+
+  let kama = src[length];
+  const fastest = 2 / (fastLength + 1);
+  const slowest = 2 / (slowLength + 1);
+
+  // Preallocate correlation arrays
+  let sx = new Array(length).fill(0);
+  let sy = new Array(length).fill(0);
+  let sxx = new Array(length).fill(0);
+  let syy = new Array(length).fill(0);
+  let sxy = new Array(length).fill(0);
+
+  // Initialize rolling correlation windows
+  for (let lag = 0; lag < length; lag++) {
+    for (let k = 0; k <= lag; k++) {
+      const x = hp[k];
+      const y = hp[k + lag];
+      sx[lag] += x;
+      sy[lag] += y;
+      sxx[lag] += x * x;
+      syy[lag] += y * y;
+      sxy[lag] += x * y;
+    }
+  }
+
+  // --- MAIN LOOP ---
+  for (let i = length + 1; i < n; i++) {
+    // rolling update for correlations
+    for (let lag = 0; lag < length; lag++) {
+      const oldX = hp[i - lag - 1];
+      const oldY = hp[i - 1];
+
+      const newX = hp[i - lag];
+      const newY = hp[i];
+
+      sx[lag] += newX - oldX;
+      sy[lag] += newY - oldY;
+      sxx[lag] += newX * newX - oldX * oldX;
+      syy[lag] += newY * newY - oldY * oldY;
+      sxy[lag] += newX * newY - oldX * oldY;
+    }
+
+    // compute correlation values quickly
+    const corr = new Array(length).fill(0);
+    for (let lag = 0; lag < length; lag++) {
+      const m = lag;
+      const denom = Math.sqrt((m * sxx[lag] - sx[lag] ** 2) * (m * syy[lag] - sy[lag] ** 2));
+      corr[lag] = denom > 0 ? (m * sxy[lag] - sx[lag] * sy[lag]) / denom : 0;
+    }
+
+    // POWER SPECTRUM (fast using precomputed sin/cos)
+    let maxP = 0;
+    for (let p = 8; p < length; p++) {
+      let cp = 0, sp = 0;
+
+      for (let k = 8; k < length; k++) {
+        cp += corr[k] * cosT[p][k];
+        sp += corr[k] * sinT[p][k];
+      }
+
+      const ps = cp * cp + sp * sp;
+      r2[p] = r1[p];
+      r1[p] = 0.2 * ps * ps + 0.8 * r2[p];
+
+      if (r1[p] > maxP) maxP = r1[p];
+    }
+
+    // DOMINANT CYCLE
+    let num = 0, den = 0;
+    for (let p = 8; p < length; p++) {
+      const pr = r1[p] / maxP;
+      if (pr >= 0.5) {
+        num += p * pr;
+        den += pr;
+      }
+    }
+
+    let dc = den !== 0 ? num / den : 8;
+    dc = Math.min(Math.max(dc, 8), 14);
+
+    const dci = Math.floor(dc);
+
+    // ER
+    const change = Math.abs(src[i] - src[i - dci]);
+    let vol = 0;
+    for (let j = i - dci + 1; j <= i; j++) vol += Math.abs(src[j] - src[j - 1]);
+    const er = vol === 0 ? 0 : change / vol;
+
+    // SC
+    const sc = (er * (fastest - slowest) + slowest) ** 2;
+
+    // KAMA
+    kama = kama + sc * (src[i] - kama);
+  }
+
+  return kama;
+}
+
+
+
+export type KAMASourceMode = "raw" | "log" | "custom";
+
+interface ComputeKamaOptions {
+  length: number;        // c1
+  fastLength: number;    // fast alpha length
+  slowLength: number;    // slow alpha length
+  mode: KAMASourceMode;  // "raw" | "log" | "custom"
+  source?: number[];     // optional custom price array
+}
+
+export function computeKAMASimple(
+  closes: number[],
+  options: ComputeKamaOptions
+): number | null {
+  const { length, fastLength, slowLength, mode, source } = options;
+
+  if (closes.length < length + 2) return null;
+
+  // --- STEP 1: Choose the input source ---
+  let src: number[];
+
+  if (mode === "custom") {
+    if (!source || source.length !== closes.length) {
+      throw new Error("Custom source missing or length mismatch.");
+    }
+    src = [...source];
+  } else if (mode === "log") {
+    src = closes.map(c => Math.log(c));
+  } else {
+    src = [...closes];
+  }
+
+  // --- STEP 2: Precompute smoothing constants ---
+  const fastSC = 2 / (fastLength + 1);
+  const slowSC = 2 / (slowLength + 1);
+
+  let kamaPrev = src[0];
+
+  // Loop over full series (same as TradingView security/lookahead_on)
+  for (let i = 1; i < src.length; i++) {
+    const c = length;
+    const i0 = i - c;
+
+    // if not enough history → treat like TV does
+    const startIndex = i0 >= 0 ? i0 : 0;
+
+    const change = Math.abs(src[i] - src[startIndex]);
+
+    // volatility = sum(abs(src - src[1]), length)
+    let volatility = 0;
+    for (let j = startIndex + 1; j <= i; j++) {
+      volatility += Math.abs(src[j] - src[j - 1]);
+    }
+
+    const er = volatility === 0 ? 0 : change / volatility;
+
+    const sc = Math.pow(er * (fastSC - slowSC) + slowSC, 2);
+
+    const kama = kamaPrev + sc * (src[i] - kamaPrev);
+    kamaPrev = kama;
+  }
+
+  // If log mode, convert back to normal price
+  if (mode === "log") {
+    return Math.exp(kamaPrev);
+  }
+
+  return kamaPrev;
 }

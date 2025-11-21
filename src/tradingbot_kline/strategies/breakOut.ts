@@ -1,12 +1,14 @@
 import { Strategies } from "tradingbot_kline/trades/types"
 import { traderBoy } from "../alerts/telegram"
-import { restClient } from "../api"
+import { GetKlineHistory, restClient } from "../api"
 // import { isVolumeSurge } from "./indicators"
 import logger from "../logger"
 import { CoinMapData } from "../types"
 import { isSpikeSurge } from "tradingbot_kline/indicators"
-import { BOT_CONFIG } from "tradingbot_kline/config"
+import { BOT_CONFIG, intervals } from "tradingbot_kline/config"
 import { getBuyersSellersNum } from "tradingbot_kline/Handlers"
+import { coinsMap } from "tradingbot_kline/candles_Process"
+import { getKey } from "tradingbot_kline/utils"
 
 
 
@@ -84,12 +86,26 @@ import { getBuyersSellersNum } from "tradingbot_kline/Handlers"
 export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
   try {
 
+    // let failStep = ""
+
     const lastHistory = candlesHistory[candlesHistory.length - 1]
 
-    if (lastHistory.indicators.ma.e.s > lastHistory.indicators.ma.e.m) {
+    if (lastHistory.indicators.ma.e.sh > lastHistory.indicators.ma.e.m) {
       if (lastHistory.indicators.er >= 0.3) {
-        if (!(candlesHistory.slice(-25, -2).find(e => e.indicators.er >= 0.3))) {
+        if (!(candlesHistory.slice(-20, -2).find(e => e.indicators.er >= 0.3))) {
 
+
+          // await GetKlineHistory(intervals["1"].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } })
+          // const MediumFrameState = coinsMap.get(getKey(symbol, intervals["1"].medium))
+
+          // if (MediumFrameState.slice(-1)[0].indicators.fdi < 1.5) {
+
+          return "breakOut"
+
+          // } else failStep = "fdi on medium >1.5"
+
+          // if (failStep)
+          //   console.log("failStep", failStep, symbol, "movingAverageX_KAMA")
 
 
           return "breakOut"

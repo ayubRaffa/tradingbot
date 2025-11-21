@@ -11,7 +11,7 @@ import orders from "./orders";
 import { addObjectToFile, getKey } from "tradingbot_kline/utils";
 import { default_Conf, WsOptions } from "./config";
 import { coinsMap } from "tradingbot_kline/candles_Process";
-import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from "tradingbot_kline/trades/publictrades";
+import { cvdStates, killPublicTradeTracking } from "tradingbot_kline/trades/publictrades";
 
 
 
@@ -52,9 +52,6 @@ export function loadStrategyConfigurations(
 
       };
       break;
-    default:
-      strategy_conf = { ...default_Conf, strategy: "maAlign" }
-      break;
   }
 }
 
@@ -90,10 +87,10 @@ export const trade = (symbol: string) => {
         return
       }
       const lastHistory = coin[coin.length - 1];
-      const { kline: { high, close, open }, indicators: { atr } } = lastHistory
+      const { kline: { h, c, o }, indicators: { atr } } = lastHistory
 
       if (!entry) {
-        const EntryData = await decideEntry(close, high, Math.abs(close - open), atr);
+        const EntryData = await decideEntry(c, h, Math.abs(c - o), atr);
         if (!EntryData) return;
         const { entry, size, stop /*  Tp */, xPercent } = EntryData;
         const ts = Date.now();
@@ -114,7 +111,7 @@ export const trade = (symbol: string) => {
         })
       }
       else {
-        const xPercent = atr / close * 100 * strategy_conf.X_PERCENT_Multiple
+        const xPercent = atr / c * 100 * strategy_conf.X_PERCENT_Multiple
         const stop = computeSteppedSL(entry, entry, xPercent)
         tradesState.set(symbol, {
           orderStatus: "Filled",

@@ -16,7 +16,8 @@
     "Stoch",
     "Supertrend",
     "tradingbot",
-    "usdt"
+    "usdt",
+    "VWMA"
   ],
   "files.exclude": {
     "**/.git": true,

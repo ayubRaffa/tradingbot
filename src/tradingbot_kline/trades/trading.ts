@@ -4,14 +4,13 @@ import { executionTopic, orderTopic, Strategies, tickersTopic, walletTopic } fro
 import {
   AvailableBalance,
   computeSteppedSL,
-
   loadStrategyConfigurations,
   strategy_conf,
   trade,
   tradesState,
   tradingHelpers,
 } from "./risk-manager";
-import { getKey, getMinutes, percentAway, resetTimeout } from "../utils";
+import { getKey, getMinutes, percentAway } from "../utils";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "tradingbot_kline/candles_Process";
@@ -22,37 +21,43 @@ import { cvdStates } from "./publictrades";
 
 
 
-export const PrivateWsClient = new WebsocketClient(WsOptions)
+export let PrivateWsClient: WebsocketClient = null
 
-PrivateWsClient.on("update", async (res) => {
-  if (res.topic === "wallet")
-    AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
+const initializePrivateWebSocket = () => {
+  if (PrivateWsClient) return
+  PrivateWsClient = new WebsocketClient(WsOptions)
+  PrivateWsClient.on("update", async (res) => {
+    if (res.topic === "wallet")
+      AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
 
-  if (res.topic === "execution") {
-    const { symbol, side, orderId, execPrice, execFee, execQty } = (
-      res as executionTopic
-    ).data[0];
-    if (side === "Buy") {
-      if (!tradesState.has(symbol)) {
-        trade(symbol).create(+execPrice)
+    if (res.topic === "execution") {
+      const { symbol, side, orderId, execPrice, execFee, execQty } = (
+        res as executionTopic
+      ).data[0];
+      if (side === "Buy") {
+        if (!tradesState.has(symbol)) {
+          trade(symbol).create(+execPrice)
+        }
+        trade(symbol).update({
+          orderId,
+          triggerPrice: +execPrice,
+          orderStatus: "Filled",
+          // usdtValue: +execValue,
+          sellingQty: +execQty - +execFee, //todo
+        });
       }
-      trade(symbol).update({
-        orderId,
-        triggerPrice: +execPrice,
-        orderStatus: "Filled",
-        // usdtValue: +execValue,
-        sellingQty: +execQty - +execFee, //todo
-      });
     }
-  }
-  if (res.topic === "order") {
-    const { symbol, orderStatus, side, cumExecValue, avgPrice } = (res as orderTopic).data[0];
-    if (side === "Sell" && orderStatus === "Filled") {
-      trade(symbol).Kill({ sellValue: +cumExecValue, price: +avgPrice });
+    if (res.topic === "order") {
+      const { symbol, orderStatus, side, cumExecValue, avgPrice } = (res as orderTopic).data[0];
+      if (side === "Sell" && orderStatus === "Filled") {
+        trade(symbol).Kill({ sellValue: +cumExecValue, price: +avgPrice });
+      }
     }
-  }
-})
-  .subscribe(["order", "wallet", "execution"], "v5Private");
+  })
+    .subscribe(["order", "wallet", "execution"], "v5Private");
+
+}
+
 
 
 export async function handleTickers(res: tickersTopic) {
@@ -211,14 +216,14 @@ export async function handleTickers(res: tickersTopic) {
       //* exit on ma cross
       //todo
       const exit = strategy_conf.strategy === "movingAverageX" || strategy_conf.strategy === "movingAverageX2"
-        ? indicators.ma.e.Short <= indicators.ma.e.medium
+        ? indicators.ma.e.sh <= indicators.ma.e.m
         : strategy_conf.strategy === "oversold"
-          ? kline.close < indicators.ma.e.medium && kline.open > indicators.ma.e.medium
+          ? kline.c < indicators.ma.e.m && kline.o > indicators.ma.e.m
           : false
       if (exit) {
         trade(symbol).update({
           orderStatus: "idle",
-          exitReason: `lower_than_ma exit: ma ${indicators.ma.e.medium} lastPrice:${lastPrice}`
+          exitReason: `lower_than_ma exit: ma ${indicators.ma.e.m} lastPrice:${lastPrice}`
         })
         return orders.exit({
           symbol,
@@ -238,10 +243,10 @@ export async function handleTickers(res: tickersTopic) {
         })
       }
       //* exit on breakout candle
-      if (lastPrice >= kline.close * (1 + indicators.atr / kline.close * 7.5)) {
+      if (lastPrice >= kline.c * (1 + indicators.atr / kline.c * 7.5)) {
         trade(symbol).update({
           orderStatus: "idle",
-          exitReason: `exit do to spike surge higher than ${indicators.atr / kline.close * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
+          exitReason: `exit do to spike surge higher than ${indicators.atr / kline.c * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
         })
         return orders.exit({
           symbol,
@@ -285,7 +290,7 @@ export async function handleTickers(res: tickersTopic) {
           symbol,
           qty: sellingQty
         })
-      } else if (kline.close > (highestPrice || 0)) trade(symbol).update({ highestPrice: kline.close })
+      } else if (kline.c > (highestPrice || 0)) trade(symbol).update({ highestPrice: kline.c })
     }
 
     //* exit on cvd bearish signal
@@ -327,7 +332,7 @@ export async function handleTickers(res: tickersTopic) {
       const key = getKey(symbol);
 
       const candlesHistory = coinsMap.get(key).slice(-25, -1);
-      const isLowerHigh = candlesHistory.filter((c) => c.kline.close > lastPrice);
+      const isLowerHigh = candlesHistory.filter((c) => c.kline.c > lastPrice);
       if (isLowerHigh.length > 5) {
         trade(symbol).update({
           timedOut: true,
@@ -350,6 +355,7 @@ export async function ExecuteTrade(
   strategy: Strategies["name"],
 ) {
 
+  initializePrivateWebSocket()
 
   loadStrategyConfigurations(strategy);
 

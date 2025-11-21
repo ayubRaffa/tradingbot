@@ -3,7 +3,7 @@ import { AnalyzeKline, processKlineRawData } from "./kline_processor";
 import { TradeBuffer } from "./types";
 import { resetTimeout } from "./utils";
 import { Strategies } from "./trades/types";
-import { restClient, unsubscribeFromPublicTrade } from "./api";
+import { restClient } from "./api";
 import { traderBoy } from "./alerts/telegram";
 
 
@@ -192,3 +192,5 @@ export function handlePublicTrade(data) {
 //   unsubscribeFromPublicTrade(symbol)
 //   return a
 // }
+
+

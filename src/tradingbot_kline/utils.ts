@@ -74,7 +74,7 @@ export const WriteTextFile = async (
   }
 };
 // Function to add an object to the array stored in the JSON file
-export const ReadJsonFile = async (key: string): Promise<{ brokeEven: boolean }[]> => {
+export const ReadJsonFile = async (key: string)=> {
   try {
     const filePath = path.join(__dirname, `/trades/json/${key}.json`);
 
@@ -269,4 +269,29 @@ export function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
       setTimeout(() => reject(new Error("Timeout")), ms)
     )
   ]);
+}
+
+export function limitConcurrency(maxConcurrent: number) {
+  let active = 0;
+  const queue: (() => void)[] = [];
+
+  function run<T>(fn: () => Promise<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const exec = () => {
+        active++;
+        fn()
+          .then(resolve)
+          .catch(reject)
+          .finally(() => {
+            active--;
+            if (queue.length > 0) queue.shift()!();
+          });
+      };
+
+      if (active < maxConcurrent) exec();
+      else queue.push(exec);
+    });
+  }
+
+  return run;
 }

@@ -86,8 +86,8 @@ async function startBackTesting(nextMin: number, slice: string) {
     const lengthForTest = 1000 - BOT_CONFIG.LIMIT_HISTORY
 
     if (lengthForTest === nextMin + 10) {
-        console.log("results", Array.from(ResultsState.entries()))
-        await addObjectToFile("results_" + slice, Array.from(ResultsState.entries()))
+        console.log("results", Array.from(ResultsState.entries()).reverse()[0][1])
+        await addObjectToFile(`results_${slice}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
         process.exit()
     }
     const subjectIndexStart = -lengthForTest + nextMin
@@ -98,8 +98,9 @@ async function startBackTesting(nextMin: number, slice: string) {
         const symbol = getSymbol(key)
 
 
-        const s = await movingAverageX_KAMAStrategy(symbol, subject)
-            // || await oversoldStrategy(symbol, subject)
+        const s =
+            await movingAverageX_KAMAStrategy(symbol, subject)
+            || await oversoldStrategy(symbol, subject)
             // || await movingAverageX3Strategy(symbol, subject)
             // || await oversold_ErStrategy(symbol, subject)
             || await BreakOutStrategy(symbol, subject)
@@ -171,10 +172,10 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
     const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
 
     const { c: entry, t: timestamp } = history[history.length + subjectIndexStart].kline
-    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 4)
-
+    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 10)
+    const diff = 1
     const exitCandle = history.slice(subjectIndexStart + 1).find(e =>
-        e.kline.l <= entry - xPercent
+        e.kline.l <= entry - (xPercent / diff)
         || e.kline.h >= entry + xPercent
     )
 
@@ -187,20 +188,27 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
     // results[candidate.str].periods.push(+(exitPeriod / 1000).toFixed(0))
 
-    if (exitCandle.kline.h >= entry + xPercent) {
-        results[candidate.str].BE++
-    } else
+    if (exitCandle.kline.l <= entry - (xPercent / diff)) {
         results[candidate.str].SL++
+    } else
+        results[candidate.str].BE++
 
 }
 
+
 (async function () {
+    // addObjectToFile("symbols", monitoredSymbols)
 
     // await fetchHistory(0)
-    // addObjectToFile("symbols", monitoredSymbols)
-    // const entries = Array.from(coinsMap.entries())
-    // await addObjectToFile(`data_${0}_${BOT_CONFIG.KLINE_INTERVAL}`, entries)
-    entries = await ReadJsonFile(`data_${"0"}_${BOT_CONFIG.KLINE_INTERVAL}`) as [string, CoinMapData[]][]
+    // await addObjectToFile(`data_${0}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
+    let data = (await ReadJsonFile(`data_${"0"}_${BOT_CONFIG.KLINE_INTERVAL}`))
+    if (!data) {
+        await fetchHistory(0)
+        await addObjectToFile(`data_${0}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
+        data = (await ReadJsonFile(`data_${"0"}_${BOT_CONFIG.KLINE_INTERVAL}`))
+    }
+    entries = data[0] as [string, CoinMapData[]][]
+
     await startBackTesting(0, "0")
 
 })()

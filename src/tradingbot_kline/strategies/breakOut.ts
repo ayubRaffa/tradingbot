@@ -91,8 +91,8 @@ export async function BreakOutStrategy(symbol: string, candlesHistory: CoinMapDa
     const lastHistory = candlesHistory[candlesHistory.length - 1]
 
     if (lastHistory.indicators.ma.e.s > lastHistory.indicators.ma.e.m) {
-      if (candlesHistory.slice(-2).find(e => e.indicators.er >= 0.3)) {
-        if (!(candlesHistory.slice(-100, -3).find(e => e.indicators.er >= 0.25))) {
+      if (candlesHistory.slice(-5).find(e => e.indicators.er20 >= 0.35)) {
+        if (!(candlesHistory.slice(-50, -6).find(e => e.indicators.er20 >= 0.1))) {
 
 
           // await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } })

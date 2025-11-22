@@ -5,7 +5,7 @@
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 850_000, // Increased to $1M turnover to ensure high liquidity
   MAX_MONITORED_SYMBOLS: 2, // Reduced to focus on top symbols
-  KLINE_INTERVAL: '1',
+  KLINE_INTERVAL: '60',
   LIMIT_HISTORY: 300,
   MA: {
     E: {
@@ -26,29 +26,36 @@ export const BOT_CONFIG = {
 
 export const intervals = {
   "1": {
-    high: "60",
-    medium: "15",
-    low: "5",
+    high: "15",
+    medium: "5",
   },
   "3": {
-    high: "60",
-    medium: "15",
-    low: "5",
+    high: "15",
+    medium: "5",
+    low: "1",
   },
   "5": {
     high: "60",
-    medium: "30",
-    low: "15",
+    medium: "15",
+    low: "1",
   },
   "15": {
-    high: "D",
-    medium: "240",
-    low: "60",
+    high: "240",
+    medium: "60",
+    low: "5",
+  },
+  "30": {
+    high: "240",
+    medium: "60",
+    low: "15",
   },
   "60": {
-    high: "W",
+    medium: "240",
+    low: "15",
+  },
+  "240": {
     medium: "D",
-    low: "240",
+    low: "60",
   },
 } as const
 

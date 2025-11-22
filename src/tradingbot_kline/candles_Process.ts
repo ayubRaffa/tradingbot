@@ -57,8 +57,9 @@ export function updateHistory(
       kline,
       heiken,
       indicators: {
-        er: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 35),
-        band: computeBollingerBandVWMA(klinesHistory, 150, 2.5),
+        er35: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 35),
+        er20: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 20),
+        band: computeBollingerBandVWMA(klinesHistory, 150, 3.5),
         atr,
         fdi,
         // ...calculateSupertrend(klinesHistory, atr, history[history.length - 2]?.indicators?.atr),

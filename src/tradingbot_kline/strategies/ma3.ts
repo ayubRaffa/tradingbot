@@ -175,52 +175,64 @@ export async function movingAverageX3Strategy(symbol: string, candlesHistory: Co
 export async function movingAverageX_KAMAStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
 
     try {
-        let failStep = ''
 
-        const [lastHistory, , thirdHistory, , fifthHistory] = candlesHistory.slice(-5).reverse()
+        const [lastHistory, thirdHistory] = candlesHistory.slice(-5).reverse()
 
-
+        if (lastHistory.heiken.c < lastHistory.heiken.o) return
         //* golden cross accrued
         if (lastHistory.indicators.ma.ka.s > lastHistory.indicators.ma.ka.l
             && thirdHistory.indicators.ma.ka.s < thirdHistory.indicators.ma.ka.l
-            && fifthHistory.indicators.ma.ka.s < fifthHistory.indicators.ma.ka.l
+            // && fifthHistory.indicators.ma.ka.s < fifthHistory.indicators.ma.ka.l
         ) {
 
+            const mediumEmaList = candlesHistory.slice(-10).map(e => e.indicators.ma.e.m)
+            const longEmaList = candlesHistory.slice(-10).map(e => e.indicators.ma.e.l)
 
-            //* regime check
-            // await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } })
+            let largestPoint = 0
+            longEmaList.forEach((longEma, i) => {
+                largestPoint = Math.max(Math.abs(longEma - mediumEmaList[i]), largestPoint)
+            });
 
-            // const highFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
+
+
+            // //* regime check
+            // await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } })
+
+            // const highFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
             // const highFrameCandle = highFrameState.slice(-1)[0]
 
 
             // if (highFrameCandle.indicators?.ma.e.m > highFrameCandle.indicators?.ma.e.l) {
 
-            // if (highFrameState.slice(-5).find(e => e.indicators.er > 0.20)) {
+            // if (highFrameState.slice(-5).find(e => e.indicators.er > 0.3)) {
 
 
-            // await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 200, debug: true, backTest: { end: lastHistory.kline.t } })
 
 
-            // const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
-            // const lastMediumFrameCandle = MediumFrameState.slice(-1)[0]
 
-
-            if (candlesHistory.slice(-5).find(e => e.indicators.er > 0.35)) {
+            if (candlesHistory.slice(-3).find(e => e.indicators.er35 > 0.3)) {
 
                 // if (lastMediumFrameCandle.indicators.fdi < 1.5) {
 
 
-                // if (lastHistory.indicators.atr / lastMediumFrameCandle.indicators.atr > 0.3) {
+                // if (lastHistory.indicators.atr / highFrameState.slice(-1)[0].indicators.atr > 0.3) {
+
+                if (largestPoint > lastHistory.indicators.atr * 2) {
+                    // await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 300, debug: true, backTest: { end: lastHistory.kline.t } })
 
 
-                return 'movingAverageX_KAMA'
+                    // const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
+                    // const lastMediumFrameCandle = MediumFrameState.slice(-1)[0]
+                    // if (lastHistory.indicators.atr / lastMediumFrameCandle.indicators.atr > 0.4) {
+                    return 'movingAverageX_KAMA'
+                    //     }
+                }
 
                 // } else failStep = "lastHistory.indicators.atr / lastMediumFrameCandle.indicators.atr > 0.3"
 
                 // } else failStep = "fdi > 1.5"
 
-            } else failStep = "er on mediumFrame"
+            }
 
             // } else failStep = "highFrameState er"
 

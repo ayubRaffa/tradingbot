@@ -74,7 +74,7 @@ export const WriteTextFile = async (
   }
 };
 // Function to add an object to the array stored in the JSON file
-export const ReadJsonFile = async (key: string)=> {
+export const ReadJsonFile = async (key: string) => {
   try {
     const filePath = path.join(__dirname, `/trades/json/${key}.json`);
 

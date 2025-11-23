@@ -191,7 +191,6 @@ export async function GetKlineHistory(interval: intervals,
                     ...(options?.backTest?.end && { end: options?.backTest?.end }),
                 })
 
-
                 const candlesList = response?.result.list
 
                 // if (options?.debug) {

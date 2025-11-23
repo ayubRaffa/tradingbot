@@ -113,12 +113,12 @@ export interface CombinedSignal {
 
 
 export interface indicators {
-  band: BollingerBand,
+  // band: BollingerBand,
   er20: number,
   er35: number,
   // adx: number,
   atr: number,
-  fdi: number,
+  // fdi: number,
   // heikenAtr: number
   /* trend14: "long" | "short", */
   // trend: "bullish" | "bearish",
@@ -129,7 +129,7 @@ export interface indicators {
   // }
   // supertrend: number
   // bbw: number,
-  sqzHist: number[],
+  // sqzHist: number[],
   ma: {
     // s: {
     //   medium: number,
@@ -145,9 +145,9 @@ export interface indicators {
       l: number,
       s: number,
     },
-    sm: {
-      l: number
-    }
+    // sm: {
+    //   l: number
+    // }
   },
 
   // ma: {

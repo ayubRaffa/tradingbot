@@ -8,249 +8,7 @@ import { stareCaseXStrategy } from "tradingbot_kline/strategies/starecase";
 import { Strategies } from "tradingbot_kline/trades/types";
 import { CoinMapData, intervals } from "tradingbot_kline/types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "tradingbot_kline/utils";
-const s = [
-    "BTCUSDT",
-    "ETHUSDT",
-    "SOLUSDT",
-    "XRPUSDT",
-    "TNSRUSDT",
-    "ZECUSDT",
-    "DOGEUSDT",
-    "STRKUSDT",
-    "ASTERUSDT",
-    "HYPEUSDT",
-    "SUIUSDT",
-    "XAUTUSDT",
-    "LINKUSDT",
-    "ADAUSDT",
-    "GRASSUSDT",
-    "WIFUSDT",
-    "BNBUSDT",
-    "NEARUSDT",
-    "LTCUSDT",
-    "DYMUSDT",
-    "XPLUSDT",
-    "PIEVERSEUSDT",
-    "VIRTUALUSDT",
-    "ENAUSDT",
-    "AVAXUSDT",
-    "UNIUSDT",
-    "ICPUSDT",
-    "AAVEUSDT",
-    "BCHUSDT",
-    "ALCHUSDT",
-    "ARBUSDT",
-    "ONDOUSDT",
-    "TIAUSDT",
-    "HBARUSDT",
-    "CRVUSDT",
-    "ATOMUSDT",
-    "ZORAUSDT",
-    "DASHUSDT",
-    "DOTUSDT",
-    "LDOUSDT",
-    "PENGUUSDT",
-    "WLDUSDT",
-    "RESOLVUSDT",
-    "TRUMPUSDT",
-    "MNTUSDT",
-    "PAXGUSDT",
-    "APTUSDT",
-    "ZKUSDT",
-    "TONUSDT",
-    "FILUSDT",
-    "WCTUSDT",
-    "OPUSDT",
-    "INJUSDT",
-    "ZENUSDT",
-    "SEIUSDT",
-    "SPXUSDT",
-    "XANUSDT",
-    "XLMUSDT",
-    "GALAUSDT",
-    "WLFIUSDT",
-    "METUSDT",
-    "POPCATUSDT",
-    "CYBERUSDT",
-    "TRXUSDT",
-    "AEROUSDT",
-    "MANTAUSDT",
-    "XAIUSDT",
-    "ETCUSDT",
-    "EIGENUSDT",
-    "DYDXUSDT",
-    "RENDERUSDT",
-    "JUPUSDT",
-    "MMTUSDT",
-    "MAGICUSDT",
-    "ORDIUSDT",
-    "SANDUSDT",
-    "ETHFIUSDT",
-    "POLUSDT",
-    "LINEAUSDT",
-    "MINAUSDT",
-    "IPUSDT",
-    "PYTHUSDT",
-    "NXPCUSDT",
-    "0GUSDT",
-    "KASUSDT",
-    "ALGOUSDT",
-    "TWTUSDT",
-    "GOATUSDT",
-    "LAUSDT",
-    "ARUSDT",
-    "BRETTUSDT",
-    "PENDLEUSDT",
-    "SNXUSDT",
-    "AVNTUSDT",
-    "ALTUSDT",
-    "ENSUSDT",
-    "CCUSDT",
-    "APEUSDT",
-    "WUSDT",
-    "CAKEUSDT",
-    "ARKMUSDT",
-    "AXSUSDT",
-    "APEXUSDT",
-    "JTOUSDT",
-    "FFUSDT",
-    "PNUTUSDT",
-    "AIXBTUSDT",
-    "BERAUSDT",
-    "NOTUSDT",
-    "ZROUSDT",
-    "AEVOUSDT",
-    "BATUSDT",
-    "JASMYUSDT",
-    "OMUSDT",
-    "INITUSDT",
-    "RUNEUSDT",
-    "XIONUSDT",
-    "THETAUSDT",
-    "GRTUSDT",
-    "SIGNUSDT",
-    "IMXUSDT",
-    "DRIFTUSDT",
-    "SUSDT",
-    "PLUMEUSDT",
-    "MEUSDT",
-    "PEOPLEUSDT",
-    "ROSEUSDT",
-    "HUSDT",
-    "HYPERUSDT",
-    "YBUSDT",
-    "MOCAUSDT",
-    "CELOUSDT",
-    "FLOWUSDT",
-    "XTZUSDT",
-    "FUSDT",
-    "CAMPUSDT",
-    "HFTUSDT",
-    "SOMIUSDT",
-    "BOMEUSDT",
-    "STXUSDT",
-    "TREEUSDT",
-    "ENSOUSDT",
-    "MANAUSDT",
-    "MERLUSDT",
-    "BARDUSDT",
-    "PRCLUSDT",
-    "BBUSDT",
-    "MOVEUSDT",
-    "ZEREBROUSDT",
-    "ATHUSDT",
-    "AUSDT",
-    "1INCHUSDT",
-    "SCRUSDT",
-    "ORDERUSDT",
-    "IOUSDT",
-    "MORPHOUSDT",
-    "GMTUSDT",
-    "SAHARAUSDT",
-    "PUFFERUSDT",
-    "RECALLUSDT",
-    "ZBTUSDT",
-    "CHILLGUYUSDT",
-    "ERAUSDT",
-    "BLURUSDT",
-    "2ZUSDT",
-    "SOSOUSDT",
-    "KAVAUSDT",
-    "MASKUSDT",
-    "VETUSDT",
-    "SUSHIUSDT",
-    "CUDISUSDT",
-    "ZETAUSDT",
-    "EGLDUSDT",
-    "SOLVUSDT",
-    "HPOS10IUSDT",
-    "TAUSDT",
-    "COMPUSDT",
-    "AIOZUSDT",
-    "LRCUSDT",
-    "GODSUSDT",
-    "WALUSDT",
-    "DEEPUSDT",
-    "KAIAUSDT",
-    "ZILUSDT",
-    "HNTUSDT",
-    "PORTALUSDT",
-    "KSMUSDT",
-    "QNTUSDT",
-    "MEMEUSDT",
-    "VANAUSDT",
-    "MEWUSDT",
-    "TOWNSUSDT",
-    "VELOUSDT",
-    "C98USDT",
-    "SAROSUSDT",
-    "DOLOUSDT",
-    "RVNUSDT",
-    "PROVEUSDT",
-    "XDCUSDT",
-    "BEAMUSDT",
-    "HOLOUSDT",
-    "DOODUSDT",
-    "BANUSDT",
-    "HAEDALUSDT",
-    "RSS3USDT",
-    "ELXUSDT",
-    "COMMONUSDT",
-    "HOOKUSDT",
-    "VVVUSDT",
-    "IDUSDT",
-    "YFIUSDT",
-    "CHZUSDT",
-    "FLOCKUSDT",
-    "PARTIUSDT",
-    "ZKCUSDT",
-    "REDUSDT",
-    "HUMAUSDT",
-    "SQDUSDT",
-    "CTCUSDT",
-    "NOMUSDT",
-    "ZRXUSDT",
-    "AXLUSDT",
-    "CARVUSDT",
-    "NEWTUSDT",
-    "SKYUSDT",
-    "MAVIAUSDT",
-    "SPKUSDT",
-    "ONEUSDT",
-    "USTCUSDT",
-    "BOBAUSDT",
-    "OBOLUSDT",
-    "UMAUSDT",
-    "ROAMUSDT",
-    "TAIKOUSDT",
-    "JSTUSDT",
-    "AVLUSDT",
-    "QTUMUSDT",
-    "HOMEUSDT",
-    "COOKIEUSDT",
-    "SCRTUSDT",
-    "SDUSDT"
-]
+
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
 const baseDate = 1763913997488
 const limit = 2000
@@ -314,9 +72,9 @@ async function startBackTesting(nextMin: number, slice: string) {
              // const m = Market(c.map(e => e.heiken)).isNoisy
              if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8)
                  return false
- 
+
              const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
- 
+
              return priceChangePct > 0.1 && priceChangePct < 0.8
          }) */
 
@@ -326,7 +84,11 @@ async function startBackTesting(nextMin: number, slice: string) {
     const lengthForTest = limit - BOT_CONFIG.LIMIT_HISTORY
 
     if (lengthForTest === nextMin + 10) {
-        console.log("results", Array.from(ResultsState.entries()).reverse()[0][1])
+        const resultsObject = Array.from(ResultsState.entries()).reverse()
+        if (!resultsObject.length)
+            return console.warn("no matches")
+
+        console.log("results", resultsObject[0][1])
         await addObjectToFile(`results_${slice}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
         process.exit()
     }
@@ -337,14 +99,18 @@ async function startBackTesting(nextMin: number, slice: string) {
         const subject = c.slice(0, subjectIndexStart)
         const symbol = getSymbol(key)
 
-
+        if (!subject.length) {
+            console.count("lengths")
+            console.log(c.length)
+            continue
+        }
         const s =
             await movingAverageX_KAMAStrategy(symbol, subject)
-            || await oversoldStrategy(symbol, subject)
-            // || await movingAverageX3Strategy(symbol, subject)
-            // || await oversold_ErStrategy(symbol, subject)
-            || await BreakOutStrategy(symbol, subject)
-            || await stareCaseXStrategy(symbol, subject)
+        // || await oversoldStrategy(symbol, subject)
+        // || await movingAverageX3Strategy(symbol, subject)
+        // || await oversold_ErStrategy(symbol, subject)
+        // || await BreakOutStrategy(symbol, subject)
+        // || await stareCaseXStrategy(symbol, subject)
         // || await oversold_Er1Strategy(symbol, subject)
         // || await oversold_Er2Strategy(symbol, subject)
 
@@ -359,7 +125,9 @@ async function startBackTesting(nextMin: number, slice: string) {
     }
 
     if (Candidates.length) {
-        decideInstrument(Candidates, subjectIndexStart)
+        Candidates.map(c => {
+            computeResults(c, subjectIndexStart)
+        })
     }
     Candidates.length = 0
     startBackTesting(nextMin + 1, slice)
@@ -367,28 +135,7 @@ async function startBackTesting(nextMin: number, slice: string) {
     // const CandlesHistory = coinsMap.get(getKey(symbol))
 };
 
-function decideInstrument(candidates: typeof Candidates, subjectIndexStart: number) {
 
-
-    //*filter noisy regimes
-    candidates.map(c => {
-        // const history = entries.find(e => e[0] === getKey(c.symbol))[1]
-        // const { indicators, kline } = history[history.length - 1]
-        // // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
-        // return { atrPercent: indicators.atr / kline.c, candidate: c, turnOver: kline.v * kline.c }
-
-        computeResults(c, subjectIndexStart)
-
-    })
-    // .filter(e => !e.isNoisy)
-
-    // const { candidate } = instruments.sort((a, b) => b.turnOver - a.turnOver)[0]
-
-
-
-    // computeResults(candidate, subjectIndexStart)
-
-}
 
 
 
@@ -397,12 +144,8 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
     const key = BOT_CONFIG.KLINE_INTERVAL
     if (!ResultsState.has(key)) ResultsState.set(key, {
         oversold: undefined,
-        oversold_Er: undefined,
         breakOut: undefined,
-        movingAverageX2: undefined,
-        movingAverageX: undefined,
         movingAverageX_KAMA: undefined,
-        custom: undefined
     })
 
     const results = ResultsState.get(key)
@@ -411,7 +154,7 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
     const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
 
-    const { c: entry, t: timestamp } = history[history.length + subjectIndexStart].kline
+    const { c: entry } = history[history.length + subjectIndexStart].kline
     const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 10)
     const diff = 1
     const exitCandle = history.slice(subjectIndexStart + 1).find(e =>
@@ -436,22 +179,23 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 }
 
 
-(async function () {
-    // addObjectToFile("symbols", monitoredSymbols)
+    ; (async function () {
+        const page = 4
+        // addObjectToFile("symbols", monitoredSymbols)
 
-    // await fetchHistory(0)
-    // await addObjectToFile(`data_${0}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-    let data = (await ReadJsonFile(`data_${"0"}_${BOT_CONFIG.KLINE_INTERVAL}`))
-    if (!data) {
-        await fetchHistory(0)
-        await addObjectToFile(`data_${0}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-        data = (await ReadJsonFile(`data_${"0"}_${BOT_CONFIG.KLINE_INTERVAL}`))
-    }
-    entries = data[0] as [string, CoinMapData[]][]
+        // await fetchHistory(0)
+        // await addObjectToFile(`data_${0}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
+        let data = (await ReadJsonFile(`data_${page}_${BOT_CONFIG.KLINE_INTERVAL}`))
+        if (!data) {
+            await fetchHistory(page)
+            await addObjectToFile(`data_${page}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
+            data = (await ReadJsonFile(`data_${page}_${BOT_CONFIG.KLINE_INTERVAL}`))
+        }
+        entries = data[0] as [string, CoinMapData[]][]
 
-    await startBackTesting(0, "0")
+        await startBackTesting(0, page.toString())
 
-})()
+    })()
 
 
 

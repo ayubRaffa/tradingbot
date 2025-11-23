@@ -6,39 +6,14 @@
     "auditLog": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\.9fbf8f1dd4fe6001a8d11c461ea8840a83a44f27-audit.json",
     "files": [
         {
-            "date": 1759238474240,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-09-30.log",
-            "hash": "4578c559512b45454cc9a42f17e2abdf7238b4bdf18de0efdc1606be9d0458bd"
+            "date": 1763918316805,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-11-23.log",
+            "hash": "8bae95cdd43b383e30ee56763ec7afae9d768a46e1294ed4f9e426a2a3b36def"
         },
         {
-            "date": 1759277062566,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-10-01.log",
-            "hash": "7912ef777a02dd742f4d3164e94f64043ac2fd2876d761aa7ce3473e3366aadc"
-        },
-        {
-            "date": 1759360861196,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-10-02.log",
-            "hash": "5cd888bc2d84a6d58ae4f4a2e7a9c35668c85318a5c2063ed4634294b3a8fb92"
-        },
-        {
-            "date": 1759446567615,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-10-03.log",
-            "hash": "f1c56846418cda3d373dd6c9df286d8015e2a4776135bd9a74e41e7967b7a895"
-        },
-        {
-            "date": 1759583518820,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-10-04.log",
-            "hash": "f03c42a213114cd52df8d6f29249510241b4f960d4b09074e9746cb73b78453d"
-        },
-        {
-            "date": 1759618980451,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-10-05.log",
-            "hash": "361d10bcc5f0e48ccafbb14a5914d86fd7c26fe28d6443c4793fe2de0b28ed58"
-        },
-        {
-            "date": 1759768536924,
-            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-10-06.log",
-            "hash": "2db7052ba99f117cde851df433c27c30240aa191d81616e146ec49aee7045b98"
+            "date": 1763938822633,
+            "name": "C:\\Users\\idris\\Desktop\\bybit-DeepSeak\\logs\\error-2025-11-24.log",
+            "hash": "35de78de1547a0301bb5a8b4e10ef9639fd253c9cf4cceb2d27c6f876abffaac"
         }
     ],
     "hashType": "sha256"

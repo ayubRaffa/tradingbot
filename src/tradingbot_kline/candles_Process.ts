@@ -40,7 +40,7 @@ export function updateHistory(
     const heiken = !options?.omitHeiken ? toHeikenAshy(klinesHistory) : undefined
     // const heikenHistory = history.map(e => e.heiken).concat(heiken).filter(e => e)
     const atr = calculateATR_Wilders(klinesHistory)
-    const { sqzHist } = computeSqueeze(klinesHistory, 30)
+    // const { sqzHist } = computeSqueeze(klinesHistory, 30)
 
     const shortKama = computeKAMASimple({
       closes: klinesHistory.map(e => e.c), options: {
@@ -58,18 +58,18 @@ export function updateHistory(
         mode: "raw",
       }
     })
-    const fdi = calcFDI(klinesHistory.map(e => e.c), 30)
+    // const fdi = calcFDI(klinesHistory.map(e => e.c), 30)
     history.push({
       kline,
       heiken,
       indicators: {
         er35: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 35),
         er20: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 20),
-        band: computeBollingerBandVWMA(klinesHistory, 150, 3.5),
+        // band: computeBollingerBandVWMA(klinesHistory, 150, 3.5),
         atr,
-        fdi,
+        // fdi,
         // ...calculateSupertrend(klinesHistory, atr, history[history.length - 2]?.indicators?.atr),
-        sqzHist,
+        // sqzHist,
         ma: {
           e: {
             s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.s),
@@ -80,9 +80,9 @@ export function updateHistory(
             l: longKama,
             s: shortKama
           },
-          sm: {
-            l: getSMMA(klinesHistory, MA.SM.long, history[history.length - 1]?.indicators?.ma.sm.l),
-          }
+          // sm: {
+          //   l: getSMMA(klinesHistory, MA.SM.long, history[history.length - 1]?.indicators?.ma.sm.l),
+          // }
         },
         // ma: {
         //   short: calculateSMA(klinesHistory, ma.short),

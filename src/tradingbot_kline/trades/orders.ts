@@ -5,12 +5,12 @@ import logger from "tradingbot_kline/logger";
 import { traderBoy } from "tradingbot_kline/alerts/telegram";
 import { WsOptions } from "./config";
 import { floorToStep } from "tradingbot_kline/utils";
-import { instruments } from "tradingbot_kline/api-client";
+import { instruments } from "tradingbot_kline/api";
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   const instrument = instruments[symbol];
 
-  const { basePrecision, tickSize, minOrderAmt, quotePrecision } = instrument;
+  const { basePrecision, tickSize, quotePrecision } = instrument;
 
   let price = rawPrice;
 
@@ -127,12 +127,12 @@ export default {
         triggerDirection: 2,
         // timeInForce: "GTC"
       })
-      logger.info(`placesl order: ${JSON.stringify(order)}`);
+      logger.info(`place sl order: ${JSON.stringify(order)}`);
       if (!order.result?.orderId) throw order
       return order.result.orderId
 
     } catch (error) {
-      logger.error(`placesl error: ${error}`);
+      logger.error(`place sl error: ${error}`);
       await traderBoy().send(`error: placeMarketOrder,  ${error.retMsg}}`)
       process.exit(1)
     }
@@ -146,7 +146,7 @@ export default {
         orderId: params.sellOrderId,
         triggerPrice: newSL.toString(),
       })
-      logger.info(`amendorder order: ${JSON.stringify(order)}`);
+      logger.info(`amend order order: ${JSON.stringify(order)}`);
       if (!order.result?.orderId) throw order
 
       return order.result.orderId
@@ -163,7 +163,7 @@ export default {
         orderId: params.orderId,
         orderFilter: "StopOrder",
       })
-      logger.info(`cancelorder: ${JSON.stringify(order)}`);
+      logger.info(`cancel order: ${JSON.stringify(order)}`);
       if (!order.result?.orderId) throw order
       return order.result.orderId
     } catch (error) {

@@ -6,13 +6,18 @@
     "BYBIT",
     "cvds",
     "heiken",
+    "inds",
     "kline",
     "klines",
     "OHLC",
     "OHLCV",
+    "OHLCVT",
     "SMMA",
+    "Stoch",
+    "Supertrend",
     "tradingbot",
-    "usdt"
+    "usdt",
+    "VWMA"
   ],
   "files.exclude": {
     "**/.git": true,
@@ -20,7 +25,7 @@
     "**/.hg": true,
     "**/.DS_Store": true,
     "**/Thumbs.db": true,
-    "node_modules": true
+    // "node_modules": true
   },
   "workbench.settings.openDefaultKeybindings": true
 }

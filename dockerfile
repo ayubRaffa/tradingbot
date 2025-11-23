@@ -1,0 +1,19 @@
+FROM oven/bun:1.3.0
+
+RUN mkdir -p /app
+
+
+WORKDIR /app
+
+# COPY package*.json bun.lockb ./
+
+COPY . .
+
+RUN bun install
+
+# Create a non-root user for security
+RUN useradd --create-home --shell /bin/bash appuser \
+  && chown -R appuser:appuser /app
+USER appuser
+
+ENTRYPOINT [ "bun", "start" ]

@@ -8,4 +8,5 @@ log
 
 .env
 
-**/trades/json/**/*.json
+**/*.json
+**/*.txt

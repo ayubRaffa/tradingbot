@@ -1,5 +1,7 @@
 import { traderBoy } from "./alerts/telegram";
+import { calculateSMA } from "./indicators";
 import { OHLC } from "./types";
+
 
 
 export function analyzeMASmooth(ma: number[], smoothFactor = 1) {
@@ -124,41 +126,6 @@ export function analyzeMASmooth(ma: number[], smoothFactor = 1) {
     shape         // qualitative label
   };
 }
-function WickDispersionAndAverageNoise(candles: OHLC[], window: number) {
-  const ratios = candles.slice(-window).map(c => {
-    const upperWick = c.high - Math.max(c.close, c.open);
-    const lowerWick = Math.min(c.close, c.open) - c.low;
-    const range = c.high - c.low || 1; // prevent div by 0
-    return (upperWick + lowerWick) / range;
-  });
-
-  const mean = ratios.reduce((a, b) => a + b, 0) / ratios.length;
-  const variance = ratios.reduce((a, b) => a + (b - mean) ** 2, 0) / ratios.length;
-  const std = Math.sqrt(variance);
-
-
-  return { avg: mean, std }
-}
-
-function lowerWickNoise(candles: OHLC[], window: number) {
-  const sliced = candles.slice(-window);
-
-  if (sliced.length === 0) return { avg: 0, std: 0 };
-
-  const lowerWickRatios = sliced.map(c => {
-    const lowerWick = Math.min(c.open, c.close) - c.low;
-    const range = Math.max(c.high - c.low, 1e-8); // Prevent division by zero
-    return lowerWick / range;
-  });
-
-  const n = lowerWickRatios.length;
-  const mean = lowerWickRatios.reduce((sum, val) => sum + val, 0) / n;
-
-  const variance = lowerWickRatios.reduce((sum, val) => sum + (val - mean) ** 2, 0) / (n > 1 ? n - 1 : 1);
-  const std = Math.sqrt(variance);
-
-  return { avg: mean, std };
-}
 
 
 function wickNoiseByColor(candles: OHLC[], window: number) {
@@ -168,14 +135,14 @@ function wickNoiseByColor(candles: OHLC[], window: number) {
   const redRatios: number[] = [];
 
   for (const c of sliced) {
-    const isGreen = c.close >= c.open;
-    const range = Math.max(c.high - c.low, 1e-8); // prevent div by 0
+    const isGreen = c.c >= c.o;
+    const range = Math.max(c.h - c.l, 1e-8); // prevent div by 0
 
-    const lowerWick = Math.min(c.open, c.close) - c.low;
+    const lowerWick = Math.min(c.o, c.c) - c.l;
     if (isGreen) {
       greenRatios.push(lowerWick / range);
     } else {
-      // const upperWick = c.high - Math.max(c.open, c.close);
+      // const upperWick = c.h - Math.max(c.o, c.c);
       redRatios.push(lowerWick / range);
     }
   }
@@ -205,8 +172,8 @@ function InconsistentVolatility(
 
   const pctChanges: number[] = [];
   for (let i = 1; i < candles.length; i++) {
-    const prev = candles[i - 1].close;
-    const curr = candles[i].close;
+    const prev = candles[i - 1].c;
+    const curr = candles[i].c;
     const change = (curr - prev) / prev;
     pctChanges.push(Math.abs(change));
   }
@@ -225,15 +192,15 @@ function getColorFlipRate(candles: OHLC[], window: number): number {
   const recent = candles.slice(-window);
   let flips = 0;
   for (let i = 1; i < recent.length; i++) {
-    const prevUp = recent[i - 1].close > recent[i - 1].open;
-    const currUp = recent[i].close > recent[i].open;
+    const prevUp = recent[i - 1].c > recent[i - 1].o;
+    const currUp = recent[i].c > recent[i].o;
     if (prevUp !== currUp) flips++;
   }
   return flips / (recent.length - 1);
 }
-function ZeroTradesAvg(candles: OHLC[], window: number): number {
+export function ZeroTradesAvg(candles: OHLC[], window: number): number {
   const recent = candles.slice(-window);
-  const close0s = recent.filter(e => e.close === 0)
+  const close0s = recent.filter(e => e.c - e.o === 0)
 
   return close0s.length / recent.length;
 }
@@ -241,10 +208,11 @@ function ZeroTradesAvg(candles: OHLC[], window: number): number {
 
 export function Market(candles: OHLC[]) {
   // const NoisyByWicks = lowerWickNoise(candles, 15)
-  const NoisyByWicks = wickNoiseByColor(candles, 12)
-  const VolatilityInconsistent = InconsistentVolatility(candles, 12)
-  const ColorFlipRate = getColorFlipRate(candles, 24)
-  const ZerosRate = ZeroTradesAvg(candles, 12)
+  const NoisyByWicks = wickNoiseByColor(candles, 10)
+  const VolatilityInconsistent = InconsistentVolatility(candles, 10)
+  const ColorFlipRate = getColorFlipRate(candles, 10)
+  const ZerosRate = ZeroTradesAvg(candles, 10)
+  // const Straightness = maStraightness(calculateSMA(candles, 20))
 
 
   if (NoisyByWicks.green.avg === 0 || NoisyByWicks.green.std === 0) return { isHighlyNoisy: true, isNoisy: true, isWickNoisy: true }
@@ -254,13 +222,13 @@ export function Market(candles: OHLC[]) {
       || NoisyByWicks.green.std > 0.4
       || VolatilityInconsistent > 1.2
       || ColorFlipRate > 0.35
-      || ZerosRate > 0.4,
-    isNoisy: NoisyByWicks.green.avg > 0.35
-      // || NoisyByWicks.red.avg > 0.2
-      || NoisyByWicks.green.std > 0.2
-      || VolatilityInconsistent > 1
-      || ColorFlipRate > 0.2
       || ZerosRate > 0.3,
+    isNoisy: NoisyByWicks.green.avg > 0.3
+      // || NoisyByWicks.red.avg > 0.4
+      || NoisyByWicks.green.std > 0.2
+      || VolatilityInconsistent > 0.9
+      || ColorFlipRate > 0.3
+      || ZerosRate > 0.1,
     // wickNoise: NoisyByWicks.green.avg + NoisyByWicks.red.avg,
     noises: `
     avg : ${NoisyByWicks.green.avg}

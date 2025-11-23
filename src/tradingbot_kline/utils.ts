@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { BOT_CONFIG } from './config';
 import logger from './logger';
+import { plot, green, blue, red, } from "asciichart";
 
 /**
  * Utility functions for Kline-based trading bot
@@ -51,10 +52,29 @@ export function formatTime(timestamp: number): string {
 
 
 
-// Define the path for the storage file
+export const WriteTextFile = async (
+  key: string,
+  text: string
+): Promise<boolean> => {
+  try {
+    const filePath = path.join(__dirname, `/trades/text/${key}.txt`);
 
+    // Ensure directory exists
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
+    fs.writeFileSync(filePath, text, "utf-8");
+    return true;
+
+  } catch (error) {
+    console.error("Error WriteTextFile:", error);
+    return false;
+  }
+};
 // Function to add an object to the array stored in the JSON file
-export const ReadJsonFile = async (key: string): Promise<{ brokeEven: boolean }[]> => {
+export const ReadJsonFile = async (key: string)=> {
   try {
     const filePath = path.join(__dirname, `/trades/json/${key}.json`);
 
@@ -115,24 +135,20 @@ export function getSymbol(key: string) { return key.split(".")[0] }
 
 let timeoutId: NodeJS.Timeout | null = null;
 let count = 0
-function startTimeout(duration: number, onTimeout: () => void) {
-  // Clear any existing timeout
 
+export function resetTimeout(duration: number, onTimeout: () => void, callAtFirst?: boolean) {
+  // This function is called when we receive WebSocket data.
+  // It resets the timeout.
+  if (callAtFirst && count === 0) onTimeout();
   if (timeoutId) {
     clearTimeout(timeoutId);
   }
   count++
   timeoutId = setTimeout(() => {
-    console.log("count", count);
+    // console.log("count", count);
     count = 0
     onTimeout();
   }, duration);
-}
-
-export function resetTimeout(duration: number, onTimeout: () => void) {
-  // This function is called when we receive WebSocket data.
-  // It resets the timeout.
-  startTimeout(duration, onTimeout);
 }
 
 
@@ -180,4 +196,102 @@ export function sliceIntoFour<T>(arr: T[]): T[][] {
   }
 
   return result.slice(0, 4); // Trim extra if array was too small
+}
+export function sliceIntoChunks<T>(arr: T[], chunks: number): T[][] {
+  const result: T[][] = [];
+  const chunkSize = Math.ceil(arr.length / chunks);
+
+  for (let i = 0; i < arr.length; i += chunkSize) {
+    result.push(arr.slice(i, i + chunkSize));
+  }
+
+  // Ensure exactly `chunks` number of arrays (fill with empty if needed)
+  while (result.length < chunks) {
+    result.push([]);
+  }
+
+  // Trim if overshot
+  return result.slice(0, chunks);
+}
+
+export function drawChart(symbol: string, cvdSeries: number[], emaSeries: number[], longMa: number[]) {
+  const cvdPlot = downsample(cvdSeries);
+  const emaPlot = downsample(emaSeries);
+  const longEmaPlot = downsample(longMa);
+  const chart = plot([cvdPlot, emaPlot, longEmaPlot], {
+    height: 30,
+    colors: [green, blue, red],
+    format: (x) => x.toFixed(2),
+  });
+
+  console.clear();
+  console.log(chart);
+  console.log("Green: CVD  |  Blue: EMA | Red: long EMA");
+  console.log("symbol: ", symbol)
+
+  // --- write to file ---
+  // const time = new Date().toISOString();
+  // const header = `\n=== ${time} ===\n`;
+
+  // const logFile = `cvd_log_${symbol}_${getMinutes()}m.txt`;
+  // fs.appendFileSync(logFile, header + chart + "\n");
+}
+function downsample(data: number[], maxPoints = 100) {
+  if (data.length <= maxPoints) return data;
+  const step = Math.floor(data.length / maxPoints);
+  return data.filter((_, i) => i % step === 0);
+}
+
+export function getMinutes() {
+  const now = new Date();
+  const hours = now.getHours().toString().padStart(2, '0');
+  const minutes = now.getMinutes().toString().padStart(2, '0');
+  const seconds = now.getSeconds().toString().padStart(2, '0');
+
+  return `${hours}_${minutes}_${seconds}`
+};
+
+export function percentAway(num: number, avgPos: number, avgNeg: number) {
+  if (num === 0) return 0;
+
+  const avg = num > 0 ? avgPos : avgNeg;
+  const diff = Math.abs(num - avg);
+  const percent = (diff / Math.abs(avg)) * 100;
+
+  return percent;
+}
+
+
+export function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error("Timeout")), ms)
+    )
+  ]);
+}
+
+export function limitConcurrency(maxConcurrent: number) {
+  let active = 0;
+  const queue: (() => void)[] = [];
+
+  function run<T>(fn: () => Promise<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const exec = () => {
+        active++;
+        fn()
+          .then(resolve)
+          .catch(reject)
+          .finally(() => {
+            active--;
+            if (queue.length > 0) queue.shift()!();
+          });
+      };
+
+      if (active < maxConcurrent) exec();
+      else queue.push(exec);
+    });
+  }
+
+  return run;
 }

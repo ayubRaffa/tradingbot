@@ -3,7 +3,13 @@
  */
 
 export interface Strategies {
-  name: "oversold" | "breakOut" | "MultiFrameAdx" | "movingAverageX" | "maAlign"
+  name: "oversold"
+  | "oversold_Er"
+  | "breakOut"
+  | "movingAverageX2"
+  | "movingAverageX"
+  | "movingAverageX_KAMA"
+  | "custom"
 }
 
 export interface TradeValues {
@@ -22,6 +28,7 @@ export interface TradeValues {
   exitReason?: string,
   note?: string,
   canceled?: boolean,
+  unfilledTime?: number,
   entryPosition?: {
     ts: number;
     size: number;

@@ -1,5 +1,5 @@
 import { traderBoy } from "./alerts/telegram";
-import { restClient, subscribeToPublicTrade, unsubscribeToPublicTrade } from "./api-client";
+import { restClient, subscribeToPublicTrade, unsubscribeFromPublicTrade } from "./api";
 import { coinsMap } from "./candles_Process";
 import { BOT_CONFIG } from "./config";
 import { handleOrderBook } from "./Handlers";
@@ -18,7 +18,7 @@ export async function startAnalytics(symbol: string) {
     const results = analyzeSpikeNature(b, Date.now() - interval)
     const coinMap = coinsMap.get(getKey(symbol))
     coinMap[coinMap.length - 1].trades = results
-    unsubscribeToPublicTrade(symbol)
+    unsubscribeFromPublicTrade(symbol)
   }, interval);
 }
 

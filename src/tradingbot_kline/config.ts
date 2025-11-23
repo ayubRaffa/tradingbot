@@ -3,21 +3,59 @@
  */
 
 export const BOT_CONFIG = {
-  MINIMUM_VOLUME: 0, // Increased to $1M turnover to ensure high liquidity
-  VOLUME_SPIKE_THRESHOLD: 10, // Higher threshold to reduce false volume spikes
-  ATR_SPIKE_THRESHOLD: 10,
-  PRICE_BREAKOUT_THRESHOLD: 2, // Used as a filter; 1% min price change (if applied)
-  MIN_PRICE_CHANGE_PCT: 5,
-  BOLLINGER_PERIOD: 76,
-  STD_DEV_MULTIPLIER: 2,
-  VOLUME_AVERAGE_PERIOD: 45,// periods for volume average
-  MAX_MONITORED_SYMBOLS: 800, // Reduced to focus on top symbols
-  DISPLAY_INTERVAL_MS: 3 * 60 * 1000, // 15 seconds for display
-  KLINE_INTERVAL: '1',
-  LIMIT_HISTORY: 85,
-  ADX_PERIOD: 14,
-  ST_ATR_PERIOD: 14,
-  ST_MULTIPLIER: 3,
+  MINIMUM_VOLUME: 850_000, // Increased to $1M turnover to ensure high liquidity
+  MAX_MONITORED_SYMBOLS: 2, // Reduced to focus on top symbols
+  KLINE_INTERVAL: '5',
+  LIMIT_HISTORY: 300,
+  MA: {
+    E: {
+      long: 100,
+      medium: 35,
+      short: 7
+    },
+    SM: {
+      long: 150
+    },
+    KA: {
+      long: { fast: 12, slow: 30, length: 24 },
+      short: { fast: 4, slow: 30, length: 15 }
+    }
+  },
 } as const
 
+
+export const intervals = {
+  "1": {
+    high: "15",
+    medium: "5",
+  },
+  "3": {
+    high: "15",
+    medium: "5",
+    low: "1",
+  },
+  "5": {
+    high: "60",
+    medium: "15",
+    low: "1",
+  },
+  "15": {
+    high: "240",
+    medium: "60",
+    low: "5",
+  },
+  "30": {
+    high: "240",
+    medium: "60",
+    low: "15",
+  },
+  "60": {
+    medium: "240",
+    low: "15",
+  },
+  "240": {
+    medium: "D",
+    low: "60",
+  },
+} as const
 

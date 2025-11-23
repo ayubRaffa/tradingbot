@@ -1,17 +1,17 @@
-import { GetKlineHistory, getSymbols, monitoredSymbols } from "tradingbot_kline/api";
+import { GetKlineHistory, GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "tradingbot_kline/api";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { BOT_CONFIG } from "tradingbot_kline/config";
-import { oversold_Er1Strategy, oversold_Er2Strategy, oversold_ErStrategy, oversoldStrategy } from "tradingbot_kline/strategies/boll";
+import { oversoldStrategy } from "tradingbot_kline/strategies/boll";
 import { BreakOutStrategy } from "tradingbot_kline/strategies/breakOut";
-import { CustomStrategy } from "tradingbot_kline/strategies/custom";
-import { movingAverageX3Strategy, movingAverageX_KAMAStrategy } from "tradingbot_kline/strategies/ma3";
+import { movingAverageX_KAMAStrategy } from "tradingbot_kline/strategies/ma";
+import { stareCaseXStrategy } from "tradingbot_kline/strategies/starecase";
 import { Strategies } from "tradingbot_kline/trades/types";
 import { CoinMapData, intervals } from "tradingbot_kline/types";
-import { addObjectToFile, getKey, getSymbol, ReadJsonFile, WriteTextFile } from "tradingbot_kline/utils";
+import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "tradingbot_kline/utils";
 
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1763323397148
-
+const baseDate = 1763913997488
+const limit = 2000
 const end = (interval: intervals, next: number = 0) => baseDate - 1000 * +interval * 60 * 1000 * next
 
 // console.log(new Date(prev1000("1")),
@@ -39,11 +39,9 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
         // Minus one day
 
         // fetch history candles
-        await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, {
+        await GetKlineHistoryForTest(BOT_CONFIG.KLINE_INTERVAL, {
             debug: true,
-            backTest: {
-                end: end(BOT_CONFIG.KLINE_INTERVAL, page),
-            },
+            end: end(BOT_CONFIG.KLINE_INTERVAL, page),
             limit: 1000
 
         })
@@ -83,7 +81,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
     // console.info(`entries.length: ${entries.length} `);
-    const lengthForTest = 1000 - BOT_CONFIG.LIMIT_HISTORY
+    const lengthForTest = limit - BOT_CONFIG.LIMIT_HISTORY
 
     if (lengthForTest === nextMin + 10) {
         console.log("results", Array.from(ResultsState.entries()).reverse()[0][1])
@@ -104,7 +102,7 @@ async function startBackTesting(nextMin: number, slice: string) {
             // || await movingAverageX3Strategy(symbol, subject)
             // || await oversold_ErStrategy(symbol, subject)
             || await BreakOutStrategy(symbol, subject)
-        // || await CustomStrategy(symbol, subject)
+            || await stareCaseXStrategy(symbol, subject)
         // || await oversold_Er1Strategy(symbol, subject)
         // || await oversold_Er2Strategy(symbol, subject)
 

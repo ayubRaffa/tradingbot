@@ -9,7 +9,7 @@ import { traderBoy } from './alerts/telegram';
 import { ZeroTradesAvg } from './regime';
 import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from './trades/publictrades';
 import { tradesState, tradingHelpers } from './trades/risk-manager';
-import { movingAverageX3Strategy } from './strategies/ma3';
+import { movingAverageX3Strategy } from './strategies/ma';
 
 
 export let processedKlines = 0

@@ -261,6 +261,139 @@ export async function GetKlineHistory(interval: intervals,
         await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
     }
 }
+
+export async function GetKlineHistoryForTest(interval: intervals,
+    options?: {
+        limit?: number,
+        symbols?: string[],
+        UnConfirmed?: boolean,
+        omitHeiken?: boolean,
+        debug?: boolean,
+        start?: number,
+        end?: number,
+    }) {
+
+
+
+    try {
+        const S = options?.symbols || monitoredSymbols
+        // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
+
+        const run = limitConcurrency(8);
+        // await f(S)
+        async function processSymbol(symbol: string) {
+
+            try {
+
+
+                // if (coinsMap.has(getKey(symbol, interval))) {
+                //     console.error("🚀 ~ f ~ coinsMap: ", symbol)
+                //     return
+                // }
+
+                const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
+
+
+                const [newer, older] = await Promise.all([
+                    restClient.getKline({
+                        symbol,
+                        category: "spot",
+                        limit,
+                        interval,
+                        ...(options?.end && { end: options?.end }),
+                    }),
+                    restClient.getKline({
+                        symbol,
+                        category: "spot",
+                        limit,
+                        interval,
+                        ...(options?.end && { end: options?.end - +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 * 1000 }),
+                    }),
+                ])
+
+                const responseOlder = older.result.list.reverse()
+                const responseNewer = newer.result.list.reverse()
+
+
+                // if (options?.debug) {
+                //   console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                // }
+
+                if (
+                    newer.retCode !== 0
+                    || !responseNewer
+                    || responseNewer.length < limit - 2
+                    || older.retCode !== 0
+                    || !responseOlder
+                    || responseOlder.length < limit - 2
+                    || !(+responseOlder[responseOlder.length - 1][0] + +interval * 60 * 1000 === +responseNewer[0][0])
+                ) {
+                    console.log(symbol, responseOlder.length, responseNewer.length)
+                    // process.exit()
+                    monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
+                    // throw new Error(`API Error: ${response.retMsg}`);
+                } else {
+
+                    const candlesList = responseOlder.concat(responseNewer)
+                    console.log("🚀 ~ processSymbol ~ candlesList:", candlesList[candlesList.length - 1][0])
+
+                    if (!options?.UnConfirmed) candlesList?.slice(1)
+
+                    const klineData = (k: OHLCVKlineV5): OHLCVT => ({
+                        t: parseFloat(k[0]),
+                        o: parseFloat(k[1]),
+                        h: parseFloat(k[2]),
+                        l: parseFloat(k[3]),
+                        c: parseFloat(k[4]),
+                        v: parseFloat(k[5]),
+                        // turnover: parseFloat(k[6]),
+                        // confirm: true,
+                    })
+
+                    const key = getKey(symbol, interval)
+
+                    // if (options?.debug)
+                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+
+
+                    const klines = candlesList.map(k => klineData(k))
+                    //todo  // if (!isNoisyMarket(klines)) {
+                    klines.forEach(kline => {
+                        updateHistory(key, kline, { limit, omitHeiken: options?.omitHeiken, backTest: true })
+                    })
+                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+
+                    // }        else {
+                    // updateMonitoredSymbol(monitoredSymbols.filter(s => s !== key))
+                    // }
+
+                }
+
+
+
+            } catch (error) {
+                console.log("🚀 ~ f ~ error: 2", error)
+
+            }
+            return
+        }
+
+
+        // Process each slice sequentially, but limit concurrency *inside* each slice
+
+        await Promise.allSettled(
+            S.map(symbol => run(() => processSymbol(symbol)))
+        );
+
+
+    } catch (error) {
+        logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
+        await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
+    }
+}
+
+
+
 export async function
     subscribeToTickers(symbols: string[]) {
     console.log("🚀 ~ subscribeToTickers ~ symbols:", symbols)

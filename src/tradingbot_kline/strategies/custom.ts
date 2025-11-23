@@ -150,7 +150,7 @@ export function detectLongEntry(
        FILTER 7 — CHAOS / NOISE FILTER (ER)
     ---------------------------------------------------------------- */
     if (options.noiseFilter) {
-        const er = state.slice(-5).find(e => e.indicators.er > 0.3);
+        const er = state.slice(-5).find(e => e.indicators.er35 > 0.3);
         if (!er) return { entry: false }; // too noisy → avoid
         reason.push("Noise Filter OK");
     }

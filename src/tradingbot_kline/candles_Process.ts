@@ -8,6 +8,7 @@ import {
   getSMMA,
   computeKAMASimple,
   calcFDI,
+  computeSqueeze,
 } from "./indicators";
 import { CoinMapData, KlineAlert, OHLCVT } from "./types";
 
@@ -39,18 +40,23 @@ export function updateHistory(
     const heiken = !options?.omitHeiken ? toHeikenAshy(klinesHistory) : undefined
     // const heikenHistory = history.map(e => e.heiken).concat(heiken).filter(e => e)
     const atr = calculateATR_Wilders(klinesHistory)
+    const { sqzHist } = computeSqueeze(klinesHistory, 30)
 
-    const shortKama = computeKAMASimple(klinesHistory.map(e => e.c), {
-      fastLength: MA.KA.short.fast,
-      slowLength: MA.KA.short.slow,
-      length: MA.KA.short.length,
-      mode: "raw",
+    const shortKama = computeKAMASimple({
+      closes: klinesHistory.map(e => e.c), options: {
+        fastLength: MA.KA.short.fast,
+        slowLength: MA.KA.short.slow,
+        length: MA.KA.short.length,
+        mode: "raw",
+      }
     })
-    const longKama = computeKAMASimple(klinesHistory.map(e => e.c), {
-      fastLength: MA.KA.long.fast,
-      slowLength: MA.KA.long.slow,
-      length: MA.KA.long.length,
-      mode: "raw",
+    const longKama = computeKAMASimple({
+      closes: klinesHistory.map(e => e.c), options: {
+        fastLength: MA.KA.long.fast,
+        slowLength: MA.KA.long.slow,
+        length: MA.KA.long.length,
+        mode: "raw",
+      }
     })
     const fdi = calcFDI(klinesHistory.map(e => e.c), 30)
     history.push({
@@ -63,7 +69,7 @@ export function updateHistory(
         atr,
         fdi,
         // ...calculateSupertrend(klinesHistory, atr, history[history.length - 2]?.indicators?.atr),
-        // rsi,
+        sqzHist,
         ma: {
           e: {
             s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.s),

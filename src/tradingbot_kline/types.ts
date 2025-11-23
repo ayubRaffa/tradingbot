@@ -129,6 +129,7 @@ export interface indicators {
   // }
   // supertrend: number
   // bbw: number,
+  sqzHist: number[],
   ma: {
     // s: {
     //   medium: number,

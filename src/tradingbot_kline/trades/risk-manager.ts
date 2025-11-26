@@ -24,22 +24,13 @@ export function loadStrategyConfigurations(
   s: (typeof strategy_conf)["strategy"] /* tp: Record<typeof strategy_conf["strategy"], number> */
 ) {
   switch (s) {
-    case "movingAverageX2":
+    case "movingAverageX_KAMA":
       strategy_conf = {
         ...default_Conf,
         X_PERCENT_Multiple: 5,
         MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
         TIMEOUT_CANDLE_COUNT: 2,
-        strategy: "movingAverageX2",
-      };
-      break;
-    case "movingAverageX":
-      strategy_conf = {
-        ...default_Conf,
-        X_PERCENT_Multiple: 5,
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 3,
-        TIMEOUT_CANDLE_COUNT: 2,
-        strategy: "movingAverageX",
+        strategy: "movingAverageX_KAMA",
       };
       break;
     case "oversold":

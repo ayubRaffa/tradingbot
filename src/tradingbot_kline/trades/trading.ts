@@ -214,13 +214,7 @@ export async function handleTickers(res: tickersTopic) {
 
     if (brokeEven) {
       //* exit on ma cross
-      //todo
-      const exit = strategy_conf.strategy === "movingAverageX" || strategy_conf.strategy === "movingAverageX2"
-        ? indicators.ma.e.s <= indicators.ma.e.m
-        : strategy_conf.strategy === "oversold"
-          ? kline.c < indicators.ma.e.m && kline.o > indicators.ma.e.m
-          : false
-      if (exit) {
+      if (indicators.ma.e.s <= indicators.ma.ka.s) {
         trade(symbol).update({
           orderStatus: "idle",
           exitReason: `lower_than_ma exit: ma ${indicators.ma.e.m} lastPrice:${lastPrice}`
@@ -231,7 +225,7 @@ export async function handleTickers(res: tickersTopic) {
         })
       }
       //* exit on atr * n value
-      const tp = entryPosition.entry + Math.max(indicators.atr * 10, entryPosition.entry * 0.05)
+      const tp = entryPosition.entry + Math.max(indicators.atr * 10, entryPosition.entry * 0.04)
       if (lastPrice >= tp) {
         trade(symbol).update({
           orderStatus: "idle",

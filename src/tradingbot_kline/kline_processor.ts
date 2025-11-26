@@ -9,7 +9,7 @@ import { traderBoy } from './alerts/telegram';
 import { ZeroTradesAvg } from './regime';
 import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from './trades/publictrades';
 import { tradesState, tradingHelpers } from './trades/risk-manager';
-import { movingAverageX_KAMAStrategy } from './strategies/ma';
+import { movingAverage_Kama2Strategy } from './strategies/ma';
 
 
 export let processedKlines = 0
@@ -77,12 +77,13 @@ export async function AnalyzeKline() {
 
     entries = entries.filter(([, c]) => {
         // const m = Market(c.map(e => e.heiken)).isNoisy
-        if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8)
-            return false
+        // if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.2) {
+        //     console.count("first")
+        //     return false
+        // }
 
         const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
-
-        return priceChangePct > 0.1 && priceChangePct < 0.8
+        return priceChangePct > 0.075 && priceChangePct < 1
     })
 
     // v = false
@@ -97,15 +98,12 @@ export async function AnalyzeKline() {
 
 
 
-        const s = await movingAverageX_KAMAStrategy(symbol, c)
-        // || await oversoldStrategy(symbol, c)
-        // || await movingAverageXStrategy(symbol, c)
-        // || await testStrategy(symbol, c) await OverSoldStrategy(symbol, c)
+        const s = await movingAverage_Kama2Strategy(symbol, c)
 
 
         if (s) Candidates.push({ str: s, symbol });
 
-        (["1", "3", "5", "15", "30", "60", "240"] as intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
+        (["1", "3", "5", "15", "30", "60", "240", "720", "D"] as intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
         })
 
@@ -126,18 +124,19 @@ async function decideInstrument(candidates: typeof Candidates) {
 
 
     //*filter noisy regimes
-    const instruments = candidates.map(c => {
+    const { candidate } = candidates.map(c => {
         const history = coinsMap.get(getKey(c.symbol))
         const { indicators, kline } = history[history.length - 1]
         // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
         return { atrPercent: indicators.atr / kline.c, candidate: c, turnOver: kline.v * kline.c }
-    })
+    }).sort((a, b) => b.turnOver - a.turnOver)[0]
     // .filter(e => !e.isNoisy)
 
 
+    ExecuteTrade(candidate.symbol, candidate.str)
 
 
-    makeDecision(instruments)
+    // makeDecision(instruments)
 
 }
 

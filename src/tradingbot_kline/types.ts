@@ -8,12 +8,12 @@ export interface Instruments {
   tickSize: number,
   basePrecision: number,
   maxOrderQty: number,
-  minOrderQty: number,
+  minOrderQty: number, q
   minOrderAmt: number,
   maxOrderAmt: number
 }
 
-export type intervals = "1" | "3" | "5" | "15" | "30" | "60" | "240" | "D" | "W"
+export type intervals = "1" | "3" | "5" | "15" | "30" | "60" | "240" | "720" | "D" | "W"
 
 export interface KlineData {
   symbol: string;
@@ -114,8 +114,8 @@ export interface CombinedSignal {
 
 export interface indicators {
   // band: BollingerBand,
-  er60: number,
-  er35: number,
+  // er60: number,
+  // er35: number,
   // adx: number,
   atr: number,
   // fdi: number,
@@ -138,7 +138,6 @@ export interface indicators {
     // },
     ka: {
       s: number,
-      m: number
       l: number
     }
     e: {

@@ -166,9 +166,10 @@ export async function GetKlineHistory(interval: intervals,
 
     try {
         const S = options?.symbols || monitoredSymbols
+        console.log("🚀 ~ GetKlineHistory ~ S:", S)
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
-        const run = limitConcurrency(8);
+        const run = limitConcurrency(5);
         // await f(S)
         async function processSymbol(symbol: string) {
 
@@ -194,7 +195,6 @@ export async function GetKlineHistory(interval: intervals,
                 const candlesList = response?.result.list
 
                 // if (options?.debug) {
-                //   console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
                 // }
 
                 if (
@@ -207,6 +207,7 @@ export async function GetKlineHistory(interval: intervals,
                 } else {
 
                     if (!options?.UnConfirmed) candlesList?.slice(1)
+                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
                     const klineData = (k: OHLCVKlineV5): OHLCVT => ({
                         t: parseFloat(k[0]),

@@ -1,14 +1,14 @@
 import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "tradingbot_kline/api";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { BOT_CONFIG } from "tradingbot_kline/config";
-import { movingAverage_Kama2Strategy, movingAverageX_KAMAStrategy } from "tradingbot_kline/strategies/ma";
+import { movingAverage_Kama2Strategy } from "tradingbot_kline/strategies/ma";
 import { Strategies } from "tradingbot_kline/trades/types";
 import { CoinMapData, intervals } from "tradingbot_kline/types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "tradingbot_kline/utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1764100914215 // 'Tue Nov 25 2025 21:02:15 GMT+0100 (GMT+01:00)'
+const baseDate = 1764186362584 // 'Tue Nov 25 2025 21:02:15 GMT+0100 (GMT+01:00)'
 const historyLength = 2000
 const nextBackTestPeriod = (interval: intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
@@ -111,7 +111,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
         if (s) Candidates.push({ str: s, symbol });
 
-        (["1", "3", "5", "15", "30", "60", "240"] as intervals[]).filter(e => e !== KLINE_INTERVAL).forEach(i => {
+        (["1", "3", "5", "15", "30", "60", "720", "D", "240"] as intervals[]).filter(e => e !== KLINE_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
         })
 
@@ -149,8 +149,8 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
     const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
 
     const { c: entry } = history[history.length + subjectIndexStart].kline
-    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 10)
-    const diff = 2
+    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 5)
+    const diff = 2.5
     const exitCandle = history.slice(subjectIndexStart + 1).find(e =>
         e.kline.l <= entry - (xPercent / diff)
         || e.kline.h >= entry + xPercent

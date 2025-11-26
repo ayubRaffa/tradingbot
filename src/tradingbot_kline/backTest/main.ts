@@ -1,26 +1,26 @@
-import { GetKlineHistory, GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "tradingbot_kline/api";
+import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "tradingbot_kline/api";
 import { coinsMap } from "tradingbot_kline/candles_Process";
 import { BOT_CONFIG } from "tradingbot_kline/config";
-import { oversoldStrategy } from "tradingbot_kline/strategies/boll";
-import { BreakOutStrategy } from "tradingbot_kline/strategies/breakOut";
-import { movingAverageX_KAMAStrategy } from "tradingbot_kline/strategies/ma";
-import { stareCaseXStrategy } from "tradingbot_kline/strategies/starecase";
+import { movingAverage_Kama2Strategy, movingAverageX_KAMAStrategy } from "tradingbot_kline/strategies/ma";
 import { Strategies } from "tradingbot_kline/trades/types";
 import { CoinMapData, intervals } from "tradingbot_kline/types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "tradingbot_kline/utils";
 
+const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1763913997488
-const limit = 2000
-const end = (interval: intervals, next: number = 0) => baseDate - 1000 * +interval * 60 * 1000 * next
+const baseDate = 1764100914215 // 'Tue Nov 25 2025 21:02:15 GMT+0100 (GMT+01:00)'
+const historyLength = 2000
+const nextBackTestPeriod = (interval: intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
-// console.log(new Date(prev1000("1")),
-//     new Date(prev1000("1", 1)),
-//     new Date(prev1000("1", 2)))
-// process.exit()
+
 type r = Record<Strategies["name"], { BE?: number, SL?: number, none?: number }>
 
 const ResultsState = new Map<intervals, r>()
+
+let entries: [string, CoinMapData[]][] = null
+
+const lengthForTest = historyLength - INDICATORS_AVAILABLE_AT - INDICATORS_MAX_LOOkUP
+
 
 console.log('🚀 Starting back Monitor...\n');
 
@@ -39,11 +39,8 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
         // Minus one day
 
         // fetch history candles
-        await GetKlineHistoryForTest(BOT_CONFIG.KLINE_INTERVAL, {
-            debug: true,
-            end: end(BOT_CONFIG.KLINE_INTERVAL, page),
-            limit: 1000
-
+        await GetKlineHistoryForTest(KLINE_INTERVAL, {
+            end: nextBackTestPeriod(KLINE_INTERVAL, page),
         })
 
 
@@ -65,7 +62,6 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
 
     }
 }
-let entries: [string, CoinMapData[]][] = null
 
 async function startBackTesting(nextMin: number, slice: string) {
     /* const entries = Array.from(coinsMap.entries()) .filter(([k, c]) => {
@@ -81,19 +77,18 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
     // console.info(`entries.length: ${entries.length} `);
-    const lengthForTest = limit - BOT_CONFIG.LIMIT_HISTORY
 
     if (lengthForTest === nextMin + 10) {
-        const resultsObject = Array.from(ResultsState.entries()).reverse()
-        if (!resultsObject.length)
-            return console.warn("no matches")
-
-        console.log("results", resultsObject[0][1])
-        await addObjectToFile(`results_${slice}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
-        process.exit()
+        const resultsObject = Array.from(ResultsState.entries())
+        if (resultsObject.length) {
+            const lastRes = resultsObject[resultsObject.length - 1][1].movingAverageX_KAMA
+            console.log("results", lastRes)
+            console.log(lastRes.BE / lastRes.SL * 100)
+        }
+        return
     }
     const subjectIndexStart = -lengthForTest + nextMin
-    console.log("🚀 ~ startBackTesting ~ subjectIndexStart:", subjectIndexStart)
+    // console.log("🚀 ~ startBackTesting ~ subjectIndexStart:", subjectIndexStart)
 
     for await (const [key, c] of entries) {
         const subject = c.slice(0, subjectIndexStart)
@@ -105,9 +100,8 @@ async function startBackTesting(nextMin: number, slice: string) {
             continue
         }
         const s =
-            await movingAverageX_KAMAStrategy(symbol, subject)
+            await movingAverage_Kama2Strategy(symbol, subject)
         // || await oversoldStrategy(symbol, subject)
-        // || await movingAverageX3Strategy(symbol, subject)
         // || await oversold_ErStrategy(symbol, subject)
         // || await BreakOutStrategy(symbol, subject)
         // || await stareCaseXStrategy(symbol, subject)
@@ -117,7 +111,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
         if (s) Candidates.push({ str: s, symbol });
 
-        (["1", "3", "5", "15", "30", "60", "240"] as intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
+        (["1", "3", "5", "15", "30", "60", "240"] as intervals[]).filter(e => e !== KLINE_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
         })
 
@@ -130,7 +124,7 @@ async function startBackTesting(nextMin: number, slice: string) {
         })
     }
     Candidates.length = 0
-    startBackTesting(nextMin + 1, slice)
+    await startBackTesting(nextMin + 1, slice)
 
     // const CandlesHistory = coinsMap.get(getKey(symbol))
 };
@@ -140,8 +134,8 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
 const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: number) => {
-    console.log("🚀 ~ t ~ symbol:", candidate)
-    const key = BOT_CONFIG.KLINE_INTERVAL
+    // console.log("🚀 ~ t ~ symbol:", candidate)
+    const key = KLINE_INTERVAL
     if (!ResultsState.has(key)) ResultsState.set(key, {
         oversold: undefined,
         breakOut: undefined,
@@ -156,7 +150,7 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
     const { c: entry } = history[history.length + subjectIndexStart].kline
     const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 10)
-    const diff = 1
+    const diff = 2
     const exitCandle = history.slice(subjectIndexStart + 1).find(e =>
         e.kline.l <= entry - (xPercent / diff)
         || e.kline.h >= entry + xPercent
@@ -180,20 +174,33 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
 
     ; (async function () {
-        const page = 4
         // addObjectToFile("symbols", monitoredSymbols)
 
         // await fetchHistory(0)
-        // await addObjectToFile(`data_${0}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-        let data = (await ReadJsonFile(`data_${page}_${BOT_CONFIG.KLINE_INTERVAL}`))
-        if (!data) {
-            await fetchHistory(page)
-            await addObjectToFile(`data_${page}_${BOT_CONFIG.KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-            data = (await ReadJsonFile(`data_${page}_${BOT_CONFIG.KLINE_INTERVAL}`))
-        }
-        entries = data[0] as [string, CoinMapData[]][]
+        // await addObjectToFile(`data_${0}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
+        const pages = 10
 
-        await startBackTesting(0, page.toString())
+        for (let p = 0; p < pages; p++) {
+
+
+            console.log("p", p)
+            let data = (await ReadJsonFile(`data_${baseDate}_${p}_${KLINE_INTERVAL}`))
+            if (!data) {
+                await fetchHistory(p)
+                await addObjectToFile(`data_${baseDate}_${p}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
+                data = (await ReadJsonFile(`data_${baseDate}_${p}_${KLINE_INTERVAL}`))
+            }
+            entries = data[0] as [string, CoinMapData[]][]
+
+            await startBackTesting(0, p.toString())
+        }
+        const resultsObject = Array.from(ResultsState.entries())
+        if (!resultsObject.length) {
+            console.warn("no matches")
+            process.exit()
+        }
+        await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
+        process.exit()
 
     })()
 

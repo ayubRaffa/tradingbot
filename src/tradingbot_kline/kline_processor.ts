@@ -9,7 +9,7 @@ import { traderBoy } from './alerts/telegram';
 import { ZeroTradesAvg } from './regime';
 import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from './trades/publictrades';
 import { tradesState, tradingHelpers } from './trades/risk-manager';
-import { movingAverageX3Strategy } from './strategies/ma';
+import { movingAverageX_KAMAStrategy } from './strategies/ma';
 
 
 export let processedKlines = 0
@@ -97,7 +97,7 @@ export async function AnalyzeKline() {
 
 
 
-        const s = await movingAverageX3Strategy(symbol, c)
+        const s = await movingAverageX_KAMAStrategy(symbol, c)
         // || await oversoldStrategy(symbol, c)
         // || await movingAverageXStrategy(symbol, c)
         // || await testStrategy(symbol, c) await OverSoldStrategy(symbol, c)

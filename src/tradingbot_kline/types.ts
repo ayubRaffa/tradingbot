@@ -114,7 +114,7 @@ export interface CombinedSignal {
 
 export interface indicators {
   // band: BollingerBand,
-  er20: number,
+  er60: number,
   er35: number,
   // adx: number,
   atr: number,
@@ -138,6 +138,7 @@ export interface indicators {
     // },
     ka: {
       s: number,
+      m: number
       l: number
     }
     e: {

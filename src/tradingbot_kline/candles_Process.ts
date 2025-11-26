@@ -12,7 +12,7 @@ import {
 } from "./indicators";
 import { CoinMapData, KlineAlert, OHLCVT } from "./types";
 
-const { MA, LIMIT_HISTORY } = BOT_CONFIG
+const { MA, LIMIT_HISTORY, INDICATORS_AVAILABLE_AT } = BOT_CONFIG
 
 export const coinsMap = new Map<string, CoinMapData[]>();
 
@@ -35,7 +35,7 @@ export function updateHistory(
   const history = coinsMap.get(key);
 
 
-  if ((options?.backTest && history.length > 50) || (history.length > (options?.limit || LIMIT_HISTORY) - 50)) {
+  if (history.length >= INDICATORS_AVAILABLE_AT) {
     const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
     const heiken = !options?.omitHeiken ? toHeikenAshy(klinesHistory) : undefined
     // const heikenHistory = history.map(e => e.heiken).concat(heiken).filter(e => e)
@@ -58,13 +58,21 @@ export function updateHistory(
         mode: "raw",
       }
     })
+    const mediumKama = computeKAMASimple({
+      closes: klinesHistory.map(e => e.c), options: {
+        fastLength: MA.KA.medium.fast,
+        slowLength: MA.KA.medium.slow,
+        length: MA.KA.medium.length,
+        mode: "raw",
+      }
+    })
     // const fdi = calcFDI(klinesHistory.map(e => e.c), 30)
     history.push({
       kline,
       heiken,
       indicators: {
         er35: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 35),
-        er20: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 20),
+        er60: calculateEfficiencyRatio(klinesHistory.map(e => e.c), 60),
         // band: computeBollingerBandVWMA(klinesHistory, 150, 3.5),
         atr,
         // fdi,
@@ -78,6 +86,7 @@ export function updateHistory(
           },
           ka: {
             l: longKama,
+            m: mediumKama,
             s: shortKama
           },
           // sm: {

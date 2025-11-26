@@ -222,7 +222,7 @@ export async function GetKlineHistory(interval: intervals,
                     const key = getKey(symbol, interval)
 
                     // if (options?.debug)
-                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
 
                     const klines = candlesList.map(k => klineData(k)).reverse()
@@ -263,11 +263,7 @@ export async function GetKlineHistory(interval: intervals,
 
 export async function GetKlineHistoryForTest(interval: intervals,
     options?: {
-        limit?: number,
         symbols?: string[],
-        UnConfirmed?: boolean,
-        omitHeiken?: boolean,
-        debug?: boolean,
         start?: number,
         end?: number,
     }) {
@@ -290,21 +286,20 @@ export async function GetKlineHistoryForTest(interval: intervals,
                 //     return
                 // }
 
-                const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
 
 
                 const [newer, older] = await Promise.all([
                     restClient.getKline({
                         symbol,
                         category: "spot",
-                        limit,
+                        limit: 1000,
                         interval,
                         ...(options?.end && { end: options?.end }),
                     }),
                     restClient.getKline({
                         symbol,
                         category: "spot",
-                        limit,
+                        limit: 1000,
                         interval,
                         ...(options?.end && { end: options?.end - +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 * 1000 }),
                     }),
@@ -321,10 +316,10 @@ export async function GetKlineHistoryForTest(interval: intervals,
                 if (
                     newer.retCode !== 0
                     || !responseNewer
-                    || responseNewer.length < limit - 2
+                    || responseNewer.length < 1000
                     || older.retCode !== 0
                     || !responseOlder
-                    || responseOlder.length < limit - 2
+                    || responseOlder.length < 1000
                     || !(+responseOlder[responseOlder.length - 1][0] + +interval * 60 * 1000 === +responseNewer[0][0])
                 ) {
                     console.log(symbol, responseOlder.length, responseNewer.length)
@@ -334,9 +329,8 @@ export async function GetKlineHistoryForTest(interval: intervals,
                 } else {
 
                     const candlesList = responseOlder.concat(responseNewer)
-                    console.log("🚀 ~ processSymbol ~ candlesList:", candlesList[candlesList.length - 1][0])
 
-                    if (!options?.UnConfirmed) candlesList?.slice(1)
+                    // if (!options?.UnConfirmed) candlesList?.slice(1)
 
                     const klineData = (k: OHLCVKlineV5): OHLCVT => ({
                         t: parseFloat(k[0]),
@@ -358,7 +352,7 @@ export async function GetKlineHistoryForTest(interval: intervals,
                     const klines = candlesList.map(k => klineData(k))
                     //todo  // if (!isNoisyMarket(klines)) {
                     klines.forEach(kline => {
-                        updateHistory(key, kline, { limit, omitHeiken: options?.omitHeiken, backTest: true })
+                        updateHistory(key, kline, { limit: 2000, backTest: true })
                     })
                     // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 

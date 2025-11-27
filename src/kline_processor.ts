@@ -1,9 +1,9 @@
 import { intervals, OHLCVT } from './types';
-import logger from './logger';
+import logger from './alerts/logger';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utils';
 import { BOT_CONFIG } from './config';
-import { Candidates } from 'tradingbot_kline/Handlers';
+import { Candidates } from 'Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
 import { ZeroTradesAvg } from './regime';
@@ -77,13 +77,12 @@ export async function AnalyzeKline() {
 
     entries = entries.filter(([, c]) => {
         // const m = Market(c.map(e => e.heiken)).isNoisy
-        // if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.2) {
-        //     console.count("first")
-        //     return false
-        // }
+        if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8) {
+            return false
+        }
 
         const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
-        return priceChangePct > 0.075 && priceChangePct < 1
+        return priceChangePct > 0.1 && priceChangePct < 1
     })
 
     // v = false

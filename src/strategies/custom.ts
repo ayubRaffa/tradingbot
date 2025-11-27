@@ -1,6 +1,6 @@
-import { getEMA } from "tradingbot_kline/indicators";
-import { Strategies } from "tradingbot_kline/trades/types";
-import { CoinMapData, OHLCVT } from "tradingbot_kline/types";
+import { getEMA } from "indicators";
+import { Strategies } from "trades/types";
+import { CoinMapData } from "types";
 
 
 export interface EntryFilterOptions {

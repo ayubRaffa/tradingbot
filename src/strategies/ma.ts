@@ -1,11 +1,11 @@
-import { Strategies } from "tradingbot_kline/trades/types"
+import { Strategies } from "trades/types"
 import { GetKlineHistory } from "../api"
 import { coinsMap } from "../candles_Process"
 // import { isVolumeSurge } from "./indicators"
-import logger from "../logger"
+import logger from "../alerts/logger"
 import { CoinMapData } from "../types"
 import { getKey } from "../utils"
-import { BOT_CONFIG, intervals } from "tradingbot_kline/config"
+import { BOT_CONFIG, intervals } from "config"
 
 
 
@@ -14,11 +14,12 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
 
     try {
 
-        const [nextHistory, lastHistory, secondHistory,] = candlesHistory.slice(-7).reverse()
+        const [next2, nextHistory, lastHistory, secondHistory,] = candlesHistory.slice(-7).reverse()
 
         if (lastHistory.heiken.c > lastHistory.heiken.o
             && nextHistory.heiken.c > lastHistory.heiken.c
-            && nextHistory.heiken.c - nextHistory.heiken.o > lastHistory.heiken.c - lastHistory.heiken.o
+            && next2.heiken.c > nextHistory.heiken.c
+            // && nextHistory.heiken.c - nextHistory.heiken.o > lastHistory.heiken.c - lastHistory.heiken.o
         ) {
 
 
@@ -55,9 +56,9 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
 
 
                     return 'movingAverageX_KAMA'
-
-
                 }
+
+
                 // }
                 // }
             }

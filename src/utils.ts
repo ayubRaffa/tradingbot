@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { BOT_CONFIG } from './config';
-import logger from './logger';
+import logger from './alerts/logger';
 import { plot, green, blue, red, } from "asciichart";
 
 /**
@@ -76,7 +76,7 @@ export const WriteTextFile = async (
 // Function to add an object to the array stored in the JSON file
 export const ReadJsonFile = async (key: string) => {
   try {
-    const filePath = path.join(__dirname, `/trades/json/${key}.json`);
+    const filePath = path.join(__dirname, `/json/${key}.json`);
 
 
     if (!fs.existsSync(filePath)) return null
@@ -92,7 +92,7 @@ export const ReadJsonFile = async (key: string) => {
 };
 export const addObjectToFile = async (key: string, newObject: object) => {
   try {
-    const filePath = path.join(__dirname, `/trades/json/${key}.json`);
+    const filePath = path.join(__dirname, `/json/${key}.json`);
 
     // Step 1: Read the existing file (or create an empty array if it doesn't exist)
     let data = [];

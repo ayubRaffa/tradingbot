@@ -1,16 +1,12 @@
 version: "3.8"
 services:
 
-  webhooks:
+  bot:
     container_name: Trading_bot
-    image: europe-west1-docker.pkg.dev/neon-equinox-370517/book-rental/webhooks:${TAG_WEB_HOOKS}
+    image: europe-southwest1-docker.pkg.dev/neon-equinox-370517/bot/bot1:${TAG}
     restart: on-failure
     build:
       context: ./
       dockerfile: Dockerfile
-    networks:
-      - frontend
     environment:
       NODE_ENV: dev
-    ports:
-      - "3000:3000"

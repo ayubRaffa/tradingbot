@@ -1,6 +1,6 @@
-import { traderBoy } from "tradingbot_kline/alerts/telegram";
-import { Strategies } from "tradingbot_kline/trades/types";
-import { CoinMapData, OHLCVT } from "tradingbot_kline/types";
+import { traderBoy } from "alerts/telegram";
+import { Strategies } from "trades/types";
+import { CoinMapData, OHLCVT } from "types";
 
 
 

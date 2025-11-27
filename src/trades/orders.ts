@@ -1,11 +1,11 @@
 
 
 import { RestClientV5 } from "bybit-api";
-import logger from "tradingbot_kline/logger";
-import { traderBoy } from "tradingbot_kline/alerts/telegram";
+import logger from "alerts/logger";
+import { traderBoy } from "alerts/telegram";
 import { WsOptions } from "./config";
-import { floorToStep } from "tradingbot_kline/utils";
-import { instruments } from "tradingbot_kline/api";
+import { floorToStep } from "utils";
+import { instruments } from "api";
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   const instrument = instruments[symbol];

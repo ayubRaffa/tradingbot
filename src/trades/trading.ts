@@ -1,5 +1,5 @@
 import { WebsocketClient } from "bybit-api";
-import { BOT_CONFIG } from "tradingbot_kline/config";
+import { BOT_CONFIG } from "config";
 import { executionTopic, orderTopic, Strategies, tickersTopic, walletTopic } from "./types";
 import {
   AvailableBalance,
@@ -11,11 +11,11 @@ import {
   tradingHelpers,
 } from "./risk-manager";
 import { getKey, getMinutes, percentAway } from "../utils";
-import { traderBoy } from "tradingbot_kline/alerts/telegram";
+import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
-import { coinsMap } from "tradingbot_kline/candles_Process";
+import { coinsMap } from "candles_Process";
 import { WsOptions } from "./config";
-import { handleOrderBook } from "tradingbot_kline/Handlers";
+import { handleOrderBook } from "Handlers";
 import { cvdStates } from "./publictrades";
 
 
@@ -225,7 +225,7 @@ export async function handleTickers(res: tickersTopic) {
         })
       }
       //* exit on atr * n value
-      const tp = entryPosition.entry + Math.max(indicators.atr * 10, entryPosition.entry * 0.04)
+      const tp = entryPosition.entry + Math.max(indicators.atr * 15, entryPosition.entry * 0.04)
       if (lastPrice >= tp) {
         trade(symbol).update({
           orderStatus: "idle",
@@ -275,16 +275,16 @@ export async function handleTickers(res: tickersTopic) {
           traderBoy().send(`brokeEven: ${symbol}`);
       }
       //*exit if price fall before break even
-      if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
-        trade(symbol).update({
-          orderStatus: "idle",
-          exitReason: `trailing stop exit: highestPrice ${highestPrice} lastPrice:${lastPrice} x:${entryPosition.xPercent}`
-        })
-        return orders.exit({
-          symbol,
-          qty: sellingQty
-        })
-      } else if (kline.c > (highestPrice || 0)) trade(symbol).update({ highestPrice: kline.c })
+      // if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
+      //   trade(symbol).update({
+      //     orderStatus: "idle",
+      //     exitReason: `trailing stop exit: highestPrice ${highestPrice} lastPrice:${lastPrice} x:${entryPosition.xPercent}`
+      //   })
+      //   return orders.exit({
+      //     symbol,
+      //     qty: sellingQty
+      //   })
+      // } else if (kline.c > (highestPrice || 0)) trade(symbol).update({ highestPrice: kline.c })
     }
 
     //* exit on cvd bearish signal
@@ -297,20 +297,20 @@ export async function handleTickers(res: tickersTopic) {
     // }
 
     // off(cvdState && cvdState.bvdEma != tradingHelpers.sendAlert2)
-    if (cvdState?.vdEma) {
-      const [last] = cvdState.vdEma.slice(-1)
-      const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
-      const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
-      const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
-      const v = percentAway(last, BUavg, BEavg)
+    // if (cvdState?.vdEma) {
+    //   const [last] = cvdState.vdEma.slice(-1)
+    //   const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+    //   const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+    //   const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
+    //   const v = percentAway(last, BUavg, BEavg)
 
-      if (b != tradingHelpers.sendAlert2) {
-        tradingHelpers.sendAlert2 = b
-        console.log(v)
-        console.log("bvd", `trend: ${b}, pct:${v}, last ${last}`)
+    //   if (b != tradingHelpers.sendAlert2) {
+    //     tradingHelpers.sendAlert2 = b
+    //     console.log(v)
+    //     console.log("bvd", `trend: ${b}, pct:${v}, last ${last}`)
 
-      }
-    }
+    //   }
+    // }
 
 
 

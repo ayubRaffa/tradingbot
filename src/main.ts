@@ -5,7 +5,7 @@
 import { BOT_CONFIG } from './config';
 import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, } from './api';
 import { getSymbols } from './api'; // This function would need to be implemented
-import logger from './logger';
+import logger from './alerts/logger';
 import { sleep } from './utils';
 import { traderBoy } from './alerts/telegram';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';

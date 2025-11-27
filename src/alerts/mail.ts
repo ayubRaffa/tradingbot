@@ -1,8 +1,8 @@
 import { createTransport } from 'nodemailer';
 import { google } from 'googleapis';
 import { OAuth2Client as OAuth2ClientType } from 'google-auth-library';
-import logger from 'tradingbot_kline/logger';
-import { BOT_CONFIG } from 'tradingbot_kline/config';
+import logger from 'alerts/logger';
+import { BOT_CONFIG } from 'config';
 // import { log } from '../middleWare/Loggers.js';
 
 

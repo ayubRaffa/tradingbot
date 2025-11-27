@@ -1,10 +1,10 @@
-import { traderBoy } from "tradingbot_kline/alerts/telegram";
-import { GetKlineHistory } from "tradingbot_kline/api";
-import { coinsMap } from "tradingbot_kline/candles_Process";
-import { BOT_CONFIG, intervals } from "tradingbot_kline/config";
-import { Strategies } from "tradingbot_kline/trades/types";
-import { CoinMapData } from "tradingbot_kline/types";
-import { getKey } from "tradingbot_kline/utils";
+import { traderBoy } from "alerts/telegram";
+import { GetKlineHistory } from "api";
+import { coinsMap } from "candles_Process";
+import { BOT_CONFIG, intervals } from "config";
+import { Strategies } from "trades/types";
+import { CoinMapData } from "types";
+import { getKey } from "utils";
 
 
 

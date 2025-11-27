@@ -2,16 +2,16 @@ import {
 
   subscribeToTickers,
   unsubscribeFromTickers,
-} from "tradingbot_kline/api";
+} from "api";
 import { RestClientV5 } from "bybit-api";
-import logger from "tradingbot_kline/logger";
-import { traderBoy } from "tradingbot_kline/alerts/telegram";
+import logger from "alerts/logger";
+import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getKey } from "tradingbot_kline/utils";
+import { addObjectToFile, getKey } from "utils";
 import { default_Conf, WsOptions } from "./config";
-import { coinsMap } from "tradingbot_kline/candles_Process";
-import { cvdStates, killPublicTradeTracking } from "tradingbot_kline/trades/publictrades";
+import { coinsMap } from "candles_Process";
+import { cvdStates } from "trades/publictrades";
 
 
 
@@ -27,8 +27,7 @@ export function loadStrategyConfigurations(
     case "movingAverageX_KAMA":
       strategy_conf = {
         ...default_Conf,
-        X_PERCENT_Multiple: 5,
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
+        X_PERCENT_Multiple: 10,
         TIMEOUT_CANDLE_COUNT: 2,
         strategy: "movingAverageX_KAMA",
       };
@@ -154,7 +153,7 @@ export const trade = (symbol: string) => {
       }
 
       unsubscribeFromTickers([symbol]);
-      killPublicTradeTracking([symbol])
+      // killPublicTradeTracking([symbol])
       resetTradingHelpers()
       // clearTradeTout()
 
@@ -236,7 +235,6 @@ export async function decideEntry(
   // const riskPct = strategy_conf.RISK_CAPITAL * 100; // qte willing to loss every trade
 
   const maxSize = await CalcMaxSize();
-  console.log("🚀 ~ decideEntry ~ maxSize:", maxSize)
 
   const entry = Math.min(high * 1.001, Math.max(currentPrice + priceChange * 0.1, currentPrice + atr * 0.1)); // + priceChange * 0.1
   const atrPct = (Math.max(atr, priceChange) * 100) / currentPrice;

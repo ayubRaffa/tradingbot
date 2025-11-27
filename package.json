@@ -1,17 +1,13 @@
 {
   "scripts": {
-    "start": "bun   src/tradingbot_kline/main.ts ",
-    "backtest": "bun  src/tradingbot_kline/backTest/main.ts "
+    "start": "bun   src/main.ts ",
+    "backtest": "bun  src/backTest/main.ts "
   },
   "dependencies": {
-    "@types/asciichart": "^1.5.8",
     "@types/node": "^24.10.0",
     "@types/node-telegram-bot-api": "^0.64.12",
-    "asciichart": "^1.5.25",
-    "blessed": "^0.1.81",
     "bybit-api": "4.3.2",
     "dotenv": "^17.2.3",
-    "jiti": "^2.6.1",
     "node-telegram-bot-api": "^0.66.0",
     "typescript": "^5.9.3",
     "winston": "^3.18.3",

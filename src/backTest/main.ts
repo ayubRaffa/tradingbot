@@ -1,10 +1,10 @@
-import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "tradingbot_kline/api";
-import { coinsMap } from "tradingbot_kline/candles_Process";
-import { BOT_CONFIG } from "tradingbot_kline/config";
-import { movingAverage_Kama2Strategy } from "tradingbot_kline/strategies/ma";
-import { Strategies } from "tradingbot_kline/trades/types";
-import { CoinMapData, intervals } from "tradingbot_kline/types";
-import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "tradingbot_kline/utils";
+import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "api";
+import { coinsMap } from "candles_Process";
+import { BOT_CONFIG } from "config";
+import { movingAverage_Kama2Strategy } from "strategies/ma";
+import { Strategies } from "trades/types";
+import { CoinMapData, intervals } from "types";
+import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
@@ -13,9 +13,9 @@ const historyLength = 2000
 const nextBackTestPeriod = (interval: intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
 
-type r = Record<Strategies["name"], { BE?: number, SL?: number, none?: number }>
+type r = Record<Strategies["name"], { BE?: number, SL?: number, none?: number, Above?: number, params: object }>
 
-const ResultsState = new Map<intervals, r>()
+const ResultsState = new Map<string, r>()
 
 let entries: [string, CoinMapData[]][] = null
 
@@ -81,9 +81,11 @@ async function startBackTesting(nextMin: number, slice: string) {
     if (lengthForTest === nextMin + 10) {
         const resultsObject = Array.from(ResultsState.entries())
         if (resultsObject.length) {
-            const lastRes = resultsObject[resultsObject.length - 1][1].movingAverageX_KAMA
-            console.log("results", lastRes)
-            console.log(lastRes.BE / lastRes.SL * 100)
+            resultsObject.map(e => {
+                console.log("results", e[1].movingAverageX_KAMA)
+                console.log(e[1].movingAverageX_KAMA.BE / e[1].movingAverageX_KAMA.SL * 100)
+
+            })
         }
         return
     }
@@ -99,14 +101,8 @@ async function startBackTesting(nextMin: number, slice: string) {
             console.log(c.length)
             continue
         }
-        const s =
-            await movingAverage_Kama2Strategy(symbol, subject)
-        // || await oversoldStrategy(symbol, subject)
-        // || await oversold_ErStrategy(symbol, subject)
-        // || await BreakOutStrategy(symbol, subject)
-        // || await stareCaseXStrategy(symbol, subject)
-        // || await oversold_Er1Strategy(symbol, subject)
-        // || await oversold_Er2Strategy(symbol, subject)
+        const s = await movingAverage_Kama2Strategy(symbol, subject)
+
 
 
         if (s) Candidates.push({ str: s, symbol });
@@ -120,7 +116,18 @@ async function startBackTesting(nextMin: number, slice: string) {
 
     if (Candidates.length) {
         Candidates.map(c => {
-            computeResults(c, subjectIndexStart)
+            computeResults(c, subjectIndexStart, {
+                diff: 1,
+                xPercent: 10
+            })
+            computeResults(c, subjectIndexStart, {
+                diff: 1,
+                xPercent: 5
+            })
+            computeResults(c, subjectIndexStart, {
+                diff: 0.5,
+                xPercent: 5
+            })
         })
     }
     Candidates.length = 0
@@ -133,9 +140,13 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
 
-const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: number) => {
+const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: number, params: {
+    xPercent: number,
+    diff: number,
+
+}) => {
     // console.log("🚀 ~ t ~ symbol:", candidate)
-    const key = KLINE_INTERVAL
+    const key = KLINE_INTERVAL + params.diff + params.xPercent
     if (!ResultsState.has(key)) ResultsState.set(key, {
         oversold: undefined,
         breakOut: undefined,
@@ -144,15 +155,18 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
     const results = ResultsState.get(key)
 
-    results[candidate.str] ||= { BE: 0, SL: 0, none: 0 }
+    results[candidate.str] ||= { BE: 0, SL: 0, Above: 0, none: 0, params }
 
     const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
+    const futureCandles = history.slice(subjectIndexStart + 1)
 
     const { c: entry } = history[history.length + subjectIndexStart].kline
-    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * 5)
-    const diff = 2.5
-    const exitCandle = history.slice(subjectIndexStart + 1).find(e =>
-        e.kline.l <= entry - (xPercent / diff)
+    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * params.xPercent)
+
+
+
+    const exitCandle = futureCandles.find((e) =>
+        e.kline.l <= entry - (xPercent / params.diff)
         || e.kline.h >= entry + xPercent
     )
 
@@ -165,10 +179,24 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
     // results[candidate.str].periods.push(+(exitPeriod / 1000).toFixed(0))
 
-    if (exitCandle.kline.l <= entry - (xPercent / diff)) {
+    if (exitCandle.kline.l <= entry - (xPercent / params.diff)) {
+
+        console.log('candidate.symbol', candidate.symbol)
+        console.log('candidate.symbol', new Date(exitCandle.kline.t))
+
         results[candidate.str].SL++
-    } else
+    } else {
+
         results[candidate.str].BE++
+
+        const crossBackClose = futureCandles.slice(futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t) + 1)
+            .find((e) => e.indicators.ma.e.s < e.indicators.ma.ka.s)
+            .kline.c
+
+        if (crossBackClose > exitCandle.kline.c)
+            results[candidate.str].Above++
+
+    }
 
 }
 
@@ -194,12 +222,12 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
             await startBackTesting(0, p.toString())
         }
-        const resultsObject = Array.from(ResultsState.entries())
-        if (!resultsObject.length) {
-            console.warn("no matches")
-            process.exit()
-        }
-        await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
+        // const resultsObject = Array.from(ResultsState.entries())
+        // if (!resultsObject.length) {
+        //     console.warn("no matches")
+        //     process.exit()
+        // }
+        // await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
         process.exit()
 
     })()

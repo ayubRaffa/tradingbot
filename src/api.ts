@@ -5,7 +5,7 @@
 import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
 import { intervals, OHLCVT, TickerData } from './types';
-import logger from './logger';
+import logger from './alerts/logger';
 // import { isNoisyMarket } from './regime';
 import { coinsMap, updateHistory } from './candles_Process';
 import { getKey, limitConcurrency, ReadJsonFile, resetTimeout, sliceIntoChunks, withTimeout } from './utils';
@@ -166,7 +166,6 @@ export async function GetKlineHistory(interval: intervals,
 
     try {
         const S = options?.symbols || monitoredSymbols
-        console.log("🚀 ~ GetKlineHistory ~ S:", S)
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
         const run = limitConcurrency(5);
@@ -207,7 +206,7 @@ export async function GetKlineHistory(interval: intervals,
                 } else {
 
                     if (!options?.UnConfirmed) candlesList?.slice(1)
-                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
                     const klineData = (k: OHLCVKlineV5): OHLCVT => ({
                         t: parseFloat(k[0]),
@@ -347,7 +346,7 @@ export async function GetKlineHistoryForTest(interval: intervals,
                     const key = getKey(symbol, interval)
 
                     // if (options?.debug)
-                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
 
                     const klines = candlesList.map(k => klineData(k))

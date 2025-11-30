@@ -1,6 +1,6 @@
 import { getEMA } from "indicators";
 import { Strategies } from "trades/types";
-import { CoinMapData } from "types";
+import { InstrumentsState } from "types";
 
 
 export interface EntryFilterOptions {
@@ -60,8 +60,8 @@ export interface EntryResult {
 ================================================================ */
 
 export function detectLongEntry(
-    state: CoinMapData[],
-    // HTF_state: CoinMapData[],
+    state: InstrumentsState[],
+    // HTF_state: InstrumentsState[],
     options: EntryFilterOptions = {},
 ): EntryResult {
 
@@ -161,7 +161,7 @@ export function detectLongEntry(
     return { entry: true, reason };
 }
 
-export async function CustomStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+export async function CustomStrategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
 
     try {
 

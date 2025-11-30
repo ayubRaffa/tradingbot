@@ -9,11 +9,11 @@ WORKDIR /app
 
 COPY . .
 
-RUN bun install
+RUN bun install --omit=dev
 
 # Create a non-root user for security
-RUN useradd --create-home --shell /bin/bash appuser \
-  && chown -R appuser:appuser /app
-USER appuser
+# RUN useradd --create-home --shell /bin/bash appuser \
+#   && chown -R appuser:appuser /app
+# USER appuser
 
 ENTRYPOINT [ "bun", "start" ]

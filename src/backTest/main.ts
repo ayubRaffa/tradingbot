@@ -1,23 +1,23 @@
 import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "api";
 import { coinsMap } from "candles_Process";
 import { BOT_CONFIG } from "config";
-import { movingAverage_Kama2Strategy } from "strategies/ma";
+import { Kama_ErStrategy, movingAverage_Kama2Strategy } from "strategies/ma";
 import { Strategies } from "trades/types";
-import { CoinMapData, intervals } from "types";
+import { InstrumentsState, intervals } from "types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1764186362584 // 'Tue Nov 25 2025 21:02:15 GMT+0100 (GMT+01:00)'
+const baseDate = 1764518201992
 const historyLength = 2000
 const nextBackTestPeriod = (interval: intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
 
-type r = Record<Strategies["name"], { BE?: number, SL?: number, none?: number, Above?: number, params: object }>
+type r = Record<Strategies["name"], { BE?: number, SL?: number, none?: number, Above?: number, AboveNn: number, TS: number, params: object }>
 
 const ResultsState = new Map<string, r>()
 
-let entries: [string, CoinMapData[]][] = null
+let entries: [string, InstrumentsState[]][] = null
 
 const lengthForTest = historyLength - INDICATORS_AVAILABLE_AT - INDICATORS_MAX_LOOkUP
 
@@ -82,8 +82,8 @@ async function startBackTesting(nextMin: number, slice: string) {
         const resultsObject = Array.from(ResultsState.entries())
         if (resultsObject.length) {
             resultsObject.map(e => {
-                console.log("results", e[1].movingAverageX_KAMA)
-                console.log(e[1].movingAverageX_KAMA.BE / e[1].movingAverageX_KAMA.SL * 100)
+                console.log("results", e[1])
+                // console.log(e[1].movingAverageX_KAMA.BE / e[1].movingAverageX_KAMA.SL * 100)
 
             })
         }
@@ -102,7 +102,7 @@ async function startBackTesting(nextMin: number, slice: string) {
             continue
         }
         const s = await movingAverage_Kama2Strategy(symbol, subject)
-
+        // || await Kama_ErStrategy(symbol, subject)
 
 
         if (s) Candidates.push({ str: s, symbol });
@@ -120,14 +120,10 @@ async function startBackTesting(nextMin: number, slice: string) {
                 diff: 1,
                 xPercent: 10
             })
-            computeResults(c, subjectIndexStart, {
-                diff: 1,
-                xPercent: 5
-            })
-            computeResults(c, subjectIndexStart, {
-                diff: 0.5,
-                xPercent: 5
-            })
+            // computeResults(c, subjectIndexStart, {
+            //     diff: 0.5,
+            //     xPercent: 5
+            // })
         })
     }
     Candidates.length = 0
@@ -155,7 +151,7 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
     const results = ResultsState.get(key)
 
-    results[candidate.str] ||= { BE: 0, SL: 0, Above: 0, none: 0, params }
+    results[candidate.str] ||= { BE: 0, SL: 0, TS: 0, Above: 0, none: 0, params, AboveNn: 0 }
 
     const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
     const futureCandles = history.slice(subjectIndexStart + 1)
@@ -179,22 +175,36 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
     // results[candidate.str].periods.push(+(exitPeriod / 1000).toFixed(0))
 
-    if (exitCandle.kline.l <= entry - (xPercent / params.diff)) {
+    if (exitCandle.kline.h >= entry + xPercent) {
 
-        console.log('candidate.symbol', candidate.symbol)
-        console.log('candidate.symbol', new Date(exitCandle.kline.t))
-
-        results[candidate.str].SL++
-    } else {
 
         results[candidate.str].BE++
 
-        const crossBackClose = futureCandles.slice(futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t) + 1)
-            .find((e) => e.indicators.ma.e.s < e.indicators.ma.ka.s)
-            .kline.c
+        // console.log(futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t))
+        // console.log(futureCandles
+        //     .slice(futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t) + 1)
+        //     .find((e) => !e.indicators?.ma?.ka?.s))
 
-        if (crossBackClose > exitCandle.kline.c)
+        const crossBackClose = futureCandles
+            .slice(futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t) + 1)
+            .find((e) => e.indicators.ma.e.s < e.indicators.ma.ka.s)
+            ?.kline.c
+
+        if (!crossBackClose)
+            results[candidate.str].AboveNn++
+        else if (crossBackClose > exitCandle.kline.c)
             results[candidate.str].Above++
+    } else {
+        // console.log('candidate.symbol', candidate.symbol)
+        // console.log('candidate.symbol', new Date(exitCandle.kline.t))
+
+        const candles = futureCandles.slice(0, futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t) + 1)
+        const highest = candles.reduce((a, b) => Math.max(a, b.kline.h), 0);
+        const lowest = candles.reduce((a, b) => Math.min(a, b.kline.l), 0);
+        if (highest - lowest > xPercent)
+            results[candidate.str].TS++
+        else
+            results[candidate.str].SL++
 
     }
 
@@ -218,16 +228,10 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
                 await addObjectToFile(`data_${baseDate}_${p}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
                 data = (await ReadJsonFile(`data_${baseDate}_${p}_${KLINE_INTERVAL}`))
             }
-            entries = data[0] as [string, CoinMapData[]][]
+            entries = data[0] as [string, InstrumentsState[]][]
 
             await startBackTesting(0, p.toString())
         }
-        // const resultsObject = Array.from(ResultsState.entries())
-        // if (!resultsObject.length) {
-        //     console.warn("no matches")
-        //     process.exit()
-        // }
-        // await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
         process.exit()
 
     })()

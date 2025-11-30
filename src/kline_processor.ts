@@ -1,5 +1,4 @@
 import { intervals, OHLCVT } from './types';
-import logger from './alerts/logger';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utils';
 import { BOT_CONFIG } from './config';
@@ -57,7 +56,7 @@ export function processKlineRawData(data): boolean | null {
 
         return true
     } catch (error) {
-        logger.error('Error processing Kline data:', error);
+        console.error('Error processing Kline data:', error);
         return null;
     }
 }
@@ -82,7 +81,7 @@ export async function AnalyzeKline() {
         }
 
         const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
-        return priceChangePct > 0.1 && priceChangePct < 1
+        return priceChangePct > 0.01 && priceChangePct < 1
     })
 
     // v = false

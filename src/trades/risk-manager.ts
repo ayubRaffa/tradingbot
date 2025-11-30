@@ -4,7 +4,6 @@ import {
   unsubscribeFromTickers,
 } from "api";
 import { RestClientV5 } from "bybit-api";
-import logger from "alerts/logger";
 import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
@@ -202,7 +201,7 @@ export const AvailableBalance = async (b?: number) => {
     if (res.retCode !== 0) throw res.retMsg
     return +res.result.list[0].totalAvailableBalance;
   } catch (error) {
-    logger.error("🚀 ~ AvailableBalance ~ error:", error);
+    console.error("🚀 ~ AvailableBalance ~ error:", error);
     await traderBoy().send(`error available balance .retMsg: ${error}`);
     process.exit(1);
   }
@@ -236,8 +235,8 @@ export async function decideEntry(
 
   const maxSize = await CalcMaxSize();
 
-  const entry = Math.min(high * 1.001, Math.max(currentPrice + priceChange * 0.1, currentPrice + atr * 0.1)); // + priceChange * 0.1
-  const atrPct = (Math.max(atr, priceChange) * 100) / currentPrice;
+  const entry = currentPrice + atr * 0.05; // + priceChange * 0.1
+  const atrPct = atr / currentPrice * 100
   let xPercent = Math.max(atrPct * X_PERCENT_Multiple, MIN_LOST_PER_TRADE_PCT)
   xPercent = Math.min(Math.abs(xPercent), MAX_LOST_PER_TRADE_PCT); //max lost in a trade
   const stop = computeSteppedSL(entry, currentPrice, xPercent);

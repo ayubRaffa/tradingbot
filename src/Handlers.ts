@@ -78,7 +78,6 @@ export async function handleOrderBook(symbol: string,
   lastPrice: number,
   windowPct: number,
   side: "toBuy" | "toSell",
-  higherWindowPct: number,
 ) {
 
   try {
@@ -95,8 +94,8 @@ export async function handleOrderBook(symbol: string,
       // const candles = coinsMap.get(getKey(result.s)).map(e => e.kline)
       // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
 
-      let upLimit = midPrice * (1 + windowPct / 100);
-      let downLimit = midPrice * (1 - windowPct / 100);
+      const upLimit = midPrice * (1 + windowPct / 100);
+      const downLimit = midPrice * (1 - windowPct / 100);
 
       let inWindow: [number, number][]
 
@@ -107,18 +106,18 @@ export async function handleOrderBook(symbol: string,
 
       //* ----------
 
-      upLimit = midPrice * (1 + higherWindowPct / 100);
-      downLimit = midPrice * (1 - higherWindowPct / 100);
+      // upLimit = midPrice * (1 + higherWindowPct / 100);
+      // downLimit = midPrice * (1 - higherWindowPct / 100);
 
-      const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-      const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+      // const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      // const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
 
-      const askWeighted = asksInWindow.reduce((s, l) => s + l[1] * l[0], 0);
-      const bidWeighted = bidsInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+      // const askWeighted = asksInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+      // const bidWeighted = bidsInWindow.reduce((s, l) => s + l[1] * l[0], 0);
 
-      const weightedImbalance = askWeighted + bidWeighted === 0 ? 0 : (bidWeighted - askWeighted) / (askWeighted + bidWeighted);
+      // const weightedImbalance = askWeighted + bidWeighted === 0 ? 0 : (bidWeighted - askWeighted) / (askWeighted + bidWeighted);
 
-      return { accumulatedSizes, weightedImbalance, upLimit, downLimit }
+      return { accumulatedSizes, upLimit, downLimit }
 
     }
   } catch (error) {

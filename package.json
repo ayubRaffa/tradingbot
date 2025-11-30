@@ -7,7 +7,6 @@
     "@types/node": "^24.10.0",
     "@types/node-telegram-bot-api": "^0.64.12",
     "bybit-api": "4.3.2",
-    "dotenv": "^17.2.3",
     "node-telegram-bot-api": "^0.66.0",
     "typescript": "^5.9.3",
     "winston": "^3.18.3",

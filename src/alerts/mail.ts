@@ -1,7 +1,6 @@
-import { createTransport } from 'nodemailer';
+/* import { createTransport } from 'nodemailer';
 import { google } from 'googleapis';
 import { OAuth2Client as OAuth2ClientType } from 'google-auth-library';
-import logger from 'alerts/logger';
 import { BOT_CONFIG } from 'config';
 // import { log } from '../middleWare/Loggers.js';
 
@@ -83,6 +82,7 @@ export default async function nodeMailer() {
     return { sendBreakOutAlert, sendReport }
   } catch (error) {
     // console.log('error', error)
-    logger.error('NodeMailer error', { error })
+    console.error('NodeMailer error', { error })
   }
 }
+ */

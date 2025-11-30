@@ -3,12 +3,12 @@ import { GetKlineHistory } from "api";
 import { coinsMap } from "candles_Process";
 import { BOT_CONFIG, intervals } from "config";
 import { Strategies } from "trades/types";
-import { CoinMapData } from "types";
+import { InstrumentsState } from "types";
 import { getKey } from "utils";
 
 
 
-export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+export async function oversoldStrategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
 
     const [{ indicators: { atr, band }, kline, heiken }, firstCandle] = candlesHistory.slice(-2)
 
@@ -59,7 +59,7 @@ export async function oversoldStrategy(symbol: string, candlesHistory: CoinMapDa
         return null
     }
 }
-export async function oversold_ErStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+export async function oversold_ErStrategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
 
     const [{ indicators, kline, heiken }, , firstCandle] = candlesHistory.slice(-3)
 

@@ -1,8 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { BOT_CONFIG } from './config';
-import logger from './alerts/logger';
-import { plot, green, blue, red, } from "asciichart";
+// import { plot, green, blue, red, } from "asciichart";
 
 /**
  * Utility functions for Kline-based trading bot
@@ -87,7 +86,7 @@ export const ReadJsonFile = async (key: string) => {
     return JSON.parse(fileContent);
 
   } catch (error) {
-    logger.error('Error ReadJsonFile:', error);
+    console.error('Error ReadJsonFile:', error);
   }
 };
 export const addObjectToFile = async (key: string, newObject: object) => {
@@ -214,33 +213,33 @@ export function sliceIntoChunks<T>(arr: T[], chunks: number): T[][] {
   return result.slice(0, chunks);
 }
 
-export function drawChart(symbol: string, cvdSeries: number[], emaSeries: number[], longMa: number[]) {
-  const cvdPlot = downsample(cvdSeries);
-  const emaPlot = downsample(emaSeries);
-  const longEmaPlot = downsample(longMa);
-  const chart = plot([cvdPlot, emaPlot, longEmaPlot], {
-    height: 30,
-    colors: [green, blue, red],
-    format: (x) => x.toFixed(2),
-  });
+// export function drawChart(symbol: string, cvdSeries: number[], emaSeries: number[], longMa: number[]) {
+//   const cvdPlot = downsample(cvdSeries);
+//   const emaPlot = downsample(emaSeries);
+//   const longEmaPlot = downsample(longMa);
+//   const chart = plot([cvdPlot, emaPlot, longEmaPlot], {
+//     height: 30,
+//     colors: [green, blue, red],
+//     format: (x) => x.toFixed(2),
+//   });
 
-  console.clear();
-  console.log(chart);
-  console.log("Green: CVD  |  Blue: EMA | Red: long EMA");
-  console.log("symbol: ", symbol)
+//   console.clear();
+//   console.log(chart);
+//   console.log("Green: CVD  |  Blue: EMA | Red: long EMA");
+//   console.log("symbol: ", symbol)
 
-  // --- write to file ---
-  // const time = new Date().toISOString();
-  // const header = `\n=== ${time} ===\n`;
+//   // --- write to file ---
+//   // const time = new Date().toISOString();
+//   // const header = `\n=== ${time} ===\n`;
 
-  // const logFile = `cvd_log_${symbol}_${getMinutes()}m.txt`;
-  // fs.appendFileSync(logFile, header + chart + "\n");
-}
-function downsample(data: number[], maxPoints = 100) {
-  if (data.length <= maxPoints) return data;
-  const step = Math.floor(data.length / maxPoints);
-  return data.filter((_, i) => i % step === 0);
-}
+//   // const logFile = `cvd_log_${symbol}_${getMinutes()}m.txt`;
+//   // fs.appendFileSync(logFile, header + chart + "\n");
+// }
+// function downsample(data: number[], maxPoints = 100) {
+//   if (data.length <= maxPoints) return data;
+//   const step = Math.floor(data.length / maxPoints);
+//   return data.filter((_, i) => i % step === 0);
+// }
 
 export function getMinutes() {
   const now = new Date();

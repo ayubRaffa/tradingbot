@@ -2,31 +2,10 @@
  * Type definitions for Kline-based trading bot
  */
 
-export interface Instruments {
-  status: string,
-  quotePrecision: number,
-  tickSize: number,
-  basePrecision: number,
-  maxOrderQty: number,
-  minOrderQty: number, q
-  minOrderAmt: number,
-  maxOrderAmt: number
-}
 
 export type intervals = "1" | "3" | "5" | "15" | "30" | "60" | "240" | "720" | "D" | "W"
 
-export interface KlineData {
-  symbol: string;
-  interval: string;
-  timestamp: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-  turnover: number;
-  confirm: boolean; // Whether the candle is closed
-}
+
 export interface OHLC {
   o: number
   h: number;
@@ -35,17 +14,7 @@ export interface OHLC {
 }
 export interface OHLCVT extends OHLC { v: number, t: number }
 
-export interface BreakoutSignal {
-  symbol: string;
-  timestamp: number;
-  price: number;
-  volume: number;
-  volumeRatio: number;
-  priceChange: number;
-  indicatorStrength: number;
-  atrPercent: number;
-  confidence: number;
-}
+
 
 export interface KlineAlert {
   symbol: string;
@@ -64,37 +33,7 @@ export interface TickerData {
   volume24h: number;
   turnover24h: number;
 }
-export interface OrderBook {
-  bids: [number, number][]; // [price, size(base)]
-  asks: [number, number][];
-};
-export interface WSConfig {
-  testnet: boolean;
-  reconnect: boolean;
-  maxReconnects: number;
-}
 
-
-export interface MarketRegime {
-  type: 'bull' | 'bear' | 'ranging';
-  strength: number; // 0-100
-  volatility: number; // ATR-based measurement
-  trendStrength: number; // Based on MA slope
-}
-
-// export interface AdaptiveConfig {
-//   baseConfig: TradingConfig;
-//   bullConfig: Partial<TradingConfig>;
-//   bearConfig: Partial<TradingConfig>;
-//   rangingConfig: Partial<TradingConfig>;
-// }
-
-export interface BandSignal {
-  type: "above" | "below" | "inside" | "reentry";
-  strength: "none" | "weak" | "strong";
-  candle: KlineData;
-  band: BollingerBand;
-};
 
 export interface BollingerBand {
   sma: number;
@@ -102,14 +41,6 @@ export interface BollingerBand {
   lower: number;
 };
 
-
-export interface CombinedSignal {
-  bollinger: BollingerBand;
-  rsi: number;
-  volumeSpike: boolean;
-  finalSignal: "buy" | "sell" | "none";
-  wideEnough: boolean;
-};
 
 
 export interface indicators {
@@ -130,6 +61,8 @@ export interface indicators {
   // supertrend: number
   // bbw: number,
   // sqzHist: number[],
+  // er35: number,
+  // er50: number,
   ma: {
     // s: {
     //   medium: number,
@@ -142,7 +75,7 @@ export interface indicators {
     }
     e: {
       m: number,
-      l: number,
+      // l: number,
       s: number,
     },
     // sm: {
@@ -160,16 +93,9 @@ export interface indicators {
 
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
 
-export interface CoinMapData {
+export interface InstrumentsState {
   kline: OHLCVT,
   indicators?: indicators,
-  trades?: trades,
   heiken?: OHLC
 }
 
-interface trades {
-  distribution: string,
-  decision: "continue" | "fade" | "neutral"
-  totalBuyers: number,
-  isBuyersIncreasing: boolean,
-}

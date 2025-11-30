@@ -5,7 +5,6 @@
 import { BOT_CONFIG } from './config';
 import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, } from './api';
 import { getSymbols } from './api'; // This function would need to be implemented
-import logger from './alerts/logger';
 import { sleep } from './utils';
 import { traderBoy } from './alerts/telegram';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
@@ -15,7 +14,7 @@ import { traderBoy } from './alerts/telegram';
  */
 async function startMonitoring(): Promise<void> {
   try {
-    logger.info('🚀 Starting Kline Breakout Monitor...\n');
+    console.info('🚀 Starting Kline Breakout Monitor...\n');
 
     // Get initial symbols
     await getSymbols();
@@ -40,7 +39,7 @@ async function startMonitoring(): Promise<void> {
     }
 
 
-    logger.info(monitoredSymbols.length)
+    console.info(monitoredSymbols.length)
 
     // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
@@ -58,7 +57,7 @@ async function startMonitoring(): Promise<void> {
     // displayStatus()
 
 
-    logger.info('\n✅ Monitoring started! Press Ctrl+C to stop.');
+    console.info('\n✅ Monitoring started! Press Ctrl+C to stop.');
 
     // Handle graceful shutdown
     process.on('SIGINT', async () => {
@@ -73,14 +72,14 @@ async function startMonitoring(): Promise<void> {
     process.on("unhandledRejection", console.error);
     process.on("uncaughtException", console.error);
   } catch (error) {
-    logger.error('❌ Failed to start monitoring:', error);
+    console.error('❌ Failed to start monitoring:', error);
     await traderBoy().send(`error: ${JSON.stringify(error)}`)
     process.exit(1);
   }
 }
 
 // Start the application
-startMonitoring().catch(logger.error);
+startMonitoring().catch(console.error);
 // initializeWebSocket(wsEventHandlers);
 
 // subscribeToPublicTrade("BTCUSDT")

@@ -678,3 +678,102 @@ export function computeSqueeze(
 
   return { sqzHist, upperBB, lowerBB, upperKC, lowerKC, sqzOn, sqzOff };
 }
+
+
+
+// -----------
+
+
+export interface KAMAState {
+  buffer: Float64Array;
+  idx: number;
+  count: number;
+  kama: number;
+  volatility: number;
+  fastSC: number;
+  slowSC: number;
+  length: number;
+  mode: "raw" | "log" | "custom";
+}
+
+export interface KAMAOptions {
+  length: number;
+  fastLength: number;
+  slowLength: number;
+  mode?: "raw" | "log";
+}
+
+export function createKAMAState(options: KAMAOptions): KAMAState {
+  const { length, fastLength, slowLength, mode = "raw" } = options;
+
+  return {
+    buffer: new Float64Array(length + 1),
+    idx: 0,
+    count: 0,
+    kama: NaN,
+    volatility: 0,
+    fastSC: 2 / (fastLength + 1),
+    slowSC: 2 / (slowLength + 1),
+    length,
+    mode
+  };
+}
+
+export function updateKAMAValue(
+  state: KAMAState | undefined,
+  price: number,
+  options: KAMAOptions
+): { state: KAMAState; value: number | null } {
+  // 1. create state if missing
+  if (!state) {
+    state = createKAMAState(options);
+  }
+
+  const { length, mode, fastSC, slowSC } = state;
+
+  const src = mode === "log" ? Math.log(price) : price;
+
+  const buf = state.buffer;
+  const idx = state.idx;
+  const prevIdx = (idx - 1 + buf.length) % buf.length;
+
+  buf[idx] = src;
+
+  let vol = state.volatility;
+
+  // Add new absolute diff
+  if (state.count > 0) {
+    vol += Math.abs(src - buf[prevIdx]);
+  }
+
+  // Remove old diff
+  if (state.count >= length) {
+    const dropIdx = (idx - length + buf.length) % buf.length;
+    const prevDropIdx = (dropIdx - 1 + buf.length) % buf.length;
+    vol -= Math.abs(buf[dropIdx] - buf[prevDropIdx]);
+  }
+
+  state.volatility = vol;
+  state.count++;
+  state.idx = (idx + 1) % buf.length;
+
+  // Not enough history yet
+  if (state.count <= length) {
+    state.kama = src;
+    return { state, value: null };
+  }
+
+  // CHANGE = |src[i] - src[i - length]|
+  const startIdx = (idx - length + buf.length) % buf.length;
+  const change = Math.abs(src - buf[startIdx]);
+
+  const er = vol === 0 ? 0 : change / vol;
+  const sc = Math.pow(er * (fastSC - slowSC) + slowSC, 2);
+
+  const kama = state.kama + sc * (src - state.kama);
+  state.kama = kama;
+
+  const out = mode === "log" ? Math.exp(kama) : kama;
+
+  return { state, value: out };
+}

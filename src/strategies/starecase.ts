@@ -1,6 +1,6 @@
 import { traderBoy } from "alerts/telegram";
 import { Strategies } from "trades/types";
-import { CoinMapData, OHLCVT } from "types";
+import { InstrumentsState, OHLCVT } from "types";
 
 
 
@@ -93,7 +93,7 @@ export function detectStaircaseTrend(
 }
 
 
-export async function stareCaseXStrategy(symbol: string, candlesHistory: CoinMapData[]): Promise<Strategies["name"]> {
+export async function stareCaseXStrategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
     try {
 
         const lastHistory = candlesHistory[candlesHistory.length - 1]

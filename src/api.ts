@@ -5,10 +5,8 @@
 import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
 import { intervals, OHLCVT, TickerData } from './types';
-import logger from './alerts/logger';
-// import { isNoisyMarket } from './regime';
-import { coinsMap, updateHistory } from './candles_Process';
-import { getKey, limitConcurrency, ReadJsonFile, resetTimeout, sliceIntoChunks, withTimeout } from './utils';
+import { updateHistory } from './candles_Process';
+import { getKey, limitConcurrency, ReadJsonFile, resetTimeout } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
 import { handleKlineUpdate } from './Handlers';
@@ -48,18 +46,18 @@ export const wsEventHandlers = {
         console.log("🚀 ~ message:", message)
     },
     open: () => {
-        logger.info('✅ WebSocket connected to Bybit Kline stream');
+        console.info('✅ WebSocket connected to Bybit Kline stream');
     },
     response: (data) => {
         if (data.op === 'subscribe') {
-            logger.info('✅ Subscribed to Kline stream', { requestId: data.req_id });
+            console.info('✅ Subscribed to Kline stream', { requestId: data.req_id });
         }
     },
     error: (error: Error) => {
-        logger.error('WebSocket error', { error: error.message });
+        console.error('WebSocket error', { error: error.message });
     },
     close: () => {
-        logger.warn('WebSocket connection closed');
+        console.warn('WebSocket connection closed');
     }
 };
 
@@ -86,7 +84,7 @@ export async function getSymbols(backTesting?: boolean): Promise<TickerData[]> {
     const minVolume = BOT_CONFIG.MINIMUM_VOLUME
     const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
     try {
-        logger.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
+        console.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
 
         const response = await restClient.getTickers({
@@ -256,7 +254,7 @@ export async function GetKlineHistory(interval: intervals,
 
 
     } catch (error) {
-        logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
+        console.error("🚀 ~ getVolumeFromClient ~ error:", error)
         await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
     }
 }
@@ -332,7 +330,24 @@ export async function GetKlineHistoryForTest(interval: intervals,
 
                     // if (!options?.UnConfirmed) candlesList?.slice(1)
 
-                    const klineData = (k: OHLCVKlineV5): OHLCVT => ({
+                    // const klineData = (k: OHLCVKlineV5): OHLCVT => ({
+                    //     t: parseFloat(k[0]),
+                    //     o: parseFloat(k[1]),
+                    //     h: parseFloat(k[2]),
+                    //     l: parseFloat(k[3]),
+                    //     c: parseFloat(k[4]),
+                    //     v: parseFloat(k[5]),
+                    //     // turnover: parseFloat(k[6]),
+                    //     // confirm: true,
+                    // })
+
+                    const key = getKey(symbol, interval)
+
+                    // if (options?.debug)
+                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+
+
+                    const klines = candlesList.map(k => ({
                         t: parseFloat(k[0]),
                         o: parseFloat(k[1]),
                         h: parseFloat(k[2]),
@@ -341,15 +356,7 @@ export async function GetKlineHistoryForTest(interval: intervals,
                         v: parseFloat(k[5]),
                         // turnover: parseFloat(k[6]),
                         // confirm: true,
-                    })
-
-                    const key = getKey(symbol, interval)
-
-                    // if (options?.debug)
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
-
-
-                    const klines = candlesList.map(k => klineData(k))
+                    }))
                     //todo  // if (!isNoisyMarket(klines)) {
                     klines.forEach(kline => {
                         updateHistory(key, kline, { limit: 2000, backTest: true })
@@ -380,7 +387,7 @@ export async function GetKlineHistoryForTest(interval: intervals,
 
 
     } catch (error) {
-        logger.error("🚀 ~ getVolumeFromClient ~ error:", error)
+        console.error("🚀 ~ getVolumeFromClient ~ error:", error)
         await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
     }
 }
@@ -427,10 +434,10 @@ export function subscribeToKlines(symbols: string[]): boolean {
     try {
         const topics = symbols.map(symbol => `kline.${interval}.${symbol}`);
         wsClient.subscribeV5(topics, 'spot');
-        logger.info(`Subscribed to ${symbols.length} Kline streams`);
+        console.info(`Subscribed to ${symbols.length} Kline streams`);
         return true;
     } catch (error) {
-        logger.error('Kline subscription error:', (error as Error).message);
+        console.error('Kline subscription error:', (error as Error).message);
         return false;
     }
 }
@@ -451,10 +458,10 @@ export function unsubscribeFromKlines(symbols: string[] | "all",): boolean {
         const topics = (symbols as string[]).map(symbol => `kline.${interval}.${symbol}`);
         wsClient.unsubscribeV5(topics, 'spot');
 
-        // logger.info(`Unsubscribed from ${symbols.length} Kline streams`);
+        // console.info(`Unsubscribed from ${symbols.length} Kline streams`);
         return true;
     } catch (error) {
-        logger.error('Kline unsubscription error:', (error as Error).message);
+        console.error('Kline unsubscription error:', (error as Error).message);
         return false;
     }
 }
@@ -470,7 +477,7 @@ export function closeWebSocket(): void {
     if (PrivateWsClient) {
         PrivateWsClient.closeAll();
     }
-    logger.info('WebSocket connection closed');
+    console.info('WebSocket connection closed');
 }
 
 
@@ -483,10 +490,10 @@ export function subscribeToPublicTrade(symbols: string[]) {
         const topics = (symbols as string[]).map(symbol => `publicTrade.${symbol}`);
 
         wsClient.subscribeV5(topics, 'spot');
-        logger.info(`Subscribed to ${JSON.stringify(symbols)} PublicTrade stream`);
+        console.info(`Subscribed to ${JSON.stringify(symbols)} PublicTrade stream`);
         return true;
     } catch (error) {
-        logger.error('Kline subscription error:', (error as Error).message);
+        console.error('Kline subscription error:', (error as Error).message);
         return false;
     }
 }
@@ -497,10 +504,10 @@ export async function unsubscribeFromPublicTrade(symbols: string[]) {
         const topics = (symbols as string[]).map(symbol => `publicTrade.${symbol}`);
 
         wsClient.unsubscribeV5(topics, 'spot');
-        logger.info(` ${JSON.stringify(symbols)} unSubscribed from  publicTrade stream`);
+        console.info(` ${JSON.stringify(symbols)} unSubscribed from  publicTrade stream`);
         return true;
     } catch (error) {
-        logger.error('Kline unsubscription error:', (error as Error).message);
+        console.error('Kline unsubscription error:', (error as Error).message);
         return false;
     }
 }

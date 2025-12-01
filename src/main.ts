@@ -7,6 +7,7 @@ import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstrument
 import { getSymbols } from './api'; // This function would need to be implemented
 import { sleep } from './utils';
 import { traderBoy } from './alerts/telegram';
+import { initializePrivateWebSocket } from 'trades/trading';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 
 /**
@@ -43,6 +44,8 @@ async function startMonitoring(): Promise<void> {
 
     // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
+    initializePrivateWebSocket()
+
     //todo sell all assets
     //killAllTrades()
     await sleep(2000);

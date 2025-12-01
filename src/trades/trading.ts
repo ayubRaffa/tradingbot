@@ -16,14 +16,13 @@ import orders from "./orders";
 import { coinsMap } from "candles_Process";
 import { WsOptions } from "./config";
 import { handleOrderBook } from "Handlers";
-import { cvdStates } from "./publictrades";
 
 
 
 
 export let PrivateWsClient: WebsocketClient = null
 
-const initializePrivateWebSocket = () => {
+export const initializePrivateWebSocket = () => {
   if (PrivateWsClient) return
   PrivateWsClient = new WebsocketClient(WsOptions)
   PrivateWsClient.on("update", async (res) => {
@@ -333,7 +332,6 @@ export async function ExecuteTrade(
   strategy: Strategies["name"],
 ) {
 
-  initializePrivateWebSocket()
 
   loadStrategyConfigurations(strategy);
 

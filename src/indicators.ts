@@ -777,3 +777,82 @@ export function updateKAMAValue(
 
   return { state, value: out };
 }
+
+
+export function computeKAMA_TV(
+  { closes, length, fastLength, slowLength }:
+  { closes: number[], length: number, fastLength: number, slowLength: number }
+): number | null {
+
+  if (closes.length < length + 1) return null;
+
+  const fastSC = 2 / (fastLength + 1);
+  const slowSC = 2 / (slowLength + 1);
+
+  let kama = closes[length]; // TV seed
+
+  for (let i = length + 1; i < closes.length; i++) {
+
+    const change = Math.abs(closes[i] - closes[i - length]);
+
+    let volatility = 0;
+    for (let j = i - length + 1; j <= i; j++) {
+      volatility += Math.abs(closes[j] - closes[j - 1]);
+    }
+
+    const er = volatility === 0 ? 0 : change / volatility;
+
+    const sc = Math.pow(er * (fastSC - slowSC) + slowSC, 2);
+
+    kama = kama + sc * (closes[i] - kama);
+  }
+
+  return kama;
+}
+
+
+export interface KamaParams {
+  closes: number[];
+  length: number;   // c1 or c2
+  fast: number;     // fast alpha input
+  slow: number;     // slow alpha input
+  useLog?: boolean; // log mode (same as Pine)
+}
+
+export function computeKAMALast({
+  closes,
+  length,
+  fast,
+  slow,
+  useLog = false
+}: KamaParams): number {
+  const n = closes.length;
+  if (n === 0) return NaN;
+
+  const src = useLog ? closes.map(c => Math.log(c)) : closes;
+
+  const fastSC = 2 / (fast + 1);
+  const slowSC = 2 / (slow + 1);
+
+  let kamaPrev = src[0]; // initial value
+
+  for (let i = 1; i < n; i++) {
+    const change =
+      i - length >= 0
+        ? Math.abs(src[i] - src[i - length])
+        : Math.abs(src[i] - src[0]);
+
+    let volatility = 0;
+    const start = Math.max(1, i - length + 1);
+    for (let j = start; j <= i; j++) {
+      volatility += Math.abs(src[j] - src[j - 1]);
+    }
+
+    const er = volatility !== 0 ? change / volatility : 0;
+    const sc = Math.pow(er * (fastSC - slowSC) + slowSC, 2);
+
+    kamaPrev = kamaPrev + sc * (src[i] - kamaPrev);
+  }
+
+  return useLog ? Math.exp(kamaPrev) : kamaPrev;
+}

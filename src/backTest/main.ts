@@ -1,15 +1,15 @@
 import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "api";
 import { coinsMap } from "candles_Process";
 import { BOT_CONFIG } from "config";
-import { movingAverage_Kama2Strategy } from "strategies/ma";
+import { ErStrategy, movingAverage_Kama2Strategy } from "strategies/ma";
 import { Strategies } from "trades/types";
 import { InstrumentsState, intervals } from "types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1764550697263
-const historyLength = 2000
+const baseDate = 1764614017397
+const historyLength = 3000
 const nextBackTestPeriod = (interval: intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
 
@@ -97,12 +97,19 @@ async function startBackTesting(nextMin: number, slice: string) {
         const symbol = getSymbol(key)
 
         if (!subject.length) {
+
             console.count("lengths")
             console.log(c.length)
+            console.log("key")
             continue
         }
-        const s = await movingAverage_Kama2Strategy(symbol, subject)
-        // || await Kama_ErStrategy(symbol, subject)
+        if (!subject[subject.length - INDICATORS_MAX_LOOkUP].indicators) {
+            console.log(symbol)
+            console.log("no indicators")
+            continue
+        }
+        const s = await ErStrategy(symbol, subject)
+            || await movingAverage_Kama2Strategy(symbol, subject)
 
 
         if (s) Candidates.push({ str: s, symbol });
@@ -120,10 +127,10 @@ async function startBackTesting(nextMin: number, slice: string) {
                 diff: 1,
                 xPercent: 10
             })
-            // computeResults(c, subjectIndexStart, {
-            //     diff: 0.5,
-            //     xPercent: 5
-            // })
+            computeResults(c, subjectIndexStart, {
+                diff: 0.5,
+                xPercent: 5
+            })
         })
     }
     Candidates.length = 0
@@ -144,7 +151,7 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
     // console.log("🚀 ~ t ~ symbol:", candidate)
     const key = KLINE_INTERVAL + params.diff + params.xPercent
     if (!ResultsState.has(key)) ResultsState.set(key, {
-        oversold: undefined,
+        Er: undefined,
         breakOut: undefined,
         movingAverageX_KAMA: undefined,
     })
@@ -216,7 +223,7 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
         // await fetchHistory(0)
         // await addObjectToFile(`data_${0}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-        const pages = 10
+        const pages = 6
 
         for (let p = 0; p < pages; p++) {
 

@@ -286,7 +286,7 @@ export async function GetKlineHistoryForTest(interval: intervals,
 
 
 
-                const [newer, older] = await Promise.all([
+                const [newer, older, oldest] = await Promise.all([
                     restClient.getKline({
                         symbol,
                         category: "spot",
@@ -301,8 +301,16 @@ export async function GetKlineHistoryForTest(interval: intervals,
                         interval,
                         ...(options?.end && { end: options?.end - +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 * 1000 }),
                     }),
+                    restClient.getKline({
+                        symbol,
+                        category: "spot",
+                        limit: 1000,
+                        interval,
+                        ...(options?.end && { end: options?.end - +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 * 1000 * 2 }),
+                    }),
                 ])
 
+                const responseOldest = oldest.result.list.reverse()
                 const responseOlder = older.result.list.reverse()
                 const responseNewer = newer.result.list.reverse()
 
@@ -313,20 +321,18 @@ export async function GetKlineHistoryForTest(interval: intervals,
 
                 if (
                     newer.retCode !== 0
-                    || !responseNewer
-                    || responseNewer.length < 1000
                     || older.retCode !== 0
-                    || !responseOlder
-                    || responseOlder.length < 1000
+                    || oldest.retCode !== 0
                     || !(+responseOlder[responseOlder.length - 1][0] + +interval * 60 * 1000 === +responseNewer[0][0])
+                    || !(+responseOldest[responseOldest.length - 1][0] + +interval * 60 * 1000 === +responseOlder[0][0])
                 ) {
-                    console.log(symbol, responseOlder.length, responseNewer.length)
+                    console.log(symbol, responseOldest.length, responseOlder.length, responseNewer.length)
                     // process.exit()
                     monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
                     // throw new Error(`API Error: ${response.retMsg}`);
                 } else {
 
-                    const candlesList = responseOlder.concat(responseNewer)
+                    const candlesList = responseOldest.concat(responseOlder.concat(responseNewer))
 
                     // if (!options?.UnConfirmed) candlesList?.slice(1)
 
@@ -344,7 +350,7 @@ export async function GetKlineHistoryForTest(interval: intervals,
                     const key = getKey(symbol, interval)
 
                     // if (options?.debug)
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
 
                     const klines = candlesList.map(k => ({
@@ -359,7 +365,7 @@ export async function GetKlineHistoryForTest(interval: intervals,
                     }))
                     //todo  // if (!isNoisyMarket(klines)) {
                     klines.forEach(kline => {
-                        updateHistory(key, kline, { limit: 2000, backTest: true })
+                        updateHistory(key, kline, { limit: 3000, backTest: true })
                     })
                     // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 

@@ -5,6 +5,8 @@ import {
   getEMA,
   computeKAMASimple,
   calculateEfficiencyRatio,
+  computeKAMA_TV,
+  computeKAMALast,
 } from "./indicators";
 import { InstrumentsState, KlineAlert, OHLCVT } from "./types";
 
@@ -41,32 +43,34 @@ export function updateHistory(
     //   slowLength: 30,
     //   mode: "raw"
     // });
-    // console.log('key', key)
-    // console.log('kline.t', new Date(kline.t))
-    // console.log('short', computeKAMASimple({
-    //   closes: klinesHistory.map(e => e.c), options: {
-    //     fastLength: MA.KA.short.fast,
-    //     slowLength: MA.KA.short.slow,
+
+    // if (history.length === BOT_CONFIG.LIMIT_HISTORY) {
+
+    //   console.log('key', key)
+    //   console.log('kline.t', new Date(kline.t))
+    //   console.log('short', computeKAMALast({
+    //     closes: klinesHistory.map(e => e.c),
+    //     fast: MA.KA.short.fast,
+    //     slow: MA.KA.short.slow,
     //     length: MA.KA.short.length,
-    //     mode: "log",
-    //   }
-    // }))
-    // console.log('long', computeKAMASimple({
-    //   closes: klinesHistory.map(e => e.c), options: {
-    //     fastLength: MA.KA.long.fast,
-    //     slowLength: MA.KA.long.slow,
+    //   }))
+    //   console.log('long', computeKAMALast({
+    //     closes: klinesHistory.map(e => e.c),
+    //     fast: MA.KA.long.fast,
+    //     slow: MA.KA.long.slow,
     //     length: MA.KA.long.length,
-    //     mode: "log",
-    //   }
-    // }))
+    //   }))
+    // }
+
+
 
 
     history.push({
       kline,
       heiken,
       indicators: {
-        // er50: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 50),
-        // er35: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 35),
+        er50: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 50),
+        er35: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 35),
         atr: calculateATR_Wilders(klinesHistory),
         ma: {
           e: {
@@ -74,21 +78,17 @@ export function updateHistory(
             m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.m),
           },
           ka: {
-            l: computeKAMASimple({
-              closes: klinesHistory.map(e => e.c), options: {
-                fastLength: MA.KA.long.fast,
-                slowLength: MA.KA.long.slow,
-                length: MA.KA.long.length,
-                mode: "log",
-              }
+            l: computeKAMALast({
+              closes: klinesHistory.map(e => e.c),
+              fast: MA.KA.long.fast,
+              slow: MA.KA.long.slow,
+              length: MA.KA.long.length,
             }),
-            s: computeKAMASimple({
-              closes: klinesHistory.map(e => e.c), options: {
-                fastLength: MA.KA.short.fast,
-                slowLength: MA.KA.short.slow,
-                length: MA.KA.short.length,
-                mode: "log",
-              }
+            s: computeKAMALast({
+              closes: klinesHistory.map(e => e.c),
+              fast: MA.KA.short.fast,
+              slow: MA.KA.short.slow,
+              length: MA.KA.short.length,
             })
           },
         },

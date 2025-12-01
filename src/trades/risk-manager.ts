@@ -32,13 +32,13 @@ export function loadStrategyConfigurations(
         strategy: "movingAverageX_KAMA",
       };
       break;
-    case "oversold":
+    case "Er":
       strategy_conf = {
         ...default_Conf,
-        TIMEOUT_CANDLE_COUNT: 3,
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 3,
-        X_PERCENT_Multiple: 2.5,
-        strategy: "oversold",
+        X_PERCENT_Multiple: 10,
+        MAX_POSITION_HOLD: 1000 * 60 * 60 * 2,
+        TIMEOUT_CANDLE_COUNT: 2,
+        strategy: "Er",
 
       };
       break;
@@ -275,7 +275,7 @@ export function computeSteppedSL(
   let sl = entryPrice * (1 - x)
 
   // If price has moved up at least x% → move SL to break-even
-  if (currentPrice >= entryPrice * (1 + x)) {
+  if (currentPrice >= entryPrice * (1 + (x / 2))) {//todo
     sl = entryPrice * (1 + strategy_conf.EXCHANGE_FEE);
   }
 

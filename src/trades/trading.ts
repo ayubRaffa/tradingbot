@@ -197,10 +197,10 @@ export async function handleTickers(res: tickersTopic) {
 
     if (brokeEven) {
       //* exit on ma cross
-      if (indicators.ma.e.s <= indicators.ma.ka.s) {
+      if (kline.c <= indicators.ma.ka.s) {
         trade(symbol).update({
           orderStatus: "idle",
-          exitReason: `lower_than_ma exit: ma ${indicators.ma.e.m} lastPrice:${lastPrice}`
+          exitReason: `lower_than_ma exit: ma ${indicators.ma.ka.s} kline.c:${kline.c}`
         })
         return orders.exit({
           symbol,

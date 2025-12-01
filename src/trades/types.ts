@@ -3,7 +3,7 @@
  */
 
 export interface Strategies {
-  name: "oversold"
+  name: "Er"
   | "breakOut"
   | "movingAverageX_KAMA"
 }

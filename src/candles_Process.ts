@@ -41,6 +41,25 @@ export function updateHistory(
     //   slowLength: 30,
     //   mode: "raw"
     // });
+    // console.log('key', key)
+    // console.log('kline.t', new Date(kline.t))
+    // console.log('short', computeKAMASimple({
+    //   closes: klinesHistory.map(e => e.c), options: {
+    //     fastLength: MA.KA.short.fast,
+    //     slowLength: MA.KA.short.slow,
+    //     length: MA.KA.short.length,
+    //     mode: "log",
+    //   }
+    // }))
+    // console.log('long', computeKAMASimple({
+    //   closes: klinesHistory.map(e => e.c), options: {
+    //     fastLength: MA.KA.long.fast,
+    //     slowLength: MA.KA.long.slow,
+    //     length: MA.KA.long.length,
+    //     mode: "log",
+    //   }
+    // }))
+
 
     history.push({
       kline,

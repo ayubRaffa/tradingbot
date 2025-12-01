@@ -1,14 +1,14 @@
 import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "api";
 import { coinsMap } from "candles_Process";
 import { BOT_CONFIG } from "config";
-import { Kama_ErStrategy, movingAverage_Kama2Strategy } from "strategies/ma";
+import { movingAverage_Kama2Strategy } from "strategies/ma";
 import { Strategies } from "trades/types";
 import { InstrumentsState, intervals } from "types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1764518201992
+const baseDate = 1764550697263
 const historyLength = 2000
 const nextBackTestPeriod = (interval: intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 

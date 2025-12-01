@@ -27,6 +27,7 @@ export function loadStrategyConfigurations(
       strategy_conf = {
         ...default_Conf,
         X_PERCENT_Multiple: 10,
+        MAX_POSITION_HOLD: 1000 * 60 * 60 * 2,
         TIMEOUT_CANDLE_COUNT: 2,
         strategy: "movingAverageX_KAMA",
       };

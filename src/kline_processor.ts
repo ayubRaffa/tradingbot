@@ -71,20 +71,16 @@ export async function AnalyzeKline() {
 
 
 
-    let entries = Array.from(coinsMap.entries())
+    const entries = Array.from(coinsMap.entries())
+        .filter(([, c]) => {
+            // const m = Market(c.map(e => e.heiken)).isNoisy
+            if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8) {
+                return false
+            }
 
-
-    entries = entries.filter(([, c]) => {
-        // const m = Market(c.map(e => e.heiken)).isNoisy
-        if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8) {
-            return false
-        }
-
-        const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
-        return priceChangePct > 0.01 && priceChangePct < 1
-    })
-
-    // v = false
+            const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
+            return priceChangePct > 0.01 && priceChangePct < 1
+        })
 
 
     console.info(`entries.length: ${entries.length} `);
@@ -97,6 +93,9 @@ export async function AnalyzeKline() {
 
 
         const s = await movingAverage_Kama2Strategy(symbol, c)
+
+        if (s)
+            console.log("🚀 ~ AnalyzeKline ~ s :", s)
 
 
         if (s) Candidates.push({ str: s, symbol });

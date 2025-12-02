@@ -42,14 +42,13 @@ export async function ErStrategy(symbol: string, candlesHistory: InstrumentsStat
             //     largestPoint = Math.max(Math.abs(longEma - mediumEmaList[i]), largestPoint)
             // });
 
-            if (candlesHistory.slice(-5).find(e => e.indicators.er50 > 0.9)) {
+            if (candlesHistory.slice(-5).find(e => e.indicators.er35 > 0.9)) {
 
                 // if (largestPoint > lastHistory.indicators.atr * 2) {
-                // console.count("lkdsjflkdsfj")
 
 
-                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, { symbols: [symbol], UnConfirmed: true, limit: 100, debug: true, backTest: { end: last.kline.t } })
-                const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
+                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 100, debug: true, backTest: { end: last.kline.t } })
+                const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
                 const [thirdM, secondM, lastM] = MediumFrameState.slice(-3)
                 if (
                     thirdM.heiken.c > third.heiken.o
@@ -120,8 +119,8 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
 
 
 
-                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, { symbols: [symbol], UnConfirmed: true, limit: 100, debug: true, backTest: { end: lastHistory.kline.t } })
-                const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
+                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 100, debug: true, backTest: { end: lastHistory.kline.t } })
+                const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
                 const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
                 if (
                     lastMediumFrameCandle.heiken.c > lastMediumFrameCandle.heiken.o

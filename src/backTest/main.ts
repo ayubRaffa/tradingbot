@@ -103,11 +103,11 @@ async function startBackTesting(nextMin: number, slice: string) {
             console.log("key")
             continue
         }
-        if (!subject[subject.length - INDICATORS_MAX_LOOkUP].indicators) {
-            console.log(symbol)
-            console.log("no indicators")
-            continue
-        }
+        // if (!subject[subject.length - INDICATORS_MAX_LOOkUP].indicators) {
+        //     console.log(symbol)
+        //     console.log("no indicators")
+        //     continue
+        // }
         const s = await ErStrategy(symbol, subject)
             || await movingAverage_Kama2Strategy(symbol, subject)
 
@@ -223,7 +223,7 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
         // await fetchHistory(0)
         // await addObjectToFile(`data_${0}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-        const pages = 10
+        const pages = 20
 
         for (let p = 0; p < pages; p++) {
 

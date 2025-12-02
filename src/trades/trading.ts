@@ -220,7 +220,7 @@ export async function handleTickers(res: tickersTopic) {
         })
       }
       //* exit on breakout candle
-      if (lastPrice >= kline.c * (1 + indicators.atr / kline.c * 7.5)) {
+      if (lastPrice >= kline.c * (1 + indicators.atr / kline.c * 10)) {
         trade(symbol).update({
           orderStatus: "idle",
           exitReason: `exit do to spike surge higher than ${indicators.atr / kline.c * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`

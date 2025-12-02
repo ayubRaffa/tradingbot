@@ -8,7 +8,7 @@ import { traderBoy } from './alerts/telegram';
 import { ZeroTradesAvg } from './regime';
 import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from './trades/publictrades';
 import { tradesState, tradingHelpers } from './trades/risk-manager';
-import { movingAverage_Kama2Strategy } from './strategies/ma';
+import { ErStrategy, movingAverage_Kama2Strategy } from './strategies/ma';
 
 
 export let processedKlines = 0
@@ -93,9 +93,9 @@ export async function AnalyzeKline() {
 
 
         const s = await movingAverage_Kama2Strategy(symbol, c)
+            || await ErStrategy(symbol, c)
 
-        if (s)
-            console.log("🚀 ~ AnalyzeKline ~ s :", s)
+
 
 
         if (s) Candidates.push({ str: s, symbol });

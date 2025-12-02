@@ -92,7 +92,7 @@ export const trade = (symbol: string) => {
           symbol,
           entryPosition: {
             entry,
-            LastSL: stop,
+            LastSL: stop.sl,
             size,
             xPercent,
             ts,
@@ -107,7 +107,7 @@ export const trade = (symbol: string) => {
           orderStatus: "Filled",
           symbol,
           entryPosition: {
-            LastSL: stop,
+            LastSL: stop.sl,
             ts: Date.now(),
             entry,
             xPercent,
@@ -241,7 +241,7 @@ export async function decideEntry(
   let xPercent = Math.max(atrPct * X_PERCENT_Multiple, MIN_LOST_PER_TRADE_PCT)
   xPercent = Math.min(Math.abs(xPercent), MAX_LOST_PER_TRADE_PCT); //max lost in a trade
   const stop = computeSteppedSL(entry, currentPrice, xPercent);
-  const risk = entry - stop;
+  const risk = entry - stop.sl;
   // const dollarRisk = (maxSize * riskPct) / 100;
   const size = maxSize * (1 - EXCHANGE_FEE)
   //const size = Math.min(dollarRisk / risk, maxSize) * (1 - EXCHANGE_FEE);
@@ -268,26 +268,34 @@ export function computeSteppedSL(
   entryPrice: number,
   currentPrice: number,
   xPercent: number
-): number {
+): { sl: number, be: boolean } {
   const x = xPercent / 100
+
+  let be = false
 
   // Initial SL: entry - x%
   let sl = entryPrice * (1 - x)
 
   // If price has moved up at least x% → move SL to break-even
   if (currentPrice >= entryPrice * (1 + (x / 2))) {//todo
-    sl = entryPrice * (1 + strategy_conf.EXCHANGE_FEE);
+    be = true
+    sl = entryPrice * (1 - (x / 2));
   }
 
-  // For every additional 2x% above entry, SL moves up by +x% of entry
-  // const gainFromEntry = currentPrice - entryPrice;
-  // const stepSize = entryPrice * 2 * x;
-  // if (gainFromEntry >= stepSize) {
-  //   const steps = Math.floor(gainFromEntry / stepSize); // how many 4x% blocks passed
-  //   sl = entryPrice * (1 + steps * x);
-  // }
 
-  return sl;
+
+  /*  if (currentPrice >= entryPrice * (1 + (x / 2))) {
+    sl = entryPrice * (1 - (x / 2));
+  }
+
+  if (currentPrice >= entryPrice * (1 + x)) {
+    sl = entryPrice * (1 + strategy_conf.EXCHANGE_FEE);
+  } */
+
+
+  return { sl, be }
+
+
 }
 
 

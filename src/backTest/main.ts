@@ -223,7 +223,7 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
         // await fetchHistory(0)
         // await addObjectToFile(`data_${0}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-        const pages = 6
+        const pages = 10
 
         for (let p = 0; p < pages; p++) {
 

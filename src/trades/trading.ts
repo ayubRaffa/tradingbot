@@ -108,7 +108,7 @@ export async function handleTickers(res: tickersTopic) {
       const { accumulatedSizes } = await handleOrderBook(
         symbol,
         lastPrice,
-        entryPosition.xPercent / strategy_conf.X_PERCENT_Multiple / 2,
+        entryPosition.xPercent / strategy_conf.X_PERCENT_Multiple,
         "toBuy",
       )
 
@@ -235,7 +235,7 @@ export async function handleTickers(res: tickersTopic) {
 
     } else {
       //* check for breakeven conditions
-      const nextSL = computeSteppedSL(triggerPrice, lastPrice, entryPosition.xPercent)
+      const { sl: nextSL, be } = computeSteppedSL(triggerPrice, lastPrice, entryPosition.xPercent)
       if (nextSL > entryPosition.LastSL) {
         //todo await amendOrder
         trade(symbol).update({
@@ -243,7 +243,7 @@ export async function handleTickers(res: tickersTopic) {
             ...entryPosition,
             LastSL: nextSL,
           },
-          brokeEven: nextSL >= triggerPrice,
+          brokeEven: be,
         })
         orders.amendOrder({
           symbol,
@@ -254,7 +254,7 @@ export async function handleTickers(res: tickersTopic) {
         // brokeEven: true,
         //   orderStatus,
         // })
-        if (nextSL >= triggerPrice)
+        if (be)
           traderBoy().send(`brokeEven: ${symbol}`);
       }
       //*exit if price fall before break even

@@ -47,15 +47,15 @@ export async function ErStrategy(symbol: string, candlesHistory: InstrumentsStat
                 // if (largestPoint > lastHistory.indicators.atr * 2) {
 
 
-                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 100, debug: true, backTest: { end: last.kline.t } })
+                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 10, debug: true, backTest: { end: last.kline.t } })
                 const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
                 const [thirdM, secondM, lastM] = MediumFrameState.slice(-3)
                 if (
                     thirdM.heiken.c > third.heiken.o
                     && secondM.heiken.c > secondM.heiken.o
-                    // && secondM.heiken.c > thirdM.heiken.c
-                    // && lastM.heiken.c > lastM.heiken.o
-                    // && lastM.heiken.o - lastM.heiken.l > 0
+                    && secondM.heiken.c > thirdM.heiken.c
+                    && lastM.heiken.c > lastM.heiken.o
+                    && lastM.heiken.o - lastM.heiken.l > 0
                 ) {
 
 
@@ -89,7 +89,6 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
     try {
 
 
-        let failStep = ""
 
         const [next2, nextHistory, lastHistory, secondHistory,] = candlesHistory.slice(-7).reverse()
 
@@ -119,7 +118,7 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
 
 
 
-                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 100, debug: true, backTest: { end: lastHistory.kline.t } })
+                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [symbol], UnConfirmed: true, limit: 10, debug: true, backTest: { end: lastHistory.kline.t } })
                 const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
                 const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
                 if (
@@ -130,13 +129,19 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
                     prevMediumFrameCandle.heiken.c - prevMediumFrameCandle.heiken.o
                 ) {
 
+                    // await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, { symbols: [symbol], UnConfirmed: true, limit: 10, debug: true, backTest: { end: lastHistory.kline.t } })
+                    // const HighFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
+                    // const [prevHighFrameCandle, lastHighFrameCandle] = HighFrameState.slice(-2)
+                    // if (lastHighFrameCandle.heiken.c > prevHighFrameCandle.heiken.c) {
+
 
 
                     return 'movingAverageX_KAMA'
                     // }
+                    // }
 
 
-                } else failStep = "higher frame "
+                }
                 // }
             }
 

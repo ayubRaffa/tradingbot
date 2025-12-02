@@ -1,16 +1,16 @@
-import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "api";
+import { GetKlineHistory, GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "api";
 import { coinsMap } from "candles_Process";
-import { BOT_CONFIG } from "config";
+import { BOT_CONFIG, intervals } from "config";
 import { ErStrategy, movingAverage_Kama2Strategy } from "strategies/ma";
 import { Strategies } from "trades/types";
-import { InstrumentsState, intervals } from "types";
+import { InstrumentsState, Intervals } from "types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
 const baseDate = 1764614017397
 const historyLength = 3000
-const nextBackTestPeriod = (interval: intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
+const nextBackTestPeriod = (interval: Intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
 
 type r = Record<Strategies["name"], { BE?: number, SL?: number, none?: number, Above?: number, AboveNn: number, TS: number, params: object }>
@@ -114,7 +114,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
         if (s) Candidates.push({ str: s, symbol });
 
-        (["1", "3", "5", "15", "30", "60", "720", "D", "240"] as intervals[]).filter(e => e !== KLINE_INTERVAL).forEach(i => {
+        (["1", "3", "5", "15", "30", "60", "720", "D", "240"] as Intervals[]).filter(e => e !== KLINE_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
         })
 
@@ -143,7 +143,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
 
-const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: number, params: {
+const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart: number, params: {
     xPercent: number,
     diff: number,
 
@@ -163,13 +163,16 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
     const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
     const futureCandles = history.slice(subjectIndexStart + 1)
 
-    const { c: entry } = history[history.length + subjectIndexStart].kline
+    const { c: entry, t } = history[history.length + subjectIndexStart].kline
     const xPercent = (history[history.length + subjectIndexStart].indicators.atr * params.xPercent)
 
+    await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, { symbols: [candidate.symbol], UnConfirmed: true, limit: 10, debug: true, backTest: { end: t } })
+    const MediumFrameState = coinsMap.get(getKey(candidate.symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
+    const l = MediumFrameState[MediumFrameState.length - 1].heiken.l
 
 
     const exitCandle = futureCandles.find((e) =>
-        e.kline.l <= entry - (xPercent / params.diff)
+        e.kline.l <= Math.min(l, entry - (xPercent / params.diff))
         || e.kline.h >= entry + xPercent
     )
 
@@ -239,6 +242,13 @@ const computeResults = (candidate: typeof Candidates[0], subjectIndexStart: numb
 
             await startBackTesting(0, p.toString())
         }
+         // const resultsObject = Array.from(ResultsState.entries())
+        // if (!resultsObject.length) {
+        //     console.warn("no matches")
+        //     process.exit()
+        // }
+       await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
+
         process.exit()
 
     })()

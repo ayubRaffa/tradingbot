@@ -474,7 +474,7 @@ export function computeKAMASimple(
   { closes, options }: {
     closes: number[]; options:
     {
-      length: number;        // c1
+      length: number;        // cS
       fastLength: number;    // fast alpha length
       slowLength: number;    // slow alpha length
       mode: "raw" | "log" | "custom";  // "raw" | "log" | "custom"
@@ -781,7 +781,7 @@ export function updateKAMAValue(
 
 export function computeKAMA_TV(
   { closes, length, fastLength, slowLength }:
-  { closes: number[], length: number, fastLength: number, slowLength: number }
+    { closes: number[], length: number, fastLength: number, slowLength: number }
 ): number | null {
 
   if (closes.length < length + 1) return null;
@@ -813,7 +813,7 @@ export function computeKAMA_TV(
 
 export interface KamaParams {
   closes: number[];
-  length: number;   // c1 or c2
+  length: number;   // cS or cL
   fast: number;     // fast alpha input
   slow: number;     // slow alpha input
   useLog?: boolean; // log mode (same as Pine)
@@ -855,4 +855,94 @@ export function computeKAMALast({
   }
 
   return useLog ? Math.exp(kamaPrev) : kamaPrev;
+}
+
+
+export interface DualKamaParams {
+  closes: number[];
+  cS: number;      // Length 1
+  cL: number;      // Length 2
+  fastS: number;   // Fast Alpha 1
+  slowS: number;   // Slow Alpha 1
+  fastL: number;   // Fast Alpha 2
+  slowL: number;   // Slow Alpha 2
+  sameAlpha?: boolean; // If true → fastS/slowS also used for KAMA2
+  useLog?: boolean;
+}
+
+export interface DualKamaResult {
+  kamaS: number;
+  kamaL: number;
+}
+
+export function computeDualKAMA({
+  closes,
+  cS,
+  cL,
+  fastS,
+  slowS,
+  fastL,
+  slowL,
+  sameAlpha = false,
+  useLog = false
+}: DualKamaParams): DualKamaResult {
+  const n = closes.length;
+  if (n === 0) return { kamaS: NaN, kamaL: NaN };
+
+  const src = useLog ? closes.map(c => Math.log(c)) : closes;
+
+  // Selected parameters for KAMA 2
+  const fastLFinal = sameAlpha ? fastS : fastL;
+  const slowLFinal = sameAlpha ? slowS : slowL;
+
+  // precompute smooth constants
+  const fastSCS = 2 / (fastS + 1);
+  const slowSCS = 2 / (slowS + 1);
+  const fastSCL = 2 / (fastLFinal + 1);
+  const slowSCL = 2 / (slowLFinal + 1);
+
+  let kama1 = src[0];
+  let kama2 = src[0];
+
+  for (let i = 1; i < n; i++) {
+    // ===== Shared data =====
+    // Change for each KAMA
+    const change1 =
+      i - cS >= 0 ? Math.abs(src[i] - src[i - cS]) : Math.abs(src[i] - src[0]);
+
+    const change2 =
+      i - cL >= 0 ? Math.abs(src[i] - src[i - cL]) : Math.abs(src[i] - src[0]);
+
+    // Volatility (sum abs diff)
+    let vol1 = 0;
+    let vol2 = 0;
+
+    // we only loop the necessary window sizes
+    const start1 = Math.max(1, i - cS + 1);
+    for (let j = start1; j <= i; j++) {
+      vol1 += Math.abs(src[j] - src[j - 1]);
+    }
+
+    const start2 = Math.max(1, i - cL + 1);
+    for (let j = start2; j <= i; j++) {
+      vol2 += Math.abs(src[j] - src[j - 1]);
+    }
+
+    // ER
+    const er1 = vol1 !== 0 ? change1 / vol1 : 0;
+    const er2 = vol2 !== 0 ? change2 / vol2 : 0;
+
+    // Smoothing constant
+    const scS = Math.pow(er1 * (fastSCS - slowSCS) + slowSCS, 2);
+    const scL = Math.pow(er2 * (fastSCL - slowSCL) + slowSCL, 2);
+
+    // KAMA updates
+    kama1 = kama1 + scS * (src[i] - kama1);
+    kama2 = kama2 + scL * (src[i] - kama2);
+  }
+
+  return {
+    kamaS: useLog ? Math.exp(kama1) : kama1,
+    kamaL: useLog ? Math.exp(kama2) : kama2
+  };
 }

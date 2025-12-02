@@ -7,6 +7,7 @@ import {
   calculateEfficiencyRatio,
   computeKAMA_TV,
   computeKAMALast,
+  computeDualKAMA,
 } from "./indicators";
 import { InstrumentsState, KlineAlert, OHLCVT } from "./types";
 
@@ -60,7 +61,31 @@ export function updateHistory(
     //     slow: MA.KA.long.slow,
     //     length: MA.KA.long.length,
     //   }))
+
+    //   console.log('short', computeDualKAMA({
+    //     closes: klinesHistory.map(e => e.c),
+    //     fastS: MA.KA.short.fast,
+    //     fastL: MA.KA.long.fast,
+    //     slowS: MA.KA.short.slow,
+    //     slowL: MA.KA.long.slow,
+    //     cS: MA.KA.short.length,
+    //     cL: MA.KA.long.length,
+    //     useLog: false
+    //   }))
+
+
     // }
+
+    const { kamaL, kamaS } = computeDualKAMA({
+      closes: klinesHistory.map(e => e.c),
+      fastS: MA.KA.short.fast,
+      fastL: MA.KA.long.fast,
+      slowS: MA.KA.short.slow,
+      slowL: MA.KA.long.slow,
+      cS: MA.KA.short.length,
+      cL: MA.KA.long.length,
+      useLog: false
+    })
 
 
 
@@ -78,18 +103,8 @@ export function updateHistory(
             m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.m),
           },
           ka: {
-            l: computeKAMALast({
-              closes: klinesHistory.map(e => e.c),
-              fast: MA.KA.long.fast,
-              slow: MA.KA.long.slow,
-              length: MA.KA.long.length,
-            }),
-            s: computeKAMALast({
-              closes: klinesHistory.map(e => e.c),
-              fast: MA.KA.short.fast,
-              slow: MA.KA.short.slow,
-              length: MA.KA.short.length,
-            })
+            l: kamaL,
+            s: kamaS
           },
         },
       },

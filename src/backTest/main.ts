@@ -108,8 +108,8 @@ async function startBackTesting(nextMin: number, slice: string) {
         //     console.log("no indicators")
         //     continue
         // }
-        const s = await ErStrategy(symbol, subject)
-            || await movingAverage_Kama2Strategy(symbol, subject)
+        // const s = await ErStrategy(symbol, subject)
+        const s = await movingAverage_Kama2Strategy(symbol, subject)
 
 
         if (s) Candidates.push({ str: s, symbol });
@@ -242,12 +242,12 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
             await startBackTesting(0, p.toString())
         }
-         // const resultsObject = Array.from(ResultsState.entries())
+        // const resultsObject = Array.from(ResultsState.entries())
         // if (!resultsObject.length) {
         //     console.warn("no matches")
         //     process.exit()
         // }
-       await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
+        await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
 
         process.exit()
 

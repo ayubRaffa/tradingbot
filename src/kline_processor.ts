@@ -1,4 +1,4 @@
-import { intervals, OHLCVT } from './types';
+import { Intervals, OHLCVT } from './types';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getKey, getSymbol } from './utils';
 import { BOT_CONFIG } from './config';
@@ -100,7 +100,7 @@ export async function AnalyzeKline() {
 
         if (s) Candidates.push({ str: s, symbol });
 
-        (["1", "3", "5", "15", "30", "60", "240", "720", "D"] as intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
+        (["1", "3", "5", "15", "30", "60", "240", "720", "D"] as Intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
         })
 

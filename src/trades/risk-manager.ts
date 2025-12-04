@@ -28,7 +28,7 @@ export function loadStrategyConfigurations(
         ...default_Conf,
         X_PERCENT_Multiple: 10,
         MAX_POSITION_HOLD: 1000 * 60 * 60 * 2,
-        TIMEOUT_CANDLE_COUNT: 2,
+        TIMEOUT_CANDLE_COUNT: 3,
         strategy: "movingAverageX_KAMA",
       };
       break;

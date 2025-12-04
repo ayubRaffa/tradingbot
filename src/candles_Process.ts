@@ -90,7 +90,7 @@ export function updateHistory(
   }
 
   if (!options?.backTest) {
-    coinsMap.set(key, history.slice(-INDICATORS_MAX_LOOkUP));
+    coinsMap.set(key, history.slice(-INDICATORS_MAX_LOOkUP - INDICATORS_AVAILABLE_AT));
   } else if (history.length > options?.limit) {
     coinsMap.set(key, history.slice(1));
   }

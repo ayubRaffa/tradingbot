@@ -3,7 +3,7 @@
  */
 
 export const BOT_CONFIG = {
-  MINIMUM_VOLUME: 100_000, // Increased to $1M turnover to ensure high liquidity
+  MINIMUM_VOLUME: 500_000, // Increased to $1M turnover to ensure high liquidity
   MAX_MONITORED_SYMBOLS: 1000, // Reduced to focus on top symbols
   KLINE_INTERVAL: '1',
   LIMIT_HISTORY: 100,

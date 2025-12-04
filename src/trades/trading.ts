@@ -208,11 +208,21 @@ export async function handleTickers(res: tickersTopic) {
         })
       }
       //* exit on atr * n value
-      const tp = entryPosition.entry + indicators.atr * 15
+      const tp = entryPosition.entry + indicators.atr * 10
       if (lastPrice >= tp) {
         trade(symbol).update({
           orderStatus: "idle",
           exitReason: `take profit hit ${((tp - triggerPrice) / triggerPrice * 100).toFixed(2)} %, lastPrice: ${lastPrice}: ${symbol}`
+        })
+        orders.exit({
+          symbol,
+          qty: sellingQty
+        })
+      }
+      if ((lastPrice - entryPosition.entry) / entryPosition.entry >= 0.025) {
+        trade(symbol).update({
+          orderStatus: "idle",
+          exitReason: `profit > 2.5% , lastPrice: ${lastPrice}: ${symbol}`
         })
         orders.exit({
           symbol,

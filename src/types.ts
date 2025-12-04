@@ -45,8 +45,8 @@ export interface BollingerBand {
 
 export interface indicators {
   // band: BollingerBand,
-  er50: number,
-  er35: number,
+  // er50: number,
+  // er35: number,
   // adx: number,
   atr: number,
   // fdi: number,
@@ -74,7 +74,7 @@ export interface indicators {
       l: number
     }
     e: {
-      m: number,
+      // m: number,
       // l: number,
       s: number,
     },
@@ -99,3 +99,16 @@ export interface InstrumentsState {
   heiken?: OHLC
 }
 
+export interface SingleKAMAState {
+  c: number;
+  fSC: number;
+  sSC: number;
+  lK: number | undefined;
+  prices: number[];
+}
+
+export interface DualKAMAState {
+  s: SingleKAMAState;
+  l: SingleKAMAState;
+  log: boolean;
+}

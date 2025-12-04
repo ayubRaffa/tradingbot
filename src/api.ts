@@ -4,7 +4,7 @@
 
 import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
-import { intervals, OHLCVT, TickerData } from './types';
+import { Intervals, OHLCVT, TickerData } from './types';
 import { updateHistory } from './candles_Process';
 import { getKey, limitConcurrency, ReadJsonFile, resetTimeout } from './utils';
 import { traderBoy } from './alerts/telegram';
@@ -147,17 +147,15 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(interval: intervals,
+export async function GetKlineHistory(interval: Intervals,
     options?: {
         limit?: number,
         symbols?: string[],
         UnConfirmed?: boolean,
-        omitHeiken?: boolean,
+        omitIndicators?: boolean,
         debug?: boolean,
-        backTest?: {
-            start?: number,
-            end?: number,
-        }
+        end?: number,
+
     }) {
 
 
@@ -185,14 +183,11 @@ export async function GetKlineHistory(interval: intervals,
                     category: "spot",
                     limit,
                     interval,
-                    ...(options?.backTest?.start && { start: options?.backTest?.start }),
-                    ...(options?.backTest?.end && { end: options?.backTest?.end }),
+                    ...(options?.end && { end: options?.end }),
                 })
 
                 const candlesList = response?.result.list
 
-                // if (options?.debug) {
-                // }
 
                 if (
                     response.retCode !== 0
@@ -203,7 +198,7 @@ export async function GetKlineHistory(interval: intervals,
                     // throw new Error(`API Error: ${response.retMsg}`);
                 } else {
 
-                    if (!options?.UnConfirmed) candlesList?.slice(1)
+                    if (!options?.UnConfirmed) candlesList?.shift()
                     // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
                     const klineData = (k: OHLCVKlineV5): OHLCVT => ({
@@ -224,9 +219,17 @@ export async function GetKlineHistory(interval: intervals,
 
 
                     const klines = candlesList.map(k => klineData(k)).reverse()
+
+
+                    // if (klines[klines.length - 1].t  !== Date.now() - ) {
+                    //     console.log("🚀 ~ processSymbol ~ Date.now() - 1000 * 60 * 60:", new Date(Date.now() - 1000 * 60 * 60))
+                    //     console.log("🚀 ~ processSymbol ~ klines[klines.length - 1].t:", new Date(klines[klines.length - 1].t))
+                    //     console.count("first")
+                    // }
+
                     //todo  // if (!isNoisyMarket(klines)) {
                     klines.forEach(kline => {
-                        updateHistory(key, kline, { limit, omitHeiken: options?.omitHeiken, backTest: !!options?.backTest })
+                        updateHistory(key, kline, { limit, omitIndicators: options?.omitIndicators })
                     })
                     // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
@@ -259,7 +262,7 @@ export async function GetKlineHistory(interval: intervals,
     }
 }
 
-export async function GetKlineHistoryForTest(interval: intervals,
+export async function GetKlineHistoryForTest(interval: Intervals,
     options?: {
         symbols?: string[],
         start?: number,

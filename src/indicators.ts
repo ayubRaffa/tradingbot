@@ -3,7 +3,8 @@
  */
 
 
-import { BollingerBand, OHLC, OHLCVT } from './types';
+import { KAMA_STORE } from 'candles_Process';
+import { BollingerBand, DualKAMAState, OHLC, OHLCVT, SingleKAMAState } from './types';
 
 
 
@@ -944,5 +945,73 @@ export function computeDualKAMA({
   return {
     kamaS: useLog ? Math.exp(kama1) : kama1,
     kamaL: useLog ? Math.exp(kama2) : kama2
+  };
+}
+
+export function createDualKAMAState({
+  cS, cL,
+  fastS, slowS,
+  fastL, slowL,
+  sameAlpha = false,
+  useLog = false
+}): DualKAMAState {
+
+  const fastSC_S = 2 / (fastS + 1);
+  const slowSC_S = 2 / (slowS + 1);
+
+  const fastLFinal = sameAlpha ? fastS : fastL;
+  const slowLFinal = sameAlpha ? slowS : slowL;
+
+  const fastSC_L = 2 / (fastLFinal + 1);
+  const slowSC_L = 2 / (slowLFinal + 1);
+
+  const createK = (c: number, fastSC: number, slowSC: number): SingleKAMAState => ({
+    c,
+    fSC: fastSC,
+    sSC: slowSC,
+    lK: undefined,
+    prices: []
+  });
+
+  return {
+    s: createK(cS, fastSC_S, slowSC_S),
+    l: createK(cL, fastSC_L, slowSC_L),
+    log: useLog
+  };
+}
+function updateSingleKAMA(state: SingleKAMAState, price: number, useLog: boolean) {
+  const src = useLog ? Math.log(price) : price;
+
+  state.prices.push(src);
+  if (state.prices.length > state.c + 1) state.prices.shift();
+
+  // first tick → initialize
+  if (state.lK === undefined) {
+    state.lK = src;
+    return useLog ? Math.exp(src) : src;
+  }
+
+  const arr = state.prices;
+  const len = arr.length;
+
+  const change = Math.abs(arr[len - 1] - arr[Math.max(0, len - 1 - state.c)]);
+
+  let vol = 0;
+  for (let i = 1; i < len; i++) vol += Math.abs(arr[i] - arr[i - 1]);
+
+  const er = vol !== 0 ? change / vol : 0;
+  const sc = Math.pow(er * (state.fSC - state.sSC) + state.sSC, 2);
+
+  state.lK = state.lK + sc * (src - state.lK);
+
+  return useLog ? Math.exp(state.lK) : state.lK;
+}
+export function nextDualKAMA(key: string, price: number) {
+  const state = KAMA_STORE.get(key);
+  if (!state) throw new Error(`KAMA state not found: ${key}`);
+
+  return {
+    KamaS: updateSingleKAMA(state.s, price, state.log),
+    KamaL: updateSingleKAMA(state.l, price, state.log)
   };
 }

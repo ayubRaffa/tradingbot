@@ -74,7 +74,7 @@ export async function AnalyzeKline() {
     const entries = Array.from(coinsMap.entries())
         .filter(([, c]) => {
             // const m = Market(c.map(e => e.heiken)).isNoisy
-            if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8) {
+            if (ZeroTradesAvg(c.map(e => e.kline), 14) >= 0.7) {
                 return false
             }
 

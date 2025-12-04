@@ -353,7 +353,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
                     const key = getKey(symbol, interval)
 
                     // if (options?.debug)
-                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
 
                     const klines = candlesList.map(k => ({

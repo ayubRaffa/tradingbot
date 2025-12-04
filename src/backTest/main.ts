@@ -8,7 +8,7 @@ import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1764614017392
+const baseDate = 1764886700564
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
@@ -97,27 +97,19 @@ async function startBackTesting(nextMin: number, slice: string) {
         const symbol = getSymbol(key)
 
         if (!subject.length) {
-
-            console.count("lengths")
-            console.log(c.length)
+            // console.count("lengths")
+            // console.log(c.length)
             continue
         }
         if (!subject[subject.length - INDICATORS_MAX_LOOkUP]?.indicators) {
-            console.log(symbol)
-            console.log("no indicators")
+            // console.log(symbol)
+            // console.log("no indicators")
             continue
         }
         // const s = await ErStrategy(symbol, subject)
         const s = await movingAverage_Kama2Strategy(symbol, subject)
 
-        // if (s) {
-        //     console.log(subject[subject.length - 1].indicators.ma.ka.l)
-        //     console.log(subject[subject.length - 1].indicators.ma.ka.s)
-        //     console.log(subject[subject.length - 1].kline.c)
-        //     console.log(new Date(subject[subject.length - 1].kline.t))
-        //     console.log(key)
-        //     // process.exit()
-        // }
+
 
         if (s) Candidates.push({ str: s, symbol });
 
@@ -132,6 +124,10 @@ async function startBackTesting(nextMin: number, slice: string) {
         Candidates.map(c => {
             computeResults(c, subjectIndexStart, {
                 diff: 1,
+                xPercent: 10
+            })
+            computeResults(c, subjectIndexStart, {
+                diff: 2,
                 xPercent: 10
             })
             computeResults(c, subjectIndexStart, {

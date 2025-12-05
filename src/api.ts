@@ -201,7 +201,13 @@ export async function GetKlineHistory(interval: Intervals,
                     if (!options?.UnConfirmed) candlesList?.shift()
                     // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
-                    const klineData = (k: OHLCVKlineV5): OHLCVT => ({
+                    const key = getKey(symbol, interval)
+
+                    // if (options?.debug)
+                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+
+
+                    const klines = candlesList.map(k => ({
                         t: parseFloat(k[0]),
                         o: parseFloat(k[1]),
                         h: parseFloat(k[2]),
@@ -210,22 +216,9 @@ export async function GetKlineHistory(interval: Intervals,
                         v: parseFloat(k[5]),
                         // turnover: parseFloat(k[6]),
                         // confirm: true,
-                    })
-
-                    const key = getKey(symbol, interval)
-
-                    // if (options?.debug)
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                    })).reverse()
 
 
-                    const klines = candlesList.map(k => klineData(k)).reverse()
-
-
-                    // if (klines[klines.length - 1].t  !== Date.now() - ) {
-                    //     console.log("🚀 ~ processSymbol ~ Date.now() - 1000 * 60 * 60:", new Date(Date.now() - 1000 * 60 * 60))
-                    //     console.log("🚀 ~ processSymbol ~ klines[klines.length - 1].t:", new Date(klines[klines.length - 1].t))
-                    //     console.count("first")
-                    // }
 
                     //todo  // if (!isNoisyMarket(klines)) {
                     klines.forEach(kline => {
@@ -337,22 +330,8 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
                     const candlesList = responseOldest.concat(responseOlder.concat(responseNewer))
 
-                    // if (!options?.UnConfirmed) candlesList?.slice(1)
-
-                    // const klineData = (k: OHLCVKlineV5): OHLCVT => ({
-                    //     t: parseFloat(k[0]),
-                    //     o: parseFloat(k[1]),
-                    //     h: parseFloat(k[2]),
-                    //     l: parseFloat(k[3]),
-                    //     c: parseFloat(k[4]),
-                    //     v: parseFloat(k[5]),
-                    //     // turnover: parseFloat(k[6]),
-                    //     // confirm: true,
-                    // })
-
                     const key = getKey(symbol, interval)
 
-                    // if (options?.debug)
                     // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
 

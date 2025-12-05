@@ -90,7 +90,7 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
 
 
 
-        const [lastHistory, secondHistory,] = candlesHistory.slice(-7).reverse()
+        const [lastHistory, secondHistory] = candlesHistory.slice(-7).reverse()
 
         // if (
         //     // lastHistory.heiken.c > secondHistory.heiken.c
@@ -106,7 +106,7 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
         ) {
 
 
-            // if (candlesHistory.slice(-5).find(e => e.indicators.er35 > 0.5)) {
+            // if (candlesHistory.slice(-3).find(e => e.indicators.er35 > 0.6)) {
 
             // if (largestPoint > lastHistory.indicators.atr * 2) {
 
@@ -130,30 +130,30 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
                 prevMediumFrameCandle.heiken.c - prevMediumFrameCandle.heiken.o
             ) {
 
-                // await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, {
-                //     symbols: [symbol],
-                //     UnConfirmed: true,
-                //     limit: 10,
-                //     omitIndicators: true,
-                //     debug: true,
-                //     end: lastHistory.kline.t
-                // })
-                // const HighFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
-                // const [prevHighFrameCandle, lastHighFrameCandle] = HighFrameState.slice(-2)
-                // if (lastHighFrameCandle.heiken.c > prevHighFrameCandle.heiken.c &&
-                //     lastHighFrameCandle.kline.c > lastHighFrameCandle.kline.o &&
-                //     lastHighFrameCandle.heiken.c > lastHighFrameCandle.heiken.o
+                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, {
+                    symbols: [symbol],
+                    UnConfirmed: true,
+                    limit: 10,
+                    omitIndicators: true,
+                    debug: true,
+                    end: lastHistory.kline.t
+                })
+                const HighFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
+                const [prevHighFrameCandle, lastHighFrameCandle] = HighFrameState.slice(-2)
+                if (lastHighFrameCandle.heiken.c > prevHighFrameCandle.heiken.c
+                    // lastHighFrameCandle.kline.c > lastHighFrameCandle.kline.o &&
+                    // lastHighFrameCandle.heiken.c > lastHighFrameCandle.heiken.o
 
-                // ) {
+                ) {
 
-                return 'movingAverageX_KAMA'
-                // }
+                    return 'movingAverageX_KAMA'
+                }
                 // }
 
-
-                // }
-                // }
             }
+
+            // }
+            // }
 
         }
 
@@ -164,7 +164,7 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
         return null
 
     } catch (error) {
-        // console.error('Error handling movingAverageXStrategy:', error);
+        console.error('Error handling movingAverageXStrategy:', error);
         // console.log(candlesHistory.length, symbol)
         return null
         // traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)

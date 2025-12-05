@@ -8,7 +8,7 @@ import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1764886700564
+const baseDate = 1764956645645
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
@@ -226,17 +226,19 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
         // await fetchHistory(0)
         // await addObjectToFile(`data_${0}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-        const pages = 10
+        const pages = 1
 
-        for (let p = pages; p >= 0; p--) {
+        for (let p = pages; p >= pages; p--) {
+
+            const key = `data_${baseDate}_${p}_${KLINE_INTERVAL}_${BOT_CONFIG.MA.KA.short.fast}`
 
             // KAMA_STORE.clear()
             console.log("p", p)
-            let data = (await ReadJsonFile(`data_${baseDate}_${p}_${KLINE_INTERVAL}`))
+            let data = (await ReadJsonFile(key))
             if (!data) {
                 await fetchHistory(p)
-                await addObjectToFile(`data_${baseDate}_${p}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-                data = (await ReadJsonFile(`data_${baseDate}_${p}_${KLINE_INTERVAL}`))
+                await addObjectToFile(key, Array.from(coinsMap.entries()))
+                data = (await ReadJsonFile(key))
             }
             entries = data[0] as [string, InstrumentsState[]][]
 

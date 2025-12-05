@@ -66,8 +66,8 @@ export async function AnalyzeKline() {
 
 
 
-    if (tradesState.size || tradingHelpers.deciding)
-        return
+    // if (tradesState.size)
+    //     return
 
 
 
@@ -93,7 +93,6 @@ export async function AnalyzeKline() {
 
 
         const s = await movingAverage_Kama2Strategy(symbol, c)
-        // || await ErStrategy(symbol, c)
 
 
 
@@ -137,45 +136,45 @@ async function decideInstrument(candidates: typeof Candidates) {
 
 }
 
-interface inst {
-    atrPercent: number;
-    candidate: typeof Candidates[0];
-    turnOver: number;
-}
+// interface inst {
+//     atrPercent: number;
+//     candidate: typeof Candidates[0];
+//     turnOver: number;
+// }
 
-function makeDecision(instruments: inst[]) {
-    const symbols = instruments.map(e => e.candidate.symbol)
-    console.log("🚀 ~ makeDecision ~ symbols:", symbols)
-    startPublicTradeTracking(symbols)
+// function makeDecision(instruments: inst[]) {
+//     const symbols = instruments.map(e => e.candidate.symbol)
+//     console.log("🚀 ~ makeDecision ~ symbols:", symbols)
+//     startPublicTradeTracking(symbols)
 
-    tradingHelpers.deciding = true
+//     tradingHelpers.deciding = true
 
-    const bullishInstruments: inst[] = []
-    setTimeout(() => {
+//     const bullishInstruments: inst[] = []
+//     setTimeout(() => {
 
-        instruments.forEach((e) => {
-            const cvdState = cvdStates.get(e.candidate.symbol)
-            if (!cvdState || !cvdState.vdEma?.length) return
-            const [last] = cvdState.vdEma.slice(-1)
-            const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
-            const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
-            const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
-            if (b === 'bullish') bullishInstruments.push(e)
+//         instruments.forEach((e) => {
+//             const cvdState = cvdStates.get(e.candidate.symbol)
+//             if (!cvdState || !cvdState.vdEma?.length) return
+//             const [last] = cvdState.vdEma.slice(-1)
+//             const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+//             const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
+//             const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
+//             if (b === 'bullish') bullishInstruments.push(e)
 
-        });
+//         });
 
-        const { candidate } = bullishInstruments.length ? bullishInstruments.sort((a, b) => b.turnOver - a.turnOver)[0] : {}
+//         const { candidate } = bullishInstruments.length ? bullishInstruments.sort((a, b) => b.turnOver - a.turnOver)[0] : {}
 
-        if (candidate) {
-            killPublicTradeTracking(symbols.filter(e => e !== candidate.symbol))
-            ExecuteTrade(candidate.symbol, candidate.str)
-        } else {
-            tradingHelpers.deciding = false
-            killPublicTradeTracking(symbols.filter(e => e !== candidate.symbol))
-            return
-        }
+//         if (candidate) {
+//             killPublicTradeTracking(symbols.filter(e => e !== candidate.symbol))
+//             ExecuteTrade(candidate.symbol, candidate.str)
+//         } else {
+//             tradingHelpers.deciding = false
+//             killPublicTradeTracking(symbols.filter(e => e !== candidate.symbol))
+//             return
+//         }
 
 
-    }, 1000 * 60 - 500);
+//     }, 1000 * 60 - 500);
 
-};
+// };

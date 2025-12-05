@@ -35,7 +35,7 @@ export const initializePrivateWebSocket = () => {
       ).data[0];
       if (side === "Buy") {
         if (!tradesState.has(symbol)) {
-          trade(symbol).create(+execPrice)
+          trade(symbol).create("custom", +execPrice)
         }
         trade(symbol).update({
           orderId,
@@ -341,13 +341,6 @@ export async function ExecuteTrade(
   symbol: string,
   strategy: Strategies["name"],
 ) {
-
-
-  loadStrategyConfigurations(strategy);
-
-  trade(symbol).create()
-
-
-
+  trade(symbol).create(strategy)
 }
 

@@ -52,9 +52,8 @@ export let tradingHelpers = {
   sendAlert: "",
   sendAlert2: null,
   orderBookAtCreation: 0,
-  deciding: false
 }
-const resetTradingHelpers = () => { tradingHelpers = { deciding: false, sendAlert2: null, extraTime: 0, startTime: 0, sendAlert: undefined, orderBookAtCreation: 0 } }
+const resetTradingHelpers = () => { tradingHelpers = { sendAlert2: null, extraTime: 0, startTime: 0, sendAlert: undefined, orderBookAtCreation: 0 } }
 
 
 export const tradesState = new Map<string, TradeValues>()
@@ -65,7 +64,7 @@ export const trade = (symbol: string) => {
   const tradeState = tradesState.get(symbol)
 
   return {
-    create: async (entry?: number) => {
+    create: async (strategy: Strategies["name"], entry?: number) => {
       if (tradeState) {
         traderBoy().send(`trade already exist: ${JSON.stringify(trade)}`)
         return
@@ -76,6 +75,9 @@ export const trade = (symbol: string) => {
         traderBoy().send(`coin not found ${symbol}: ${coin}`);
         return
       }
+
+      loadStrategyConfigurations(strategy);
+
       const lastHistory = coin[coin.length - 1];
       const { kline: { h, c, o }, indicators: { atr } } = lastHistory
 
@@ -218,8 +220,9 @@ export const AvailableBalance = async (b?: number) => {
 //   return m
 // };
 async function CalcMaxSize() {
-  const multiple = strategy_conf.SIZE_MULTI / 1 //!await sizeDivider()
-  return (await AvailableBalance()) * multiple;
+  // const multiple = strategy_conf.SIZE_MULTI / 1 //!await sizeDivider()
+  const balance = await AvailableBalance()
+  return Math.min(balance, strategy_conf.MAX_SIZE);
 
 }
 
@@ -236,7 +239,7 @@ export async function decideEntry(
 
   const maxSize = await CalcMaxSize();
 
-  const entry = currentPrice + atr * 0.05; // + priceChange * 0.1
+  const entry = currentPrice// + atr * 0.05; // + priceChange * 0.1
   const atrPct = atr / currentPrice * 100
   let xPercent = Math.max(atrPct * X_PERCENT_Multiple, MIN_LOST_PER_TRADE_PCT)
   xPercent = Math.min(Math.abs(xPercent), MAX_LOST_PER_TRADE_PCT); //max lost in a trade

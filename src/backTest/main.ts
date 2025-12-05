@@ -154,9 +154,8 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     // console.log("🚀 ~ t ~ symbol:", candidate)
     const key = KLINE_INTERVAL + params.diff + params.xPercent
     if (!ResultsState.has(key)) ResultsState.set(key, {
-        Er: undefined,
-        breakOut: undefined,
-        movingAverageX_KAMA: undefined,
+        custom: null,
+        movingAverageX_KAMA: null,
     })
 
     const results = ResultsState.get(key)

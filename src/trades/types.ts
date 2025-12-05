@@ -3,8 +3,7 @@
  */
 
 export interface Strategies {
-  name: "Er"
-  | "breakOut"
+  name: "custom"
   | "movingAverageX_KAMA"
 }
 

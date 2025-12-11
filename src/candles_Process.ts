@@ -3,11 +3,6 @@ import {
   calculateATR_Wilders,
   toHeikenAshy,
   getEMA,
-  computeKAMASimple,
-  calculateEfficiencyRatio,
-  computeKAMA_TV,
-  computeKAMALast,
-  computeDualKAMA,
   createDualKAMAState,
   nextDualKAMA,
 } from "./indicators";
@@ -53,24 +48,22 @@ export function updateHistory(
 
 
   if (history.length >= INDICATORS_AVAILABLE_AT && !options?.omitIndicators) {
-    const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
-    const heiken = toHeikenAshy(klinesHistory)
+    const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
-
-
-    const { KamaL, KamaS } = nextDualKAMA(key, kline.c);
+    const { c, h, l, o } = kline
+    const { KamaL, KamaS } = nextDualKAMA(key, (c + h + l + o) / 4);
 
 
     history.push({
-      kline,
-      heiken,
-      indicators: {
+      k: kline,
+      ha: toHeikenAshy(klinesHistory),
+      inds: {
         // er50: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 50),
         // er35: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 35),
         atr: calculateATR_Wilders(klinesHistory),
         ma: {
           e: {
-            s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.indicators?.ma.e.s),
+            s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.inds?.ma.e.s),
             // m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.m),
           },
           ka: {
@@ -81,11 +74,11 @@ export function updateHistory(
       }
     });
   } else {
-    const klinesHistory = history.map((e) => e.kline).concat(kline); //history including the now kline
+    const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
     history.push({
-      kline,
-      heiken: toHeikenAshy(klinesHistory),
+      k: kline,
+      ha: toHeikenAshy(klinesHistory),
     });
   }
 

@@ -8,7 +8,7 @@ import { traderBoy } from './alerts/telegram';
 import { ZeroTradesAvg } from './regime';
 import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from './trades/publictrades';
 import { tradesState, tradingHelpers } from './trades/risk-manager';
-import { movingAverage_Kama2Strategy } from './strategies/ma';
+import { KamaV2Strategy, movingAverage_Kama2Strategy } from './strategies/ma';
 
 
 export let processedKlines = 0
@@ -65,76 +65,85 @@ export function processKlineRawData(data): boolean | null {
 export async function AnalyzeKline() {
 
 
+    try {
 
-    // if (tradesState.size)
-    //     return
+        // if (tradesState.size)
+        //     return
 
 
 
-    const entries = Array.from(coinsMap.entries())
-        .filter(([, c]) => {
-            // const m = Market(c.map(e => e.heiken)).isNoisy
-            if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8) {
-                return false
+        const entries = Array.from(coinsMap.entries())
+            .filter(([, c]) => {
+                // const m = Market(c.map(e => e.heiken)).isNoisy
+                if (ZeroTradesAvg(c.map(e => e.k), 10) > 0.20) {
+                    return false
+                }
+
+                const priceChangePct = c[c.length - 1].inds.atr / c[c.length - 1].k.c * 100
+                return priceChangePct > 0.1 && priceChangePct < 1
+            })
+
+
+        console.info(`entries.length: ${entries.length} `);
+
+
+        for await (const [key, c] of entries) {
+            const symbol = getSymbol(key)
+
+
+
+
+            const s = await KamaV2Strategy(symbol, c)
+
+            if (s)
+                console.log("🚀 ~ AnalyzeKline ~ s:", s)
+
+
+
+
+            if (s) Candidates.push({ str: s, symbol });
+
+            (["1", "3", "5", "15", "30", "60", "240", "720", "D"] as Intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
+                coinsMap.delete(getKey(symbol, i))
+            })
+
+
+        }
+
+        if (Candidates.length)
+            for (let i = 0; i < Candidates.length; i++) {
+                const c = Candidates[i]
+                await ExecuteTrade(c.symbol, c.str)
             }
 
-            const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
-            return priceChangePct > 0.01 && priceChangePct < 1
-        })
+
+        // decideInstrument(Candidates)
+
+        Candidates.length = 0
 
 
-    console.info(`entries.length: ${entries.length} `);
-
-
-    for await (const [key, c] of entries) {
-        const symbol = getSymbol(key)
-
-
-
-
-        const s = await movingAverage_Kama2Strategy(symbol, c)
-
-
-
-
-        if (s) Candidates.push({ str: s, symbol });
-
-        (["1", "3", "5", "15", "30", "60", "240", "720", "D"] as Intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
-            coinsMap.delete(getKey(symbol, i))
-        })
-
-
+    } catch (error) {
+        await traderBoy().send(`error at analyze kline ${error?.message}`)
     }
-
-    if (Candidates.length)
-        decideInstrument(Candidates)
-
-    Candidates.length = 0
-    // const CandlesHistory = coinsMap.get(getKey(symbol))
-
-
 }
 
 
-async function decideInstrument(candidates: typeof Candidates) {
+// async function decideInstrument(candidates: typeof Candidates) {
 
 
-    //*filter noisy regimes
-    const { candidate } = candidates.map(c => {
-        const history = coinsMap.get(getKey(c.symbol))
-        const { indicators, kline } = history[history.length - 1]
-        // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
-        return { atrPercent: indicators.atr / kline.c, candidate: c, turnOver: kline.v * kline.c }
-    }).sort((a, b) => b.turnOver - a.turnOver)[0]
-    // .filter(e => !e.isNoisy)
+//     //*filter noisy regimes
+//     const { candidate } = candidates.map(c => {
+//         const history = coinsMap.get(getKey(c.symbol))
+//         const { inds, k } = history[history.length - 1]
+//         // const isNoisy = isNoisyMarket(history.map(e => e.heiken), c.symbol)
+//         return { atrPercent: inds.atr / k.c, candidate: c, turnOver: k.v * k.c }
+//     }).sort((a, b) => b.turnOver - a.turnOver)[0]
+//     // .filter(e => !e.isNoisy)
 
 
-    ExecuteTrade(candidate.symbol, candidate.str)
+//     ExecuteTrade(candidate.symbol, candidate.str)
 
-
-    // makeDecision(instruments)
-
-}
+// }
 
 // interface inst {
 //     atrPercent: number;

@@ -164,7 +164,7 @@ export async function GetKlineHistory(interval: Intervals,
         const S = options?.symbols || monitoredSymbols
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
-        const run = limitConcurrency(5);
+        const run = limitConcurrency(1);
         // await f(S)
         async function processSymbol(symbol: string) {
 
@@ -204,7 +204,7 @@ export async function GetKlineHistory(interval: Intervals,
                     const key = getKey(symbol, interval)
 
                     // if (options?.debug)
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
 
                     const klines = candlesList.map(k => ({
@@ -250,7 +250,7 @@ export async function GetKlineHistory(interval: Intervals,
 
 
     } catch (error) {
-        console.error("🚀 ~ getVolumeFromClient ~ error:", error)
+        console.error("🚀 ~ getVolumeFromClient ~ error:", error?.message)
         await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
     }
 }
@@ -311,21 +311,19 @@ export async function GetKlineHistoryForTest(interval: Intervals,
                 const responseNewer = newer.result.list.reverse()
 
 
-                // if (options?.debug) {
-                //   console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
-                // }
+                if (responseNewer.length)
+                    if (!responseOlder.length) responseOlder[0] = [(+responseNewer[0]?.[0] - +interval * 60 * 1000).toString()]
+                if (responseOlder.length)
+                    if (!responseOldest.length) responseOldest[0] = [(+responseOlder[0]?.[0] - +interval * 60 * 1000).toString()]
 
                 if (
                     newer.retCode !== 0
                     || older.retCode !== 0
                     || oldest.retCode !== 0
-                    || !(+responseOlder[responseOlder.length - 1][0] + +interval * 60 * 1000 === +responseNewer[0][0])
-                    || !(+responseOldest[responseOldest.length - 1][0] + +interval * 60 * 1000 === +responseOlder[0][0])
+                    || !(+responseOlder[responseOlder.length - 1]?.[0] + +interval * 60 * 1000 === +responseNewer[0]?.[0])
+                    || !(+responseOldest[responseOldest.length - 1]?.[0] + +interval * 60 * 1000 === +responseOlder[0]?.[0])
                 ) {
                     console.log(symbol, responseOldest.length, responseOlder.length, responseNewer.length)
-                    // process.exit()
-                    monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
-                    // throw new Error(`API Error: ${response.retMsg}`);
                 } else {
 
                     const candlesList = responseOldest.concat(responseOlder.concat(responseNewer))
@@ -344,7 +342,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
                         v: parseFloat(k[5]),
                         // turnover: parseFloat(k[6]),
                         // confirm: true,
-                    }))
+                    })).filter((e) => e.c)
                     //todo  // if (!isNoisyMarket(klines)) {
                     klines.forEach(kline => {
                         updateHistory(key, kline, { limit: 3000, backTest: true })
@@ -360,7 +358,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
 
             } catch (error) {
-                console.log("🚀 ~ f ~ error: 2", error)
+                console.log("🚀 ~ f ~ error: 2", error?.message)
 
             }
             return
@@ -375,7 +373,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
 
     } catch (error) {
-        console.error("🚀 ~ getVolumeFromClient ~ error:", error)
+        console.error("🚀 ~ getVolumeFromClient ~ error:", error?.message)
         await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
     }
 }

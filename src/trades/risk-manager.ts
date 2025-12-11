@@ -1,5 +1,4 @@
 import {
-
   subscribeToTickers,
   unsubscribeFromTickers,
 } from "api";
@@ -10,36 +9,33 @@ import orders from "./orders";
 import { addObjectToFile, getKey } from "utils";
 import { default_Conf, WsOptions } from "./config";
 import { coinsMap } from "candles_Process";
-import { cvdStates } from "trades/publictrades";
 
 
 
 
 export let strategy_conf: typeof default_Conf & {
   strategy: Strategies["name"];
-} = { ...default_Conf, strategy: "breakOut" };
+} = { ...default_Conf, strategy: "custom" };
 
+//todo
 export function loadStrategyConfigurations(
-  s: (typeof strategy_conf)["strategy"] /* tp: Record<typeof strategy_conf["strategy"], number> */
+  s: (typeof strategy_conf)["strategy"]
 ) {
   switch (s) {
     case "movingAverageX_KAMA":
       strategy_conf = {
         ...default_Conf,
         X_PERCENT_Multiple: 10,
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 2,
-        TIMEOUT_CANDLE_COUNT: 3,
+        TIMEOUT_CANDLE_COUNT: 4,
         strategy: "movingAverageX_KAMA",
       };
       break;
-    case "Er":
+    default:
       strategy_conf = {
         ...default_Conf,
         X_PERCENT_Multiple: 10,
-        MAX_POSITION_HOLD: 1000 * 60 * 60 * 2,
-        TIMEOUT_CANDLE_COUNT: 2,
-        strategy: "Er",
-
+        TIMEOUT_CANDLE_COUNT: 4,
+        strategy: s,
       };
       break;
   }
@@ -79,7 +75,7 @@ export const trade = (symbol: string) => {
       loadStrategyConfigurations(strategy);
 
       const lastHistory = coin[coin.length - 1];
-      const { kline: { h, c, o }, indicators: { atr } } = lastHistory
+      const { k: { h, c, o }, inds: { atr } } = lastHistory
 
       if (!entry) {
         const EntryData = await decideEntry(c, h, Math.abs(c - o), atr);
@@ -126,12 +122,12 @@ export const trade = (symbol: string) => {
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
           if (tradesState.get(symbol)?.orderStatus === "Unfilled") {
-            trade(symbol).update({ exitReason: `trade canceled ${symbol}, ${cvdStates.get(symbol)?.shortEMA?.length}`, canceled: true })
+            trade(symbol).update({ exitReason: `trade canceled ${symbol}`, canceled: true })
             trade(symbol).Kill({});
           }
         }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
       } catch (error) {
-        await traderBoy().send(`error: ${JSON.stringify(error)}`);
+        traderBoy().send(`error: ${JSON.stringify(error)}`);
       }
     },
     update: (values: TradeValues) => {

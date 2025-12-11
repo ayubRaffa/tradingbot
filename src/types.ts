@@ -74,7 +74,7 @@ export interface indicators {
       l: number
     }
     e: {
-      m: number,
+      // m: number,
       // l: number,
       s: number,
     },
@@ -94,9 +94,9 @@ export interface indicators {
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
 
 export interface InstrumentsState {
-  kline: OHLCVT,
-  indicators?: indicators,
-  heiken?: OHLC
+  k: OHLCVT,
+  inds?: indicators,
+  ha?: OHLC
 }
 
 export interface SingleKAMAState {

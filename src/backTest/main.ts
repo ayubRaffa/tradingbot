@@ -8,12 +8,12 @@ import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
 const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1764956645645
+const baseDate = 1765115917844
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
 
-type r = Record<Strategies["name"], { BE?: number, SL?: number, none?: number, Above?: number, AboveNn: number, TS: number, params: object }>
+type r = Record<string, { BE?: number, SL?: number, none?: number, Above?: number, AboveNn: number, TS: number, params: object }>
 
 const ResultsState = new Map<string, r>()
 
@@ -31,13 +31,6 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
         await getSymbols(true);
 
 
-        if (!monitoredSymbols.length) {
-            throw new Error('No symbols to monitor');
-        }
-
-
-        // Minus one day
-
         // fetch history candles
         await GetKlineHistoryForTest(KLINE_INTERVAL, {
             end: nextBackTestPeriod(KLINE_INTERVAL, page),
@@ -47,12 +40,6 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
         console.log(`
   ${monitoredSymbols.length}
   `)
-
-
-        if (monitoredSymbols.length === 0) {
-            throw new Error('No symbols met the criteria');
-        }
-
 
         return true
 
@@ -64,54 +51,35 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
 }
 
 async function startBackTesting(nextMin: number, slice: string) {
-    /* const entries = Array.from(coinsMap.entries()) .filter(([k, c]) => {
-             // const m = Market(c.map(e => e.heiken)).isNoisy
-             if (ZeroTradesAvg(c.map(e => e.kline), 20) >= 0.8)
-                 return false
-
-             const priceChangePct = c[c.length - 1].indicators.atr / c[c.length - 1].kline.c * 100
-
-             return priceChangePct > 0.1 && priceChangePct < 0.8
-         }) */
-
-
-
-    // console.info(`entries.length: ${entries.length} `);
 
     if (lengthForTest === nextMin + 10) {
         const resultsObject = Array.from(ResultsState.entries())
         if (resultsObject.length) {
             resultsObject.map(e => {
                 console.log("results", e[1])
-                // console.log(e[1].movingAverageX_KAMA.BE / e[1].movingAverageX_KAMA.SL * 100)
-
             })
         }
         return
     }
     const subjectIndexStart = -lengthForTest + nextMin
-    // console.log("🚀 ~ startBackTesting ~ subjectIndexStart:", subjectIndexStart)
 
     for await (const [key, c] of entries) {
         const subject = c.slice(0, subjectIndexStart)
         const symbol = getSymbol(key)
 
         if (!subject.length) {
-            // console.count("lengths")
-            // console.log(c.length)
             continue
         }
-        if (!subject[subject.length - INDICATORS_MAX_LOOkUP]?.indicators) {
-            // console.log(symbol)
-            // console.log("no indicators")
+        if (!subject[subject.length - INDICATORS_MAX_LOOkUP]?.inds) {
             continue
         }
-        // const s = await ErStrategy(symbol, subject)
+
         const s = await movingAverage_Kama2Strategy(symbol, subject)
 
 
 
-        if (s) Candidates.push({ str: s, symbol });
+        if (s.length)
+            s.forEach(e => { Candidates.push({ str: e, symbol }) });
 
         (["1", "3", "5", "15", "30", "60", "720", "D", "240"] as Intervals[]).filter(e => e !== KLINE_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
@@ -139,7 +107,6 @@ async function startBackTesting(nextMin: number, slice: string) {
     Candidates.length = 0
     await startBackTesting(nextMin + 1, slice)
 
-    // const CandlesHistory = coinsMap.get(getKey(symbol))
 };
 
 
@@ -151,12 +118,8 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     diff: number,
 
 }) => {
-    // console.log("🚀 ~ t ~ symbol:", candidate)
     const key = KLINE_INTERVAL + params.diff + params.xPercent
-    if (!ResultsState.has(key)) ResultsState.set(key, {
-        custom: null,
-        movingAverageX_KAMA: null,
-    })
+    if (!ResultsState.has(key)) ResultsState.set(key, {})
 
     const results = ResultsState.get(key)
 
@@ -165,14 +128,14 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
     const futureCandles = history.slice(subjectIndexStart + 1)
 
-    const { c: entry } = history[history.length + subjectIndexStart].kline
-    const xPercent = (history[history.length + subjectIndexStart].indicators.atr * params.xPercent)
+    const { c: entry } = history[history.length + subjectIndexStart].k
+    const xPercent = (history[history.length + subjectIndexStart].inds.atr * params.xPercent)
 
 
 
     const exitCandle = futureCandles.find((e) =>
-        e.kline.l <= entry - (xPercent / params.diff)
-        || e.kline.h >= entry + xPercent
+        e.k.l <= entry - (xPercent / params.diff)
+        || e.k.h >= entry + xPercent
     )
 
     if (!exitCandle) {
@@ -180,36 +143,32 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
         return
     }
 
-    // const exitPeriod = exitCandle.kline.t - timestamp
 
-    // results[candidate.str].periods.push(+(exitPeriod / 1000).toFixed(0))
 
-    if (exitCandle.kline.h >= entry + xPercent) {
+    if (exitCandle.k.h >= entry + xPercent) {
 
 
         results[candidate.str].BE++
 
-        // console.log(futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t))
+        // console.log(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t))
         // console.log(futureCandles
-        //     .slice(futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t) + 1)
+        //     .slice(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
         //     .find((e) => !e.indicators?.ma?.ka?.s))
 
         const crossBackClose = futureCandles
-            .slice(futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t) + 1)
-            .find((e) => e.indicators.ma.e.s < e.indicators.ma.ka.s)
-            ?.kline.c
+            .slice(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
+            .find((e) => e.inds.ma.e.s < e.inds.ma.ka.s)
+            ?.k.c
 
         if (!crossBackClose)
             results[candidate.str].AboveNn++
-        else if (crossBackClose > exitCandle.kline.c)
+        else if (crossBackClose > exitCandle.k.c)
             results[candidate.str].Above++
     } else {
-        // console.log('candidate.symbol', candidate.symbol)
-        // console.log('candidate.symbol', new Date(exitCandle.kline.t))
 
-        const candles = futureCandles.slice(0, futureCandles.findIndex((e) => e.kline.t === exitCandle.kline.t) + 1)
-        const highest = candles.reduce((a, b) => Math.max(a, b.kline.h), 0);
-        const lowest = candles.reduce((a, b) => Math.min(a, b.kline.l), 0);
+        const candles = futureCandles.slice(0, futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
+        const highest = candles.reduce((a, b) => Math.max(a, b.k.h), 0);
+        const lowest = candles.reduce((a, b) => Math.min(a, b.k.l), 0);
         if (highest - lowest > xPercent)
             results[candidate.str].TS++
         else
@@ -221,17 +180,13 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
     ; (async function () {
-        // addObjectToFile("symbols", monitoredSymbols)
 
-        // await fetchHistory(0)
-        // await addObjectToFile(`data_${0}_${KLINE_INTERVAL}`, Array.from(coinsMap.entries()))
-        const pages = 1
+        const pages = 29
 
-        for (let p = pages; p >= pages; p--) {
+        for (let p = pages; p >= 0; p--) {
 
-            const key = `data_${baseDate}_${p}_${KLINE_INTERVAL}_${BOT_CONFIG.MA.KA.short.fast}`
+            const key = `${baseDate}_${p}_${KLINE_INTERVAL}_${BOT_CONFIG.MA.KA.short.fast}_${BOT_CONFIG.MA.KA.short.slow}_${BOT_CONFIG.MA.KA.short.length}`
 
-            // KAMA_STORE.clear()
             console.log("p", p)
             let data = (await ReadJsonFile(key))
             if (!data) {
@@ -243,13 +198,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
             await startBackTesting(0, p.toString())
         }
-        // const resultsObject = Array.from(ResultsState.entries())
-        // if (!resultsObject.length) {
-        //     console.warn("no matches")
-        //     process.exit()
-        // }
         await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
-
         process.exit()
 
     })()

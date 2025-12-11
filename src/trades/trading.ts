@@ -190,25 +190,25 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Untriggered") {
     const history = coinsMap.get(getKey(symbol));
-    const { indicators, kline } = history[history.length - 1];
+    const { inds, k } = history[history.length - 1];
 
 
 
 
     if (brokeEven) {
       //* exit on ma cross
-      if (indicators.ma.e.s <= indicators.ma.ka.s) {
-        trade(symbol).update({
-          orderStatus: "idle",
-          exitReason: `lower_than_ma exit: ma ${indicators.ma.ka.s} kline.c:${kline.c}`
-        })
-        return orders.exit({
-          symbol,
-          qty: sellingQty
-        })
-      }
+      // if (inds.ma.e.s <= inds.ma.ka.s) {
+      //   trade(symbol).update({
+      //     orderStatus: "idle",
+      //     exitReason: `lower_than_ma exit: ma ${inds.ma.ka.s} kline.c:${k.c}`
+      //   })
+      //   return orders.exit({
+      //     symbol,
+      //     qty: sellingQty
+      //   })
+      // }
       //* exit on atr * n value
-      const tp = entryPosition.entry + indicators.atr * 10
+      const tp = entryPosition.entry + inds.atr * 10
       if (lastPrice >= tp) {
         trade(symbol).update({
           orderStatus: "idle",
@@ -230,10 +230,10 @@ export async function handleTickers(res: tickersTopic) {
         })
       }
       //* exit on breakout candle
-      if (lastPrice >= kline.c * (1 + indicators.atr / kline.c * 10)) {
+      if (lastPrice >= k.c * (1 + inds.atr / k.c * 10)) {
         trade(symbol).update({
           orderStatus: "idle",
-          exitReason: `exit do to spike surge higher than ${indicators.atr / kline.c * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
+          exitReason: `exit do to spike surge higher than ${inds.atr / k.c * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
         })
         return orders.exit({
           symbol,
@@ -277,36 +277,8 @@ export async function handleTickers(res: tickersTopic) {
           symbol,
           qty: sellingQty
         })
-      } else if (kline.c > (highestPrice || 0)) trade(symbol).update({ highestPrice: kline.c })
+      } else if (k.c > (highestPrice || 0)) trade(symbol).update({ highestPrice: k.c })
     }
-
-    //* exit on cvd bearish signal
-    //! test
-    // const cvdState = cvdStates.get(symbol)
-    // if (cvdState && cvdState.signal != tradingHelpers.sendAlert) {
-    //   tradingHelpers.sendAlert = cvdState.signal
-    //   if (cvdState.signal !== "neutral")
-    //     traderBoy().send(`publicTrades Signal: ${cvdState.signal}  ${symbol} time: ${getMinutes()}`)
-    // }
-
-    // off(cvdState && cvdState.bvdEma != tradingHelpers.sendAlert2)
-    // if (cvdState?.vdEma) {
-    //   const [last] = cvdState.vdEma.slice(-1)
-    //   const BUavg = cvdState.vdEma.filter(e => e > 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
-    //   const BEavg = cvdState.vdEma.filter(e => e < 0).slice(-10).reduce((sum, p) => sum + p, 0) / 10
-    //   const b = last - BUavg > 0 ? "bullish" : last + BEavg < 0 ? "bearish" : "range"
-    //   const v = percentAway(last, BUavg, BEavg)
-
-    //   if (b != tradingHelpers.sendAlert2) {
-    //     tradingHelpers.sendAlert2 = b
-    //     console.log(v)
-    //     console.log("bvd", `trend: ${b}, pct:${v}, last ${last}`)
-
-    //   }
-    // }
-
-
-
 
 
     //seize profit
@@ -319,7 +291,7 @@ export async function handleTickers(res: tickersTopic) {
       const key = getKey(symbol);
 
       const candlesHistory = coinsMap.get(key).slice(-25, -1);
-      const isLowerHigh = candlesHistory.filter((c) => c.kline.c > lastPrice);
+      const isLowerHigh = candlesHistory.filter((candle) => candle.k.c > lastPrice);
       if (isLowerHigh.length > 5) {
         trade(symbol).update({
           timedOut: true,
@@ -341,6 +313,6 @@ export async function ExecuteTrade(
   symbol: string,
   strategy: Strategies["name"],
 ) {
-  trade(symbol).create(strategy)
+  await trade(symbol).create(strategy)
 }
 

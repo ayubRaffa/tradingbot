@@ -4,37 +4,134 @@ import { coinsMap } from "../candles_Process"
 import { InstrumentsState } from "../types"
 import { getKey } from "../utils"
 import { BOT_CONFIG, intervals } from "config"
+import { traderBoy } from "alerts/telegram"
 
 
 
 
 
 
-export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
+
+export async function KamaV2Strategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
+
+    const results = []
 
     try {
 
+        const [lastHistory, secondHistory] = candlesHistory.slice(-4).reverse()
 
-
-        const [lastHistory, secondHistory] = candlesHistory.slice(-7).reverse()
-
-        // if (
-        //     // lastHistory.heiken.c > secondHistory.heiken.c
-        //     nextHistory.heiken.c > lastHistory.heiken.c
-        //     && next2.heiken.c > nextHistory.heiken.c
-        //     // && nextHistory.heiken.c - nextHistory.heiken.o > lastHistory.heiken.c - lastHistory.heiken.o
-        // ) {
 
 
         //* golden cross accrued
-        if ((lastHistory.indicators.ma.ka.s < lastHistory.indicators.ma.ka.l
-            && secondHistory.indicators.ma.ka.s > secondHistory.indicators.ma.ka.l)
+        if ((lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.l
+            && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.l)
         ) {
 
 
-            // if (candlesHistory.slice(-3).find(e => e.indicators.er35 > 0.6)) {
+            console.count("first")
+            await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, {
+                symbols: [symbol],
+                UnConfirmed: true,
+                limit: 10,
+                omitIndicators: true,
+                debug: true,
+                end: lastHistory.k.t
+            })
+            const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
+            const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
+            console.count("second")
 
-            // if (largestPoint > lastHistory.indicators.atr * 2) {
+
+
+
+            if (
+                lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o
+                && lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
+                && lastMediumFrameCandle.ha.c - lastMediumFrameCandle.ha.o >
+                prevMediumFrameCandle.ha.c - prevMediumFrameCandle.ha.o
+                // && lastMediumFrameCandle.k.c > lastMediumFrameCandle.inds.ma.e.s
+            ) {
+
+                console.count("4")
+                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, {
+                    symbols: [symbol],
+                    UnConfirmed: true,
+                    limit: 10,
+                    omitIndicators: true,
+                    end: lastHistory.k.t
+                })
+                const HighFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
+                const [prevHighFrameCandle, lastHighFrameCandle] = HighFrameState.slice(-2)
+                console.count("5")
+
+
+
+                // if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
+                //     // lastHighFrameCandle.k.c > lastHighFrameCandle.k.o &&
+                //     // lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+
+                // ) {
+
+                //     results.push('movingAverageX_KAMA_8')
+
+                // }
+                // if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
+                //     lastHighFrameCandle.k.c > lastHighFrameCandle.k.o &&
+                //     lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+
+                // ) {
+                //     return "movingAverageX_KAMA"
+                //     results.push('movingAverageX_KAMA_8A')
+
+                // }
+                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
+                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+                ) {
+                    console.log(`match ${symbol} ${lastHistory.inds.ma.ka.s}`)
+                    // results.push('movingAverageX_KAMA_8A-')
+                    return "movingAverageX_KAMA"
+                }
+                // if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
+                //     && lastHighFrameCandle.ha.c - lastHighFrameCandle.ha.o >
+                //     prevHighFrameCandle.ha.c - prevHighFrameCandle.ha.o
+
+                // ) {
+
+                //     results.push('movingAverageX_KAMA_8B')
+
+                // }
+
+            }
+
+
+        }
+
+
+
+        return null
+
+    } catch (error) {
+        console.error('Error handling movingAverageXStrategy:', error.message);
+        // console.log(candlesHistory.length, symbol)
+        return null
+        // traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)
+
+    }
+}
+export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"][]> {
+
+    const results = []
+
+    try {
+
+        const [lastHistory, secondHistory] = candlesHistory.slice(-4).reverse()
+
+
+
+        //* golden cross accrued
+        if ((lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.l
+            && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.l)
+        ) {
 
 
 
@@ -44,55 +141,83 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
                 limit: 10,
                 omitIndicators: true,
                 debug: true,
-                end: lastHistory.kline.t
+                end: lastHistory.k.t
             })
             const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
             const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
+
+
+
+
             if (
-                lastMediumFrameCandle.kline.c > lastMediumFrameCandle.kline.o
-                && lastMediumFrameCandle.heiken.c > lastMediumFrameCandle.heiken.o
-                && prevMediumFrameCandle.heiken.c > prevMediumFrameCandle.heiken.o
-                && lastMediumFrameCandle.heiken.c - lastMediumFrameCandle.heiken.o >
-                prevMediumFrameCandle.heiken.c - prevMediumFrameCandle.heiken.o
+                lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o
+                && lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
+                && lastMediumFrameCandle.ha.c - lastMediumFrameCandle.ha.o >
+                prevMediumFrameCandle.ha.c - prevMediumFrameCandle.ha.o
+                // && lastMediumFrameCandle.k.c > lastMediumFrameCandle.inds.ma.e.s
             ) {
+
 
                 await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, {
                     symbols: [symbol],
                     UnConfirmed: true,
                     limit: 10,
                     omitIndicators: true,
-                    debug: true,
-                    end: lastHistory.kline.t
+                    end: lastHistory.k.t
                 })
                 const HighFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
                 const [prevHighFrameCandle, lastHighFrameCandle] = HighFrameState.slice(-2)
-                if (lastHighFrameCandle.heiken.c > prevHighFrameCandle.heiken.c
-                    // lastHighFrameCandle.kline.c > lastHighFrameCandle.kline.o &&
-                    // lastHighFrameCandle.heiken.c > lastHighFrameCandle.heiken.o
+
+
+
+                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
+                    // lastHighFrameCandle.k.c > lastHighFrameCandle.k.o &&
+                    // lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
 
                 ) {
 
-                    return 'movingAverageX_KAMA'
+                    results.push('movingAverageX_KAMA_8')
+
                 }
-                // }
+                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
+                    lastHighFrameCandle.k.c > lastHighFrameCandle.k.o &&
+                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+
+                ) {
+
+                    results.push('movingAverageX_KAMA_8A')
+
+                }
+                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
+                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+                ) {
+
+                    results.push('movingAverageX_KAMA_8A-')
+
+                }
+                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
+                    && lastHighFrameCandle.ha.c - lastHighFrameCandle.ha.o >
+                    prevHighFrameCandle.ha.c - prevHighFrameCandle.ha.o
+
+                ) {
+
+                    results.push('movingAverageX_KAMA_8B')
+
+                }
 
             }
 
-            // }
-            // }
 
         }
 
-        // if (failStep) {
-        //     console.log("failStep", failStep, symbol, "movingAverageX_KAMA")
-        // }
 
-        return null
+
+        return results
 
     } catch (error) {
-        console.error('Error handling movingAverageXStrategy:', error);
+        console.error('Error handling movingAverageXStrategy:', error.message);
         // console.log(candlesHistory.length, symbol)
-        return null
+        return results
         // traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)
 
     }

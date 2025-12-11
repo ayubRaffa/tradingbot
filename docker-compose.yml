@@ -3,7 +3,7 @@ services:
 
   bot:
     container_name: Trading_bot
-    image: europe-southwest1-docker.pkg.dev/neon-equinox-370517/bot/bot1:${TAG}
+    image: europe-southwest1-docker.pkg.dev/tradingbot-479522/bot-image/bot1:${TAG}
     restart: on-failure
     build:
       context: ./

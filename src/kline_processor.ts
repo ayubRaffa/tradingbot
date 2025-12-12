@@ -47,38 +47,38 @@ export function processKlineRawData(res): string | null {
         // Update history
         updateHistory(getKey(symbol, interval), klineData)
 
-        BOT_CONFIG.KLINE_INTERVALS
-            .filter((int) => int !== "1")
-            .forEach((int) => {
-                const key = getKey(symbol, int)
-                if (a.includes(key)) return
-                a.push(key);
-                (function () {
-                    const s = symbol
-                    const i = int
-                    const k = getKey(s, i)
-                    const c = () => {
-                        const state = coinsMap.get(k)
-                        const state1m = coinsMap.get(getKey(s, "1"))
-                        handleKlineUpdate({
-                            topic: `kline.${k}`,
-                            data: [
-                                {
-                                    close: state1m[state1m.length - 1].k.c,
-                                    high: state1m.slice(-i).sort((a, b) => b.k.h - a.k.h)[0].k.h,
-                                    low: state1m.slice(-i).sort((a, b) => a.k.l - b.k.l)[0].k.l,
-                                    open: state[state.length - 1].k.c,
-                                    end: state1m[state1m.length - 1].k.t,
-                                    volume: state1m.slice(-i).reduce((s, c) => s + c.k.v, 0),
-                                    confirm: true
-                                }
-                            ]
-                        })
-                    }
-                    c()
-                    setInterval(c, 1000 * 60 * +i);
-                })()
-            })
+        if (!a.includes(symbol)) {
+            a.push(symbol);
+            BOT_CONFIG.KLINE_INTERVALS
+                .filter((int) => int !== "1")
+                .forEach((int) => {
+                    (function () {
+                        const s = symbol
+                        const i = int
+                        const k = getKey(s, i)
+                        const c = () => {
+                            const state = coinsMap.get(k)
+                            const state1m = coinsMap.get(getKey(s, "1"))
+                            handleKlineUpdate({
+                                topic: `kline.${k}`,
+                                data: [
+                                    {
+                                        close: state1m[state1m.length - 1].k.c,
+                                        high: state1m.slice(-i).sort((a, b) => b.k.h - a.k.h)[0].k.h,
+                                        low: state1m.slice(-i).sort((a, b) => a.k.l - b.k.l)[0].k.l,
+                                        open: state[state.length - 1].k.c,
+                                        end: state1m[state1m.length - 1].k.t,
+                                        volume: state1m.slice(-i).reduce((s, c) => s + c.k.v, 0),
+                                        confirm: true
+                                    }
+                                ]
+                            })
+                        }
+                        c()
+                        setInterval(c, 1000 * 60 * +i);
+                    })()
+                })
+        }
 
         return interval
     } catch (error) {
@@ -97,10 +97,11 @@ export async function AnalyzeKline(intervals: string[]) {
             .filter(([key, c]) => {
                 if (!intervals.includes(getInterval(key))) return false
 
-                if (!key.includes("1")) {
-                    console.log(c[c.length - 1].inds)
-                    console.log(c[c.length - 1].k)
-                }
+                // if (!key.includes("1")) {
+                //     console.log(c[c.length - 1].inds)
+                //     console.log(c[c.length - 1].k)
+                //     console.log(key)
+                // }
 
                 const priceChangePct = c[c.length - 1].inds.atr / c[c.length - 1].k.c * 100
                 return priceChangePct > 0.05
@@ -117,7 +118,6 @@ export async function AnalyzeKline(intervals: string[]) {
             if (s) Candidates.push({ str: s, key });
 
         }
-
         if (Candidates.length)
             for (let i = 0; i < Candidates.length; i++) {
                 const c = Candidates[i]

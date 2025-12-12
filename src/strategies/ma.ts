@@ -29,7 +29,8 @@ export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsSta
             // if (interval !== "1") {
             //     console.log(interval)
             //     console.log(key)
-            //     console.log(lastHistory.k)
+            //     console.log("lastHistory", lastHistory.k)
+            //     console.log("secondHistory", secondHistory.k)
             //     console.log(lastHistory.ha)
             //     console.log(lastHistory.inds.ma.ka.s)
             // }

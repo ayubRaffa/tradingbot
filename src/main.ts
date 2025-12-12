@@ -31,7 +31,7 @@ async function startMonitoring(): Promise<void> {
     initializeWebSocket(wsEventHandlers);
     initializePrivateWebSocket()
 
-    await sleepUntilOneMinuteBefore([0])
+    await sleepUntilOneMinuteBefore([0, 15, 30, 45])
 
     for (let index = 0; index < BOT_CONFIG.KLINE_INTERVALS.length; index++) {
       const i = BOT_CONFIG.KLINE_INTERVALS[index];

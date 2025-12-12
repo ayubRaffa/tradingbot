@@ -2,11 +2,11 @@
  * API client for Bybit Kline data
  */
 
-import { WebsocketClient, RestClientV5, OHLCVKlineV5 } from 'bybit-api';
+import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
-import { Intervals, OHLCVT, TickerData } from './types';
+import { Intervals, TickerData } from './types';
 import { updateHistory } from './candles_Process';
-import { getKey, limitConcurrency, ReadJsonFile, resetTimeout } from './utils';
+import { getKey, limitConcurrency, ReadJsonFile } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
 import { handleKlineUpdate } from './Handlers';
@@ -25,21 +25,25 @@ export const restClient = new RestClientV5({ testnet: false });
 /**
  * WebSocket event handlers
  */
-let processTicker = true
+// const processTicker = true
 export const wsEventHandlers = {
-    update: async (data) => {
-        if (!data.topic) { console.log('no topic'); return };
-        if (data.topic.startsWith("kline")) return handleKlineUpdate(data);
-        if (data.topic.startsWith("publicTrade")) return handlePublicTrade2(data);
-        if (data.topic.startsWith("tickers")) {
-            resetTimeout(100, async () => {
-                if (processTicker) {
-                    processTicker = false
-                    await handleTickers(data)
-                    processTicker = true
-                }
-            }, true)
-        };
+    update: async (res) => {
+        if (!res.topic) { console.error('no topic'); return };
+        if (res.topic.startsWith("kline")) {
+            handleTickers(res)
+            if ((/\.1\./).test(res.topic))
+                handleKlineUpdate(res);
+        }
+        // if (res.topic.startsWith("publicTrade")) handlePublicTrade2(res);
+        // if (res.topic.startsWith("tickers")) {
+        //     resetTimeout(100, async () => {
+        //         if (processTicker) {
+        //             processTicker = false
+        //             await handleTickers(res)
+        //             processTicker = true
+        //         }
+        //     }, true)
+        // };
     },
 
     message: (message) => {
@@ -162,19 +166,11 @@ export async function GetKlineHistory(interval: Intervals,
 
     try {
         const S = options?.symbols || monitoredSymbols
-        // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
-        const run = limitConcurrency(1);
-        // await f(S)
+        const run = limitConcurrency(8);
         async function processSymbol(symbol: string) {
 
             try {
-
-
-                // if (coinsMap.has(getKey(symbol, interval))) {
-                //     console.error("🚀 ~ f ~ coinsMap: ", symbol)
-                //     return
-                // }
 
                 const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
 
@@ -195,16 +191,14 @@ export async function GetKlineHistory(interval: Intervals,
                     || candlesList.length < limit - 2
                 ) {
                     monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
-                    // throw new Error(`API Error: ${response.retMsg}`);
                 } else {
 
                     if (!options?.UnConfirmed) candlesList?.shift()
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
                     const key = getKey(symbol, interval)
 
                     // if (options?.debug)
-                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
+                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, key)
 
 
                     const klines = candlesList.map(k => ({
@@ -224,11 +218,6 @@ export async function GetKlineHistory(interval: Intervals,
                     klines.forEach(kline => {
                         updateHistory(key, kline, { limit, omitIndicators: options?.omitIndicators })
                     })
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
-
-                    // }        else {
-                    // updateMonitoredSymbol(monitoredSymbols.filter(s => s !== key))
-                    // }
 
                 }
 
@@ -295,14 +284,14 @@ export async function GetKlineHistoryForTest(interval: Intervals,
                         category: "spot",
                         limit: 1000,
                         interval,
-                        ...(options?.end && { end: options?.end - +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 * 1000 }),
+                        ...(options?.end && { end: options?.end - +interval * 60 * 1000 * 1000 }),
                     }),
                     restClient.getKline({
                         symbol,
                         category: "spot",
                         limit: 1000,
                         interval,
-                        ...(options?.end && { end: options?.end - +BOT_CONFIG.KLINE_INTERVAL * 60 * 1000 * 1000 * 2 }),
+                        ...(options?.end && { end: options?.end - +interval * 60 * 1000 * 1000 * 2 }),
                     }),
                 ])
 
@@ -311,9 +300,9 @@ export async function GetKlineHistoryForTest(interval: Intervals,
                 const responseNewer = newer.result.list.reverse()
 
 
-                if (responseNewer.length)
+                if (responseNewer.length)//@ts-expect-error nothing matters
                     if (!responseOlder.length) responseOlder[0] = [(+responseNewer[0]?.[0] - +interval * 60 * 1000).toString()]
-                if (responseOlder.length)
+                if (responseOlder.length)//@ts-expect-error nothing matters
                     if (!responseOldest.length) responseOldest[0] = [(+responseOlder[0]?.[0] - +interval * 60 * 1000).toString()]
 
                 if (
@@ -380,8 +369,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
 
 
-export async function
-    subscribeToTickers(symbols: string[]) {
+export async function subscribeToTickers(symbols: string[]) {
     console.log("🚀 ~ subscribeToTickers ~ symbols:", symbols)
     if (!wsClient || !symbols.length) return false;
 
@@ -412,10 +400,9 @@ export async function unsubscribeFromTickers(symbols: string[]) {
 /**
  * Subscribes to Kline updates for symbols
  */
-export function subscribeToKlines(symbols: string[]): boolean {
+export function subscribeToKlines(symbols: string[], interval: string): boolean {
     if (!wsClient || !symbols.length) return false;
 
-    const interval = BOT_CONFIG.KLINE_INTERVAL
 
     try {
         const topics = symbols.map(symbol => `kline.${interval}.${symbol}`);
@@ -431,14 +418,13 @@ export function subscribeToKlines(symbols: string[]): boolean {
 /**
  * Unsubscribes from Kline updates
  */
-export function unsubscribeFromKlines(symbols: string[] | "all",): boolean {
+export function unsubscribeFromKlines(symbols: string[] | "all", interval: string): boolean {
     if (!wsClient) return false;
     if (symbols === "all") {
         wsClient.unsubscribeV5(monitoredSymbols, 'spot');
         return true
     }
 
-    const interval = BOT_CONFIG.KLINE_INTERVAL
 
     try {
         const topics = (symbols as string[]).map(symbol => `kline.${interval}.${symbol}`);

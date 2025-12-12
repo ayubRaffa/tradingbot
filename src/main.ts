@@ -4,10 +4,10 @@
 
 import { BOT_CONFIG } from './config';
 import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, } from './api';
-import { getSymbols } from './api'; // This function would need to be implemented
-import { sleep } from './utils';
+import { getSymbols } from './api';
 import { traderBoy } from './alerts/telegram';
 import { initializePrivateWebSocket } from 'trades/trading';
+import { sleepUntilOneMinuteBefore } from 'utils';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 
 /**
@@ -27,33 +27,29 @@ async function startMonitoring(): Promise<void> {
 
     await loadCoinsInstruments();
 
-    // fetch history candles
-    await GetKlineHistory(BOT_CONFIG.KLINE_INTERVAL, { debug: true })
-
-    await traderBoy().send(`
-  ${monitoredSymbols.length}
-  `)
-    // ${monitoredSymbols.toString()}
-
-    if (monitoredSymbols.length === 0) {
-      throw new Error('No symbols met the criteria');
-    }
-
-
-    console.info(monitoredSymbols.length)
-
     // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
     initializePrivateWebSocket()
 
+    await sleepUntilOneMinuteBefore([0])
+
+    for (let index = 0; index < BOT_CONFIG.KLINE_INTERVALS.length; index++) {
+      const i = BOT_CONFIG.KLINE_INTERVALS[index];
+      // fetch history candles
+      await GetKlineHistory(i, { debug: true })
+      await traderBoy().send(`  interval:${i}  ${monitoredSymbols.length}    `)
+      // Subscribe to streams
+    }
+
+    subscribeToKlines(monitoredSymbols, "1");
+
+
+
     //todo sell all assets
     //killAllTrades()
-    await sleep(2000);
+    // await sleep(2000);
 
 
-
-    // Subscribe to streams
-    subscribeToKlines(monitoredSymbols);
 
 
     // displayInterval = setInterval(displayStatus, BOT_CONFIG.DISPLAY_INTERVAL_MS);

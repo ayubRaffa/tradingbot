@@ -6,7 +6,8 @@ import { Strategies } from "trades/types";
 import { InstrumentsState, Intervals } from "types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
 
-const { KLINE_INTERVAL, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
+const { INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
+const interval = "5"
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
 const baseDate = 1765115917844
 const historyLength = 3000
@@ -32,8 +33,8 @@ async function fetchHistory(page: number = 0): Promise<boolean> {
 
 
         // fetch history candles
-        await GetKlineHistoryForTest(KLINE_INTERVAL, {
-            end: nextBackTestPeriod(KLINE_INTERVAL, page),
+        await GetKlineHistoryForTest(interval, {
+            end: nextBackTestPeriod(interval, page),
         })
 
 
@@ -81,7 +82,7 @@ async function startBackTesting(nextMin: number, slice: string) {
         if (s.length)
             s.forEach(e => { Candidates.push({ str: e, symbol }) });
 
-        (["1", "3", "5", "15", "30", "60", "720", "D", "240"] as Intervals[]).filter(e => e !== KLINE_INTERVAL).forEach(i => {
+        (["1", "3", "5", "15", "30", "60", "720", "D", "240"] as Intervals[]).filter(e => e !== interval).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
         })
 
@@ -118,14 +119,14 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     diff: number,
 
 }) => {
-    const key = KLINE_INTERVAL + params.diff + params.xPercent
+    const key = interval + params.diff + params.xPercent
     if (!ResultsState.has(key)) ResultsState.set(key, {})
 
     const results = ResultsState.get(key)
 
     results[candidate.str] ||= { BE: 0, SL: 0, TS: 0, Above: 0, none: 0, params, AboveNn: 0 }
 
-    const history = entries.find(e => e[0] === getKey(candidate.symbol))[1]
+    const history = entries.find(e => e[0] === getKey(candidate.symbol, interval))[1]
     const futureCandles = history.slice(subjectIndexStart + 1)
 
     const { c: entry } = history[history.length + subjectIndexStart].k
@@ -185,7 +186,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
         for (let p = pages; p >= 0; p--) {
 
-            const key = `${baseDate}_${p}_${KLINE_INTERVAL}_${BOT_CONFIG.MA.KA.short.fast}_${BOT_CONFIG.MA.KA.short.slow}_${BOT_CONFIG.MA.KA.short.length}`
+            const key = `${baseDate}_${p}_${interval}_${BOT_CONFIG.MA.KA.short.fast}_${BOT_CONFIG.MA.KA.short.slow}_${BOT_CONFIG.MA.KA.short.length}`
 
             console.log("p", p)
             let data = (await ReadJsonFile(key))
@@ -198,7 +199,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
             await startBackTesting(0, p.toString())
         }
-        await addObjectToFile(`results_${KLINE_INTERVAL}`, Array.from(ResultsState.entries()))
+        await addObjectToFile(`results_${interval}`, Array.from(ResultsState.entries()))
         process.exit()
 
     })()

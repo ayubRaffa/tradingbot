@@ -3,8 +3,7 @@ import { GetKlineHistory } from "../api"
 import { coinsMap } from "../candles_Process"
 import { InstrumentsState } from "../types"
 import { getKey } from "../utils"
-import { BOT_CONFIG, intervals } from "config"
-import { traderBoy } from "alerts/telegram"
+import { intervals } from "config"
 
 
 
@@ -12,9 +11,9 @@ import { traderBoy } from "alerts/telegram"
 
 
 
-export async function KamaV2Strategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
+export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
 
-    const results = []
+    const [interval, symbol] = key.split('.')
 
     try {
 
@@ -27,9 +26,17 @@ export async function KamaV2Strategy(symbol: string, candlesHistory: Instruments
             && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.l)
         ) {
 
+            // if (interval !== "1") {
+            //     console.log(interval)
+            //     console.log(key)
+            //     console.log(lastHistory.k)
+            //     console.log(lastHistory.ha)
+            //     console.log(lastHistory.inds.ma.ka.s)
+            // }
 
-            console.count("first")
-            await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, {
+
+            const { medium } = intervals[interval]
+            await GetKlineHistory(medium, {
                 symbols: [symbol],
                 UnConfirmed: true,
                 limit: 10,
@@ -37,9 +44,11 @@ export async function KamaV2Strategy(symbol: string, candlesHistory: Instruments
                 debug: true,
                 end: lastHistory.k.t
             })
-            const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
-            const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
-            console.count("second")
+            const [prevMediumFrameCandle, lastMediumFrameCandle] = coinsMap
+                .get(getKey(symbol, medium))
+                .slice(-2)
+            coinsMap.delete(getKey(symbol, medium))
+
 
 
 
@@ -53,17 +62,19 @@ export async function KamaV2Strategy(symbol: string, candlesHistory: Instruments
             ) {
 
                 console.count("4")
-                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, {
+                const { high } = intervals[interval]
+                await GetKlineHistory(high, {
                     symbols: [symbol],
                     UnConfirmed: true,
                     limit: 10,
                     omitIndicators: true,
                     end: lastHistory.k.t
                 })
-                const HighFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
-                const [prevHighFrameCandle, lastHighFrameCandle] = HighFrameState.slice(-2)
+                const [prevHighFrameCandle, lastHighFrameCandle] = coinsMap
+                    .get(getKey(symbol, high))
+                    .slice(-2)
+                coinsMap.delete(getKey(symbol, high))
                 console.count("5")
-
 
 
                 // if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
@@ -87,7 +98,14 @@ export async function KamaV2Strategy(symbol: string, candlesHistory: Instruments
                 if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
                     lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
                 ) {
-                    console.log(`match ${symbol} ${lastHistory.inds.ma.ka.s}`)
+                    console.log(`
+                        match
+                        ${key}
+                        c:${lastHistory.k.c}
+                        h:${lastHistory.k.h}
+                        l:${lastHistory.k.l}
+                        ${lastHistory.inds.ma.ka.s}
+                        `)
                     // results.push('movingAverageX_KAMA_8A-')
                     return "movingAverageX_KAMA"
                 }
@@ -118,9 +136,10 @@ export async function KamaV2Strategy(symbol: string, candlesHistory: Instruments
 
     }
 }
-export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"][]> {
+export async function movingAverage_Kama2Strategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"][]> {
 
     const results = []
+    const [symbol, interval] = key.split('.')
 
     try {
 
@@ -135,7 +154,7 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
 
 
 
-            await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].medium, {
+            await GetKlineHistory(intervals[interval].medium, {
                 symbols: [symbol],
                 UnConfirmed: true,
                 limit: 10,
@@ -143,7 +162,7 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
                 debug: true,
                 end: lastHistory.k.t
             })
-            const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].medium))
+            const MediumFrameState = coinsMap.get(getKey(symbol, intervals[interval].medium))
             const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
 
 
@@ -158,14 +177,14 @@ export async function movingAverage_Kama2Strategy(symbol: string, candlesHistory
             ) {
 
 
-                await GetKlineHistory(intervals[BOT_CONFIG.KLINE_INTERVAL].high, {
+                await GetKlineHistory(intervals[interval].high, {
                     symbols: [symbol],
                     UnConfirmed: true,
                     limit: 10,
                     omitIndicators: true,
                     end: lastHistory.k.t
                 })
-                const HighFrameState = coinsMap.get(getKey(symbol, intervals[BOT_CONFIG.KLINE_INTERVAL].high))
+                const HighFrameState = coinsMap.get(getKey(symbol, intervals[interval].high))
                 const [prevHighFrameCandle, lastHighFrameCandle] = HighFrameState.slice(-2)
 
 

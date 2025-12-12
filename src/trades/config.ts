@@ -28,6 +28,6 @@ export const default_Conf = {
     MAX_POSITION_HOLD: 1000 * 60 * 60 * 3,
     TIMEOUT_CANDLE_COUNT: 1, //one candle
     MIN_SIZE: 2,//2 usdt
-    MAX_SIZE: 100,//100 usdt
+    MAX_SIZE: 50,// usdt
     Window_S: 45 //in second
 };

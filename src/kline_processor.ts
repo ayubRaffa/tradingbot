@@ -1,36 +1,29 @@
-import { Intervals, OHLCVT } from './types';
+import { OHLCVT } from './types';
 import { updateHistory, coinsMap } from './candles_Process';
-import { getKey, getSymbol } from './utils';
-import { BOT_CONFIG } from './config';
-import { Candidates } from 'Handlers';
+import { getInterval, getKey } from './utils';
+import { handleKlineUpdate } from 'Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { ZeroTradesAvg } from './regime';
-import { cvdStates, killPublicTradeTracking, startPublicTradeTracking } from './trades/publictrades';
-import { tradesState, tradingHelpers } from './trades/risk-manager';
-import { KamaV2Strategy, movingAverage_Kama2Strategy } from './strategies/ma';
+import { KamaV2Strategy } from './strategies/ma';
+import { BOT_CONFIG } from 'config';
+import { Strategies } from 'trades/types';
 
 
-export let processedKlines = 0
+const Candidates: { str: Strategies["name"], key: string }[] = []
+const a = []
 
 
-export function processKlineRawData(data): boolean | null {
-    if (!data || !data.topic || !data.data) return null;
+export function processKlineRawData(res): string | null {
+    if (!res.data[0].confirm) return null
 
     try {
-        const topicParts = data.topic.split('.');
+        const topicParts = res.topic.split('.');
         const symbol = topicParts[2];
-        // const interval = topicParts[1];
+        const interval = topicParts[1];
 
-        const kline = data.data[0] || data.data;
+        const kline = res.data[0];
 
 
-        processedKlines++
-
-        // // Check if we should process this Kline
-        // if (!shouldProcessKline(symbol, parseInt(kline.timestamp) || Date.now())) {
-        //   return null;
-        // }
         const isClosed = kline.confirm === true || kline.confirm === "true";
         if (!isClosed) return null
 
@@ -41,7 +34,7 @@ export function processKlineRawData(data): boolean | null {
         }
 
         const klineData: OHLCVT = {
-            t: Number(kline.start || kline.t || kline[0] || 0),
+            t: Number(kline.end || kline.t || kline[0] || 0),
             o: Number(kline.open ?? kline.o ?? kline[1] ?? 0),
             h: Number(kline.high ?? kline.h ?? kline[2] ?? 0),
             l: Number(kline.low ?? kline.l ?? kline[3] ?? 0),
@@ -52,35 +45,65 @@ export function processKlineRawData(data): boolean | null {
         };
 
         // Update history
-        updateHistory(getKey(symbol), klineData)
+        updateHistory(getKey(symbol, interval), klineData)
 
-        return true
+        BOT_CONFIG.KLINE_INTERVALS
+            .filter((int) => int !== "1")
+            .forEach((int) => {
+                const key = getKey(symbol, int)
+                if (a.includes(key)) return
+                a.push(key);
+                (function () {
+                    const s = symbol
+                    const i = int
+                    const k = getKey(s, i)
+                    const c = () => {
+                        const state = coinsMap.get(k)
+                        const state1m = coinsMap.get(getKey(s, "1"))
+                        handleKlineUpdate({
+                            topic: `kline.${k}`,
+                            data: [
+                                {
+                                    close: state1m[state1m.length - 1].k.c,
+                                    high: state1m.slice(-i).sort((a, b) => b.k.h - a.k.h)[0].k.h,
+                                    low: state1m.slice(-i).sort((a, b) => a.k.l - b.k.l)[0].k.l,
+                                    open: state[state.length - 1].k.c,
+                                    end: state1m[state1m.length - 1].k.t,
+                                    volume: state1m.slice(-i).reduce((s, c) => s + c.k.v, 0),
+                                    confirm: true
+                                }
+                            ]
+                        })
+                    }
+                    c()
+                    setInterval(c, 1000 * 60 * +i);
+                })()
+            })
+
+        return interval
     } catch (error) {
         console.error('Error processing Kline data:', error);
         return null;
     }
 }
 
+
 // let v = true
-export async function AnalyzeKline() {
-
-
+export async function AnalyzeKline(intervals: string[]) {
+    console.log("🚀 ~ AnalyzeKline ~ intervals:", intervals)
     try {
 
-        // if (tradesState.size)
-        //     return
-
-
-
         const entries = Array.from(coinsMap.entries())
-            .filter(([, c]) => {
-                // const m = Market(c.map(e => e.heiken)).isNoisy
-                if (ZeroTradesAvg(c.map(e => e.k), 10) > 0.20) {
-                    return false
+            .filter(([key, c]) => {
+                if (!intervals.includes(getInterval(key))) return false
+
+                if (!key.includes("1")) {
+                    console.log(c[c.length - 1].inds)
+                    console.log(c[c.length - 1].k)
                 }
 
                 const priceChangePct = c[c.length - 1].inds.atr / c[c.length - 1].k.c * 100
-                return priceChangePct > 0.1 && priceChangePct < 1
+                return priceChangePct > 0.05
             })
 
 
@@ -88,36 +111,18 @@ export async function AnalyzeKline() {
 
 
         for await (const [key, c] of entries) {
-            const symbol = getSymbol(key)
 
+            const s = await KamaV2Strategy(key, c)
 
-
-
-            const s = await KamaV2Strategy(symbol, c)
-
-            if (s)
-                console.log("🚀 ~ AnalyzeKline ~ s:", s)
-
-
-
-
-            if (s) Candidates.push({ str: s, symbol });
-
-            (["1", "3", "5", "15", "30", "60", "240", "720", "D"] as Intervals[]).filter(e => e !== BOT_CONFIG.KLINE_INTERVAL).forEach(i => {
-                coinsMap.delete(getKey(symbol, i))
-            })
-
+            if (s) Candidates.push({ str: s, key });
 
         }
 
         if (Candidates.length)
             for (let i = 0; i < Candidates.length; i++) {
                 const c = Candidates[i]
-                await ExecuteTrade(c.symbol, c.str)
+                await ExecuteTrade(c.key, c.str)
             }
-
-
-        // decideInstrument(Candidates)
 
         Candidates.length = 0
 

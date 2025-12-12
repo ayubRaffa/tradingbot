@@ -1,14 +1,11 @@
-import {
-  subscribeToTickers,
-  unsubscribeFromTickers,
-} from "api";
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getKey } from "utils";
+import { addObjectToFile, getInterval, getSymbol } from "utils";
 import { default_Conf, WsOptions } from "./config";
 import { coinsMap } from "candles_Process";
+import { subscribeToKlines, unsubscribeFromKlines } from "api";
 
 
 
@@ -56,9 +53,10 @@ export const tradesState = new Map<string, TradeValues>()
 
 // export let tradedInstrument: TradeValues | null = null;
 
-export const trade = (symbol: string) => {
-  const tradeState = tradesState.get(symbol)
-
+export const trade = (key: string) => {
+  const tradeState = tradesState.get(key)
+  const interval = getInterval(key)
+  const symbol = getSymbol(key)
   return {
     create: async (strategy: Strategies["name"], entry?: number) => {
       if (tradeState) {
@@ -66,9 +64,9 @@ export const trade = (symbol: string) => {
         return
       }
 
-      const coin = coinsMap.get(getKey(symbol))
+      const coin = coinsMap.get(key)
       if (!coin) {
-        traderBoy().send(`coin not found ${symbol}: ${coin}`);
+        traderBoy().send(`coin not found ${key}: ${coin}`);
         return
       }
 
@@ -85,7 +83,7 @@ export const trade = (symbol: string) => {
 
 
 
-        tradesState.set(symbol, {
+        tradesState.set(key, {
           orderStatus: "Unfilled",
           symbol,
           entryPosition: {
@@ -101,7 +99,7 @@ export const trade = (symbol: string) => {
       else {
         const xPercent = atr / c * 100 * strategy_conf.X_PERCENT_Multiple
         const stop = computeSteppedSL(entry, entry, xPercent)
-        tradesState.set(symbol, {
+        tradesState.set(key, {
           orderStatus: "Filled",
           symbol,
           entryPosition: {
@@ -117,13 +115,15 @@ export const trade = (symbol: string) => {
 
       try {
         // startPublicTradeTracking([symbol])
-        subscribeToTickers([symbol]);
+        // subscribeToTickers([symbol]);
+        if (interval !== "1")
+          subscribeToKlines([symbol], interval)
 
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
-          if (tradesState.get(symbol)?.orderStatus === "Unfilled") {
-            trade(symbol).update({ exitReason: `trade canceled ${symbol}`, canceled: true })
-            trade(symbol).Kill({});
+          if (tradesState.get(key)?.orderStatus === "Unfilled") {
+            trade(key).update({ exitReason: `trade canceled ${key}`, canceled: true })
+            trade(key).Kill({});
           }
         }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
       } catch (error) {
@@ -132,7 +132,7 @@ export const trade = (symbol: string) => {
     },
     update: (values: TradeValues) => {
       if (!tradeState) {
-        traderBoy().send(`no trade for this symbol: ${symbol} `)
+        traderBoy().send(`no trade for this key: ${key} `)
         return
       }
 
@@ -146,12 +146,14 @@ export const trade = (symbol: string) => {
     },
     Kill: async (options: { sellValue?: number, price?: number, exitReason?: string }) => {
       if (!tradeState) {
-        traderBoy().send(`no trade to kill for this symbol: ${symbol} `)
+        traderBoy().send(`no trade to kill for this kay: ${key} `)
         return
       }
 
-      unsubscribeFromTickers([symbol]);
+      // unsubscribeFromTickers([symbol]);
       // killPublicTradeTracking([symbol])
+      if (interval !== "1")
+        unsubscribeFromKlines([symbol], interval)
       resetTradingHelpers()
       // clearTradeTout()
 
@@ -183,7 +185,7 @@ export const trade = (symbol: string) => {
 
       const reason = options?.exitReason || tradeState?.exitReason || "conditional stop hit"
 
-      tradesState.delete(symbol);
+      tradesState.delete(key);
       traderBoy().send(reason);
     }
   }
@@ -299,3 +301,18 @@ export function computeSteppedSL(
 
 
 
+export function MaxTp(i: number) {
+  switch (i) {
+    case 1:
+      return 0.015
+    case 3:
+      return 0.025
+    case 5:
+      return 0.04
+    case 15:
+      return 0.06
+    default:
+      return 0.05
+      break;
+  }
+}

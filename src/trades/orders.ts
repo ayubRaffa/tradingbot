@@ -192,6 +192,7 @@ export default {
     } catch (error) {
       console.error(`exit error: ${error.retMsg}`);
       await traderBoy().send(`error exit: ${JSON.stringify(error)}`)
+      return null
     }
   }
 }

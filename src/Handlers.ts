@@ -7,13 +7,19 @@ import { restClient } from "./api";
 import { traderBoy } from "./alerts/telegram";
 
 
-export const Candidates: { str: Strategies["name"], symbol: string }[] = []
+
+const is = []
+export async function handleKlineUpdate(res) {
+  const closedInterval = processKlineRawData(res)
+  if (!closedInterval) return;
+
+  if (!is.includes(closedInterval)) is.push(closedInterval)
 
 
-export async function handleKlineUpdate(data) {
-  if (!processKlineRawData(data)) return;
-
-  resetTimeout(500, AnalyzeKline)
+  resetTimeout(1000, () => {
+    AnalyzeKline(is)
+    is.length = 0
+  })
 
 }
 

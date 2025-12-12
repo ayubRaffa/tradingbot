@@ -128,8 +128,9 @@ export function addDeleteAfter(list: string[], value: string, deleteAfter: numbe
   }
 }
 
-export function getKey(symbol: string, interval: string = BOT_CONFIG.KLINE_INTERVAL) { return `${symbol}.${interval}` }
-export function getSymbol(key: string) { return key.split(".")[0] }
+export function getKey(symbol: string, interval: string) { return `${interval}.${symbol}` }
+export function getSymbol(key: string) { return key.split(".")[1] }
+export function getInterval(key: string) { return key.split(".")[0] }
 
 
 let timeoutId: NodeJS.Timeout | null = null;
@@ -294,3 +295,42 @@ export function limitConcurrency(maxConcurrent: number) {
 
   return run;
 }
+
+
+export function findKeyInMap<K, V>(
+  map: Map<K, V>,
+  predicate: (value: V, key: K) => boolean
+): K | undefined {
+  for (const [key, value] of map) {
+    if (predicate(value, key)) return key;
+  }
+  return undefined;
+}
+
+export function sleepUntilOneMinuteBefore(targets: number[]) {//[0, 15, 30, 45]true quarter-hour marks
+  const now = new Date();
+
+  const minute = now.getMinutes();
+  const second = now.getSeconds();
+  const ms = now.getMilliseconds();
+
+  // find the next quarter
+  let nextQuarter = targets.find(t => t > minute);
+  if (nextQuarter === undefined) {
+    // wrap to next hour at 00
+    nextQuarter = 60;
+  }
+
+  // final target minute = one minute before the quarter
+  const targetMinute = nextQuarter - 1;
+
+  // compute delay
+  const minutesToWait = targetMinute - minute - 1;
+  const delay =
+    minutesToWait * 60_000 +
+    (60 - second) * 1000 -
+    ms;
+
+  return new Promise(resolve => setTimeout(resolve, delay));
+}
+

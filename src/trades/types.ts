@@ -12,6 +12,7 @@ export interface TradeValues {
   sellingQty?: number;
   // entryPrice?: number,,
   orderId?: string;
+  sellOrderId?: string
   triggerPrice?: number;
   orderStatus?: orderTopic["data"][number]["orderStatus"];
   slId?: string;

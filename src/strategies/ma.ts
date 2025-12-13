@@ -4,6 +4,7 @@ import { coinsMap } from "../candles_Process"
 import { InstrumentsState } from "../types"
 import { getKey } from "../utils"
 import { intervals } from "config"
+import { traderBoy } from "alerts/telegram"
 
 
 
@@ -78,15 +79,6 @@ export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsSta
                 console.count("5")
 
 
-                // if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
-                //     // lastHighFrameCandle.k.c > lastHighFrameCandle.k.o &&
-                //     // lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
-
-                // ) {
-
-                //     results.push('movingAverageX_KAMA_8')
-
-                // }
                 // if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
                 //     lastHighFrameCandle.k.c > lastHighFrameCandle.k.o &&
                 //     lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
@@ -96,19 +88,28 @@ export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsSta
                 //     results.push('movingAverageX_KAMA_8A')
 
                 // }
-                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
-                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+
+                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
+                    && lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
                 ) {
-                    console.log(`
-                        match
-                        ${key}
-                        c:${lastHistory.k.c}
-                        h:${lastHistory.k.h}
-                        l:${lastHistory.k.l}
-                        ${lastHistory.inds.ma.ka.s}
-                        `)
+                    // await traderBoy().send(`
+                    //     match
+                    //     ${key}
+                    //     c:${lastHistory.k.c}
+                    //     h:${lastHistory.k.h}
+                    //     l:${lastHistory.k.l}
+                    //     ${lastHistory.inds.ma.ka.s}
+                    //     `)
                     // results.push('movingAverageX_KAMA_8A-')
-                    return "movingAverageX_KAMA"
+                    return "movingAverageX_KAMA_8A-"
+                }
+
+                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
+
+                ) {
+                    return "movingAverageX_KAMA_8"
+
+
                 }
                 // if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c
                 //     && lastHighFrameCandle.ha.c - lastHighFrameCandle.ha.o >

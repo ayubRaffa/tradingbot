@@ -3,8 +3,7 @@
  */
 
 export interface Strategies {
-  name: "custom"
-  | "movingAverageX_KAMA"
+  name: string //"custom" | "movingAverageX_KAMA"
 }
 
 export interface TradeValues {

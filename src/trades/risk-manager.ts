@@ -23,7 +23,6 @@ export function loadStrategyConfigurations(
       strategy_conf = {
         ...default_Conf,
         X_PERCENT_Multiple: 10,
-        TIMEOUT_CANDLE_COUNT: 4,
         strategy: "movingAverageX_KAMA",
       };
       break;
@@ -31,7 +30,6 @@ export function loadStrategyConfigurations(
       strategy_conf = {
         ...default_Conf,
         X_PERCENT_Multiple: 10,
-        TIMEOUT_CANDLE_COUNT: 4,
         strategy: s,
       };
       break;

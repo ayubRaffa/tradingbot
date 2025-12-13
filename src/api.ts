@@ -167,7 +167,7 @@ export async function GetKlineHistory(interval: Intervals,
     try {
         const S = options?.symbols || monitoredSymbols
 
-        const run = limitConcurrency(8);
+        const run = limitConcurrency(10);
         async function processSymbol(symbol: string) {
 
             try {

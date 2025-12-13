@@ -6,7 +6,7 @@ import { BOT_CONFIG } from './config';
 import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, } from './api';
 import { getSymbols } from './api';
 import { traderBoy } from './alerts/telegram';
-import { initializePrivateWebSocket } from 'trades/trading';
+import { initializePrivateWebSocket, killAllTrades } from 'trades/trading';
 import { sleepUntilOneMinuteBefore } from 'utils';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 
@@ -31,10 +31,11 @@ async function startMonitoring(): Promise<void> {
     initializeWebSocket(wsEventHandlers);
     initializePrivateWebSocket()
 
-    await sleepUntilOneMinuteBefore([0, 15, 30, 45])
+    await sleepUntilOneMinuteBefore([0])
 
     for (let index = 0; index < BOT_CONFIG.KLINE_INTERVALS.length; index++) {
       const i = BOT_CONFIG.KLINE_INTERVALS[index];
+      console.log("🚀 ~ startMonitoring ~ i:", i)
       // fetch history candles
       await GetKlineHistory(i, { debug: true })
       await traderBoy().send(`  interval:${i}  ${monitoredSymbols.length}    `)
@@ -45,16 +46,6 @@ async function startMonitoring(): Promise<void> {
 
 
 
-    //todo sell all assets
-    //killAllTrades()
-    // await sleep(2000);
-
-
-
-
-    // displayInterval = setInterval(displayStatus, BOT_CONFIG.DISPLAY_INTERVAL_MS);
-    // displayStatus()
-
 
     console.info('\n✅ Monitoring started! Press Ctrl+C to stop.');
 
@@ -64,6 +55,8 @@ async function startMonitoring(): Promise<void> {
 
       // isMonitoring = false;
       closeWebSocket();
+
+      await killAllTrades()
 
       console.log('\n🛑 Monitoring stopped');
       process.exit(0);

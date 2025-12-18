@@ -30,7 +30,7 @@ export const wsEventHandlers = {
     update: async (res) => {
         if (!res.topic) { console.error('no topic'); return };
         if (res.topic.startsWith("kline")) {
-            handleTickers(res)
+            await handleTickers(res)
             if ((/\.1\./).test(res.topic))
                 handleKlineUpdate(res);
         }
@@ -159,6 +159,8 @@ export async function GetKlineHistory(interval: Intervals,
         omitIndicators?: boolean,
         debug?: boolean,
         end?: number,
+        maxC?: number,
+        tag?: string
 
     }) {
 
@@ -167,7 +169,7 @@ export async function GetKlineHistory(interval: Intervals,
     try {
         const S = options?.symbols || monitoredSymbols
 
-        const run = limitConcurrency(10);
+        const run = limitConcurrency(options?.maxC || 2);
         async function processSymbol(symbol: string) {
 
             try {
@@ -195,10 +197,10 @@ export async function GetKlineHistory(interval: Intervals,
 
                     if (!options?.UnConfirmed) candlesList?.shift()
 
-                    const key = getKey(symbol, interval)
+                    const key = getKey(symbol, interval, options?.tag)
 
-                    // if (options?.debug)
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, key)
+                    if (options?.debug)
+                        console.log("🚀 ~ f ~ candlesList:", candlesList?.length, key)
 
 
                     const klines = candlesList.map(k => ({
@@ -209,12 +211,10 @@ export async function GetKlineHistory(interval: Intervals,
                         c: parseFloat(k[4]),
                         v: parseFloat(k[5]),
                         // turnover: parseFloat(k[6]),
-                        // confirm: true,
                     })).reverse()
 
 
 
-                    //todo  // if (!isNoisyMarket(klines)) {
                     klines.forEach(kline => {
                         updateHistory(key, kline, { limit, omitIndicators: options?.omitIndicators })
                     })
@@ -319,8 +319,6 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
                     const key = getKey(symbol, interval)
 
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
-
 
                     const klines = candlesList.map(k => ({
                         t: parseFloat(k[0]),
@@ -330,17 +328,12 @@ export async function GetKlineHistoryForTest(interval: Intervals,
                         c: parseFloat(k[4]),
                         v: parseFloat(k[5]),
                         // turnover: parseFloat(k[6]),
-                        // confirm: true,
                     })).filter((e) => e.c)
-                    //todo  // if (!isNoisyMarket(klines)) {
+
                     klines.forEach(kline => {
                         updateHistory(key, kline, { limit: 3000, backTest: true })
                     })
-                    // console.log("🚀 ~ f ~ candlesList:", candlesList?.length, symbol)
 
-                    // }        else {
-                    // updateMonitoredSymbol(monitoredSymbols.filter(s => s !== key))
-                    // }
 
                 }
 

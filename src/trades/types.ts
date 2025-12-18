@@ -10,12 +10,8 @@ export interface TradeValues {
   symbol?: string;
   sellingQty?: number;
   // entryPrice?: number,,
-  orderId?: string;
-  sellOrderId?: string
   triggerPrice?: number;
   orderStatus?: orderTopic["data"][number]["orderStatus"];
-  slId?: string;
-  /*   tpId?: string; */
   timedOut?: boolean;
   brokeEven?: boolean
   highestPrice?: number
@@ -26,6 +22,7 @@ export interface TradeValues {
   unfilledTime?: number,
   entryPosition?: {
     ts: number;
+    takeProfit?: number
     size: number;
     LastSL: number;
     entry: number;

@@ -3,7 +3,7 @@
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { WsOptions } from "./config";
-import { floorToStep } from "utils";
+import { floorToStep, getSymbol } from "utils";
 import { instruments } from "api";
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
@@ -35,17 +35,17 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
 }
 
 export default {
-  placeMarketOrder: async function (params: { symbol: string, qty: number }) {
-    const { qty } = prepareOrder(params.symbol, 0, params.qty,)
-    console.info("🚀 ~ qty: placeMarketOrder", qty)
-    console.info("🚀 ~ params.qty: placeMarketOrder", params.qty)
+  placeMarketOrder: async function (params: { key: string, qty: number }) {
     try {
+      const symbol = getSymbol(params.key)
+      const { qty } = prepareOrder(symbol, 0, params.qty,)
       const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
         orderType: 'Market',
-        symbol: params.symbol,
+        symbol,
         side: "Buy",
         qty: qty.toString(),
+        orderLinkId: `${params.key}.${Date.now()}`,
         // triggerDirection: 1,
         timeInForce: "IOC",
         // price: params.closePrice.toString()
@@ -83,21 +83,22 @@ export default {
       process.exit()
     }
   },
-  placeTakeProfit: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
+  placeTakeProfit: async function (params: { key: string, quantity: number, triggerPrice: number }) {
     try {
-      const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
-      console.info(`placeTakeProfit price: ${price}`);
-      console.info(`placeTakeProfit qty: ${qty}`);
+      const symbol = getSymbol(params.key)
+
+      const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
 
       const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
-        symbol: params.symbol,
+        symbol,
         orderType: 'Market',
         side: "Sell",
         orderFilter: "StopOrder",
         qty: qty.toString(),
         triggerPrice: price.toString(),
         triggerDirection: 1,
+        orderLinkId: `${params.key}.tp`,
         // timeInForce: "GTC"
       })
       console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
@@ -109,20 +110,20 @@ export default {
       await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
     }
   },
-  placeStopLoss: async function (params: { symbol: string, quantity: number, triggerPrice: number }) {
+  placeStopLoss: async function (params: { key: string, quantity: number, triggerPrice: number }) {
     try {
-      const { price, qty } = prepareOrder(params.symbol, params.triggerPrice, params.quantity)
-      console.info(`price: ${price}`);
-      console.info(`qty: ${qty}`);
+      const symbol = getSymbol(params.key)
+      const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
 
       const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
-        symbol: params.symbol,
+        symbol,
         orderType: 'Market',
         side: "Sell",
         orderFilter: "StopOrder",
         qty: qty.toString(),
         triggerPrice: price.toString(),
+        orderLinkId: `${params.key}.sl`,
         triggerDirection: 2,
         // timeInForce: "GTC"
       })
@@ -136,13 +137,14 @@ export default {
       process.exit(1)
     }
   },
-  amendOrder: async function (params: { symbol: string, sellOrderId: string, nextSL: number }) {
-    const { price: newSL } = prepareOrder(params.symbol, params.nextSL, 0)
+  amendOrder: async function (params: { key: string, nextSL: number }) {
     try {
+      const symbol = getSymbol(params.key)
+      const { price: newSL } = prepareOrder(symbol, params.nextSL, 0)
       const order = await new RestClientV5(WsOptions).amendOrder({
         category: "spot",
-        symbol: params.symbol,
-        orderId: params.sellOrderId,
+        symbol,
+        orderLinkId: `${params.key}.${Date.now()}.sl`,
         triggerPrice: newSL.toString(),
       })
       console.info(`amend order order: ${JSON.stringify(order)}`);
@@ -154,12 +156,13 @@ export default {
       await traderBoy().send(`error amendOrder:   ${error.retMsg}`)
     }
   },
-  cancelOrder: async function (params: { symbol: string, orderId: string }) {
+  cancelOrder: async function (params: { key: string, sellOrderLinkId: string }) {
     try {
+      const symbol = getSymbol(params.key)
       const order = await new RestClientV5(WsOptions).cancelOrder({
         category: "spot",
-        symbol: params.symbol,
-        orderId: params.orderId,
+        symbol,
+        orderLinkId: params.sellOrderLinkId,
         orderFilter: "StopOrder",
       })
       console.info(`cancel order: ${JSON.stringify(order)}`);
@@ -170,17 +173,19 @@ export default {
 
     }
   },
-  exit: async function (params: { symbol: string, qty: number }) {
+  exit: async function (params: { key: string, qty: number }) {
     console.info("kill-switch exit, selling all")
+    const symbol = getSymbol(params.key)
 
     try {
-      const { qty } = prepareOrder(params.symbol, 0, params.qty)
+      const { qty } = prepareOrder(symbol, 0, params.qty)
 
       const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
-        symbol: params.symbol,
+        symbol: symbol,
         side: "Sell",
         orderType: "Market",
+        orderLinkId: `${params.key}.${Date.now()}.sell`,
         // timeInForce:"IOC",
         qty: qty.toString(),
       })

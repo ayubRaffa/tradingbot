@@ -128,7 +128,7 @@ export function addDeleteAfter(list: string[], value: string, deleteAfter: numbe
   }
 }
 
-export function getKey(symbol: string, interval: string) { return `${interval}.${symbol}` }
+export function getKey(symbol: string, interval: string, tag?: string) { return `${interval}.${symbol}${tag ? "." + tag : ""}` }
 export function getSymbol(key: string) { return key.split(".")[1] }
 export function getInterval(key: string) { return key.split(".")[0] }
 
@@ -307,7 +307,7 @@ export function findKeyInMap<K, V>(
   return undefined;
 }
 
-export function sleepUntilOneMinuteBefore(targets: number[]) {//[0, 15, 30, 45]true quarter-hour marks
+export function sleepUntilNOneMinuteBefore(targets: number[], n: number) {//[0, 15, 30, 45]true quarter-hour marks
   const now = new Date();
 
   const minute = now.getMinutes();
@@ -322,7 +322,7 @@ export function sleepUntilOneMinuteBefore(targets: number[]) {//[0, 15, 30, 45]t
   }
 
   // final target minute = one minute before the quarter
-  const targetMinute = nextQuarter - 1;
+  const targetMinute = nextQuarter - n;
 
   // compute delay
   const minutesToWait = targetMinute - minute - 1;
@@ -330,7 +330,21 @@ export function sleepUntilOneMinuteBefore(targets: number[]) {//[0, 15, 30, 45]t
     minutesToWait * 60_000 +
     (60 - second) * 1000 -
     ms;
+  console.log("🚀 ~ sleepUntilNOneMinuteBefore ~ delay:", delay)
 
   return new Promise(resolve => setTimeout(resolve, delay));
+}
+
+
+export function sizeDivider(s: number): number {
+  if (s >= 60) {
+    return 100;
+  } else if (s <= 1) {
+    return 20;
+  } else {
+    // Calculate the percentage increase based on x
+    const percentage = 20 + (s - 1) * 2;
+    return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
+  }
 }
 

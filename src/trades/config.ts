@@ -25,9 +25,9 @@ export const default_Conf = {
     MIN_LOST_PER_TRADE_PCT: 0.5,
     // SIZE_MULTI: 1, // 100% of the total size
     EXCHANGE_FEE: 0.001,
-    MAX_POSITION_HOLD: 1000 * 60 * 60,
-    TIMEOUT_CANDLE_COUNT: 1, //one candle
+    MAX_POSITION_HOLD: 1000 * 60 * 60 * 4,
+    TIMEOUT_CANDLE_COUNT: 3,
     MIN_SIZE: 2,//2 usdt
-    MAX_SIZE: 50,// usdt
+    MAX_SIZE: 500,// usdt
     Window_S: 45 //in second
 };

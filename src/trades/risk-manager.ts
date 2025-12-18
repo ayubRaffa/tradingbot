@@ -2,7 +2,7 @@ import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getInterval, getSymbol } from "utils";
+import { addObjectToFile, getInterval, getSymbol, sizeDivider } from "utils";
 import { default_Conf, WsOptions } from "./config";
 import { coinsMap } from "candles_Process";
 import { subscribeToKlines, unsubscribeFromKlines } from "api";
@@ -49,7 +49,6 @@ const resetTradingHelpers = () => { tradingHelpers = { sendAlert2: null, extraTi
 
 export const tradesState = new Map<string, TradeValues>()
 
-// export let tradedInstrument: TradeValues | null = null;
 
 export const trade = (key: string) => {
   const tradeState = tradesState.get(key)
@@ -71,12 +70,12 @@ export const trade = (key: string) => {
       loadStrategyConfigurations(strategy);
 
       const lastHistory = coin[coin.length - 1];
-      const { k: { h, c, o }, inds: { atr } } = lastHistory
+      const { k, inds } = lastHistory
 
       if (!entry) {
-        const EntryData = await decideEntry(c, h, Math.abs(c - o), atr);
+        const EntryData = await decideEntry(k.c, inds.atr, +interval);
         if (!EntryData) return;
-        const { entry, size, stop /*  Tp */, xPercent } = EntryData;
+        const { entry, size, stop, takeProfit, xPercent } = EntryData;
         const ts = Date.now();
 
 
@@ -89,13 +88,14 @@ export const trade = (key: string) => {
             LastSL: stop.sl,
             size,
             xPercent,
+            takeProfit,
             ts,
           },
           strategy: strategy_conf.strategy,
         })
       }
       else {
-        const xPercent = atr / c * 100 * strategy_conf.X_PERCENT_Multiple
+        const xPercent = inds.atr / k.c * 100 * strategy_conf.X_PERCENT_Multiple
         const stop = computeSteppedSL(entry, entry, xPercent)
         tradesState.set(key, {
           orderStatus: "Filled",
@@ -153,14 +153,15 @@ export const trade = (key: string) => {
       if (interval !== "1")
         unsubscribeFromKlines([symbol], interval)
       resetTradingHelpers()
-      // clearTradeTout()
+        // clearTradeTout()
 
 
-      if (tradeState?.slId)
-        orders.cancelOrder({
-          symbol,
-          orderId: tradeState.slId,
-        });
+        ;[`${key}.tp`, `${key}.sl`].forEach(id => {
+          orders.cancelOrder({
+            key,
+            sellOrderLinkId: id
+          });
+        })
 
       // const { trend, isErr } = await BtcTrend();
 
@@ -215,25 +216,25 @@ export const AvailableBalance = async (b?: number) => {
 //   traderBoy().send(`m: ${m}`);
 //   return m
 // };
-async function CalcMaxSize() {
-  // const multiple = strategy_conf.SIZE_MULTI / 1 //!await sizeDivider()
-  const balance = await AvailableBalance()
+async function CalcMaxSize(interval: number) {
+
+  const multiplier = await sizeDivider(interval) / 100
+  const balance = await AvailableBalance() * multiplier
   return Math.min(balance, strategy_conf.MAX_SIZE);
 
 }
 
 export async function decideEntry(
   currentPrice: number,
-  high: number,
-  priceChange: number,
-  atr: number
+  atr: number,
+  interval: number
 ) {
 
   const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, EXCHANGE_FEE, X_PERCENT_Multiple, MIN_SIZE } = strategy_conf;
 
   // const riskPct = strategy_conf.RISK_CAPITAL * 100; // qte willing to loss every trade
 
-  const maxSize = await CalcMaxSize();
+  const maxSize = await CalcMaxSize(interval);
 
   const entry = currentPrice// + atr * 0.05; // + priceChange * 0.1
   const atrPct = atr / currentPrice * 100
@@ -245,6 +246,7 @@ export async function decideEntry(
   const size = maxSize * (1 - EXCHANGE_FEE)
   //const size = Math.min(dollarRisk / risk, maxSize) * (1 - EXCHANGE_FEE);
   // const Tp = (1 + ON_TAKE_PROFIT) * currentPrice
+  const tp = currentPrice * (1 + xPercent / 100)
 
   if (size < MIN_SIZE) {
     await traderBoy().send(`error: size<minSize maxSize:${maxSize}, size:${size}`);
@@ -252,12 +254,11 @@ export async function decideEntry(
   }
 
   return {
-    active: true,
     entry,
-    partialTake: true,
     risk,
     stop,
     size,
+    takeProfit: tp,
     xPercent /*  Tp */,
   };
 }

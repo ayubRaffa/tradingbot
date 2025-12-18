@@ -3,7 +3,7 @@
  */
 
 
-export type Intervals = "1" | "3" | "5" | "15" | "30" | "60" | "240" | "720" | "D" | "W"
+export type Intervals = "1" | "3" | "5" | "15" | "30" | "60" | "120" | "240" | "720" | "D" | "W"
 
 
 export interface OHLC {

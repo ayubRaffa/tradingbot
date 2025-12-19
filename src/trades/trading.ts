@@ -9,7 +9,7 @@ import {
   tradesState,
   tradingHelpers,
 } from "./risk-manager";
-import {  getInterval, getKey, getMinutes, getSymbol } from "../utils";
+import { getKey, getKeySects, getMinutes } from "../utils";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
 import { coinsMap } from "candles_Process";
@@ -33,7 +33,8 @@ export const initializePrivateWebSocket = () => {
         res as executionTopic
       ).data[0];
       if (side === "Buy") {
-        trade(getKey(getSymbol(orderLinkId), getInterval(orderLinkId)))
+        const k = getKeySects(orderLinkId)
+        trade(getKey(k.symbol, k.interval))
           .update({
             triggerPrice: +execPrice,
             orderStatus: "Filled",
@@ -44,9 +45,14 @@ export const initializePrivateWebSocket = () => {
     }
     if (res.topic === "order") {
       const { orderStatus, side, cumExecValue, avgPrice, orderLinkId } = (res as orderTopic).data[0];
+      const k = getKeySects(orderLinkId)
       if (side === "Sell" && orderStatus === "Filled") {
-        trade(getKey(getSymbol(orderLinkId), getInterval(orderLinkId)))
-          .Kill({ sellValue: +cumExecValue, price: +avgPrice });
+        trade(getKey(k.symbol, k.interval))
+          .Kill({
+            sellValue: +cumExecValue,
+            price: +avgPrice,
+            ...(k.tag && { exitReason: k.tag })
+          });
       }
     }
   })
@@ -117,7 +123,7 @@ export async function handleTickers(res: tickersTopic) {
       const qty = Math.min(accumulatedSizes * lastPrice, entryPosition.size);
 
       if (qty < strategy_conf.MIN_SIZE)
-        return trade(key).Kill({ exitReason: `low liquidity size:${entryPosition.size * lastPrice} accumulatedSizesValue:${accumulatedSizes * lastPrice} ${symbol} x ${entryPosition.xPercent}` })
+        return trade(key).Kill({ exitReason: `low liquidity size:${entryPosition.size * lastPrice} accumulatedSizesValue:${accumulatedSizes * lastPrice} ${key} x ${entryPosition.xPercent}` })
 
 
 
@@ -148,7 +154,7 @@ export async function handleTickers(res: tickersTopic) {
   }
 
   if (orderStatus === "Filled") {
-    traderBoy().send(`executeTrade ${symbol} at ${triggerPrice} after ${unfilledTime} s , ${strategy}`)
+    traderBoy().send(`executeTrade ${key} at ${triggerPrice} after ${unfilledTime} s , ${strategy}`)
 
     orders.placeStopLoss({
       key,
@@ -215,7 +221,7 @@ export async function handleTickers(res: tickersTopic) {
         });
         trade(key).update({
           orderStatus: "idle",
-          exitReason: `exit do to spike surge higher than ${inds.atr / k.c * 7.5 * 100} %: ${symbol}, past price ${lastPrice}`
+          exitReason: `exit do to spike surge higher than ${inds.atr / k.c * 7.5 * 100} %: ${key}, past price ${lastPrice}`
         })
       }
 
@@ -242,7 +248,7 @@ export async function handleTickers(res: tickersTopic) {
         //   orderStatus,
         // })
         if (be)
-          traderBoy().send(`brokeEven: ${symbol}`);
+          traderBoy().send(`brokeEven: ${key}`);
       }
       //*exit if price fall before break even
       if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
@@ -277,7 +283,7 @@ export async function handleTickers(res: tickersTopic) {
         trade(key).update({
           orderStatus: "idle",
           timedOut: true,
-          exitReason: `symbol: ${symbol} timedOut ${getMinutes()}`
+          exitReason: `${key} timedOut ${getMinutes()}`
         })
       } else {
         tradingHelpers.extraTime += 1000 * 60 * +interval * 2;

@@ -98,13 +98,13 @@ async function startBackTesting(nextMin: number, slice: string) {
                 diff: 1,
                 xPercent: 10
             })
-            // computeResults(c, subjectIndexStart, {
-            //     diff: 2,
-            //     xPercent: 10
-            // })
             computeResults(c, subjectIndexStart, {
-                diff: 0.5,
-                xPercent: 5
+                diff: 2,
+                xPercent: 15
+            })
+            computeResults(c, subjectIndexStart, {
+                diff: 1,
+                xPercent: 15
             })
         })
     }
@@ -128,7 +128,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     const results = ResultsState.get(key)
 
     results[candidate.str] ||= {
-        s: candidate.str || "azer",
+        s: candidate.str,
         BE: 0,
         SL: 0,
         // TS: 0,
@@ -194,7 +194,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     ; (async function () {
 
-        const pages = 15
+        const pages = 20
 
         for (let p = pages; p >= 0; p--) {
 

@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { BOT_CONFIG } from './config';
+import { BOT_CONFIG, intervals } from './config';
 // import { plot, green, blue, red, } from "asciichart";
 
 /**
@@ -132,6 +132,10 @@ export function getKey(symbol: string, interval: string, tag?: string) { return 
 export function getSymbol(key: string) { return key.split(".")[1] }
 export function getInterval(key: string) { return key.split(".")[0] }
 
+export function getKeySects(key: string) {
+  const [interval, symbol, tag] = key.split(".")
+  return { interval, symbol, tag }
+}
 
 let timeoutId: NodeJS.Timeout | null = null;
 let count = 0
@@ -335,16 +339,4 @@ export function sleepUntilNOneMinuteBefore(targets: number[], n: number) {//[0, 
   return new Promise(resolve => setTimeout(resolve, delay));
 }
 
-
-export function sizeDivider(s: number): number {
-  if (s >= 60) {
-    return 100;
-  } else if (s <= 1) {
-    return 20;
-  } else {
-    // Calculate the percentage increase based on x
-    const percentage = 20 + (s - 1) * 2;
-    return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
-  }
-}
 

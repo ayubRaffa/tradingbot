@@ -45,7 +45,7 @@ export default {
         symbol,
         side: "Buy",
         qty: qty.toString(),
-        orderLinkId: `${params.key}.${Date.now()}`,
+        orderLinkId: params.key,
         // triggerDirection: 1,
         timeInForce: "IOC",
         // price: params.closePrice.toString()
@@ -53,7 +53,8 @@ export default {
         // triggerPrice: price.toString()
       })
       console.log("🚀 ~ placeOrder ~ order:", order)
-      if (!order.result?.orderId) throw order
+      if (!order.result?.orderId)
+        return 
 
       return order.result.orderId
     } catch (error) {
@@ -144,7 +145,7 @@ export default {
       const order = await new RestClientV5(WsOptions).amendOrder({
         category: "spot",
         symbol,
-        orderLinkId: `${params.key}.${Date.now()}.sl`,
+        orderLinkId: `${params.key}.sl`,
         triggerPrice: newSL.toString(),
       })
       console.info(`amend order order: ${JSON.stringify(order)}`);
@@ -185,7 +186,7 @@ export default {
         symbol: symbol,
         side: "Sell",
         orderType: "Market",
-        orderLinkId: `${params.key}.${Date.now()}.sell`,
+        orderLinkId: `${params.key}.sell`,
         // timeInForce:"IOC",
         qty: qty.toString(),
       })

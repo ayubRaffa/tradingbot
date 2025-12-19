@@ -64,7 +64,6 @@ export function updateHistory(
         ma: {
           e: {
             s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.inds?.ma.e.s),
-            // m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.indicators?.ma.e.m),
           },
           ka: {
             l: KamaL,

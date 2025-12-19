@@ -2,7 +2,7 @@ import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getInterval, getSymbol, sizeDivider } from "utils";
+import { addObjectToFile, getInterval, getSymbol } from "utils";
 import { default_Conf, WsOptions } from "./config";
 import { coinsMap } from "candles_Process";
 import { subscribeToKlines, unsubscribeFromKlines } from "api";
@@ -182,7 +182,7 @@ export const trade = (key: string) => {
         // btcMarket: !isErr && ema.medium < ema.medium || trend === "bearish"
       } as typeof tradeState);
 
-      const reason = options?.exitReason || tradeState?.exitReason || "conditional stop hit"
+      const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
 
       tradesState.delete(key);
       traderBoy().send(reason);
@@ -298,7 +298,17 @@ export function computeSteppedSL(
 
 }
 
-
+export function sizeDivider(s: number): number {
+  if (s >= 60) {
+    return 100;
+  } else if (s <= 1) {
+    return 25;
+  } else {
+    // Calculate the percentage increase based on x
+    const percentage = 25 + (s - 1) * 2.25;
+    return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
+  }
+}
 
 export function MaxTp(i: number) {
   switch (i) {

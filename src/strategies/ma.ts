@@ -10,6 +10,8 @@ import { traderBoy } from "alerts/telegram"
 
 export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
 
+
+
     try {
 
         const [lastHistory, secondHistory] = candlesHistory.slice(-2).reverse()
@@ -22,6 +24,7 @@ export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsSta
                 && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.l)
         ) {
 
+            // return "stuff"
 
             const interval = getInterval(key)
             const symbol = getSymbol(key)
@@ -44,9 +47,10 @@ export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsSta
             if (
                 lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o
                 && lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
-                && lastMediumFrameCandle.ha.c - lastMediumFrameCandle.ha.o >
-                prevMediumFrameCandle.ha.c - prevMediumFrameCandle.ha.o
+                // && lastMediumFrameCandle.ha.c - lastMediumFrameCandle.ha.o >
+                // prevMediumFrameCandle.ha.c - prevMediumFrameCandle.ha.o
             ) {
+
 
 
                 const { high } = intervals[interval]
@@ -62,12 +66,11 @@ export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsSta
                     .slice(-2)
                 coinsMap.delete(getKey(symbol, high, "temp"))
 
-
                 if (
-                    lastHighFrameCandle.k.c > lastHighFrameCandle.k.o &&
-                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
-                    && lastHighFrameCandle.ha.c - lastHighFrameCandle.ha.o >
-                    prevHighFrameCandle.ha.c - prevHighFrameCandle.ha.o
+                    lastHighFrameCandle.k.c > lastHighFrameCandle.k.o
+                    && lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+                    // && lastHighFrameCandle.ha.c - lastHighFrameCandle.ha.o >
+                    // prevHighFrameCandle.ha.c - prevHighFrameCandle.ha.o
 
                 ) {
                     await traderBoy().send(`
@@ -91,10 +94,70 @@ export async function KamaV2Strategy(key: string, candlesHistory: InstrumentsSta
                         lastHighFrameCandle.k:${JSON.stringify(lastHighFrameCandle.k)}
                         prevHighFrameCandle.k:${JSON.stringify(prevHighFrameCandle.k)}
                         `)
-                    return "movingAverageX_KAMA_87"
+                    return "movingAverageX_KAMA_less_87"
 
                 }
 
+                if (
+                    lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
+                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+                    && lastHighFrameCandle.k.h - lastHighFrameCandle.k.c
+                    < lastHighFrameCandle.k.c - lastHighFrameCandle.k.o
+                ) {
+                    await traderBoy().send(`
+                             match  ${key}
+                        interval: ${interval}
+
+                        medium :${medium}
+                    t :${new Date(lastMediumFrameCandle.k.t)}
+                        lastMediumFrameCandle.ha:${JSON.stringify(lastMediumFrameCandle.ha)}
+                        prevMediumFrameCandle.ha:${JSON.stringify(prevMediumFrameCandle.ha)}
+
+                        lastMediumFrameCandle.k:${JSON.stringify(lastMediumFrameCandle.k)}
+                        prevMediumFrameCandle.k:${JSON.stringify(prevMediumFrameCandle.k)}
+
+
+                        high: ${high}
+                    t :${new Date(lastHighFrameCandle.k.t)}
+                      lastHighFrameCandle.ha:${JSON.stringify(lastHighFrameCandle.ha)}
+                        prevHighFrameCandle.ha:${JSON.stringify(prevHighFrameCandle.ha)}
+
+                        lastHighFrameCandle.k:${JSON.stringify(lastHighFrameCandle.k)}
+                        prevHighFrameCandle.k:${JSON.stringify(prevHighFrameCandle.k)}
+                        `)
+                    return "movingAverageX_KAMA_less_8A-W"
+
+                }
+
+
+                if (lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c &&
+                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o
+                    && lastHighFrameCandle.ha.o < lastHighFrameCandle.k.c
+                ) {
+                    await traderBoy().send(`
+                             match  ${key}
+                        interval: ${interval}
+
+                        medium :${medium}
+                    t :${new Date(lastMediumFrameCandle.k.t)}
+                        lastMediumFrameCandle.ha:${JSON.stringify(lastMediumFrameCandle.ha)}
+                        prevMediumFrameCandle.ha:${JSON.stringify(prevMediumFrameCandle.ha)}
+
+                        lastMediumFrameCandle.k:${JSON.stringify(lastMediumFrameCandle.k)}
+                        prevMediumFrameCandle.k:${JSON.stringify(prevMediumFrameCandle.k)}
+
+
+                        high: ${high}
+                    t :${new Date(lastHighFrameCandle.k.t)}
+                      lastHighFrameCandle.ha:${JSON.stringify(lastHighFrameCandle.ha)}
+                        prevHighFrameCandle.ha:${JSON.stringify(prevHighFrameCandle.ha)}
+
+                        lastHighFrameCandle.k:${JSON.stringify(lastHighFrameCandle.k)}
+                        prevHighFrameCandle.k:${JSON.stringify(prevHighFrameCandle.k)}
+                        `)
+                    return "movingAverageX_KAMA_less_8A-+"
+
+                }
                 // if (
                 //     lastHighFrameCandle.k.c > lastHighFrameCandle.k.o
                 //     && lastHighFrameCandle.ha.c > prevHighFrameCandle.ha.c

@@ -104,7 +104,7 @@ export async function AnalyzeKline(intervals: string[]) {
     const entries = Array.from(coinsMap.entries())
       .filter(([key, c]) => {
         if (!intervals.includes(getInterval(key))) return false
-
+        // if (key.includes("1.")) return false
         // if (!key.includes("1")) {
         //     console.log(c[c.length - 1].inds)
         //     console.log(c[c.length - 1].k)

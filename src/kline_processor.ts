@@ -53,7 +53,7 @@ export function processKlineRawData(res): string | null {
         .filter((int) => int !== "1")
         .forEach((int) => {
           (async function () {
-            await sleep(+int > 5 ? 4000 : 2000)
+            await sleep(+int <= 5 ? 4000 : 2000)
             const s = symbol
             const i = int
             const k = getKey(s, i)
@@ -103,21 +103,10 @@ export async function AnalyzeKline(intervals: string[]) {
 
     const entries = Array.from(coinsMap.entries())
       .filter(([key, c]) => {
-        if (!intervals.includes(getInterval(key))) return false
-        // if (key.includes("1.")) return false
-        // if (!key.includes("1")) {
-        //     console.log(c[c.length - 1].inds)
-        //     console.log(c[c.length - 1].k)
-        //     console.log(key)
-        // }
-        // if (!c[c.length - 1].inds.atr) {
-        //     console.log("🚀 ~ AnalyzeKline ~ key:", key)
-        //     console.log("🚀 ~ AnalyzeKline ~ c[c.length - 1].inds.atr:", c[c.length - 1].inds)
-        //     console.log("🚀 ~ AnalyzeKline ~ c[c.length - 1].inds.atr:", c[c.length - 1].k)
-        // }
-        return true
-        // const priceChangePct = c[c.length - 1].inds.atr / c[c.length - 1].k.c * 100
-        // return priceChangePct > 0.05
+        if (!intervals.includes(getInterval(key)))
+          return false
+        const priceChangePct = c[c.length - 1].inds.atr / c[c.length - 1].k.c * 100
+        return c[c.length - 1].inds.atr && priceChangePct > 0.07
       })
 
 

@@ -54,7 +54,7 @@ export default {
       })
       console.log("🚀 ~ placeOrder ~ order:", order)
       if (!order.result?.orderId)
-        return 
+        return
 
       return order.result.orderId
     } catch (error) {
@@ -62,26 +62,6 @@ export default {
       await traderBoy().send(`error placeMarketOrder: ${error.retMsg.toString()}`)
       return null
       // process.exit(1)
-    }
-  },
-  FindOrder: async function (params: { orderId: string }) {
-    console.info("🚀 ~ orderId:", params.orderId)
-    try {
-      const response = await new RestClientV5(WsOptions).getHistoricOrders({
-        category: "spot",
-        orderId: params.orderId,
-        // orderFilter: "Order"
-      })
-      console.log("🚀 ~ result:", response.result.list)
-      if (response.result.list.length > 1) {
-        console.log("🚀 ~ response.result.list:", response.result.list.length)
-        process.exit()
-      }
-      return response.result.list[0]
-    } catch (error) {
-      console.error("🚀 ~ FindOrder:", error)
-      await traderBoy().send(`error find order:  ${error.toString()}`)
-      process.exit()
     }
   },
   placeTakeProfit: async function (params: { key: string, quantity: number, triggerPrice: number }) {
@@ -135,7 +115,6 @@ export default {
     } catch (error) {
       console.error(`place sl error: ${error}`);
       await traderBoy().send(`error: placeMarketOrder,  ${error.retMsg}}`)
-      process.exit(1)
     }
   },
   amendOrder: async function (params: { key: string, nextSL: number }) {
@@ -175,7 +154,7 @@ export default {
     }
   },
   exit: async function (params: { key: string, qty: number }) {
-    console.info("kill-switch exit, selling all")
+    console.log(`exit trade ${params.key}`)
     const symbol = getSymbol(params.key)
 
     try {

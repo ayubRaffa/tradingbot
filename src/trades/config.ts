@@ -20,7 +20,8 @@ export const WsOptions = {
 
 export const default_Conf = {
     RISK_CAPITAL: 0.025, // Slightly reduced risk for better drawdown control
-    X_PERCENT_Multiple: 10,
+    X_PERCENT_MULTIPLIER: 10,
+    TAKE_PROFIT_MULTIPLIER: 15,
     MAX_LOST_PER_TRADE_PCT: 4,
     MIN_LOST_PER_TRADE_PCT: 0.5,
     // SIZE_MULTI: 1, // 100% of the total size

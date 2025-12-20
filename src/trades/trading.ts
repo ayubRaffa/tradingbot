@@ -47,11 +47,13 @@ export const initializePrivateWebSocket = () => {
       const { orderStatus, side, cumExecValue, avgPrice, orderLinkId } = (res as orderTopic).data[0];
       const k = getKeySects(orderLinkId)
       if (side === "Sell" && orderStatus === "Filled") {
-        trade(getKey(k.symbol, k.interval))
+        const key = getKey(k.symbol, k.interval)
+
+        trade(key)
           .Kill({
             sellValue: +cumExecValue,
             price: +avgPrice,
-            ...(k.tag && { exitReason: k.tag })
+            ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
           });
       }
     }
@@ -108,15 +110,12 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Unfilled") {
     const unfilledTime = (Date.now() - tradingHelpers.startTime) / 1000
-    if (/* cvdState?.vdEma?.length > 3 &&  unfilledTime > strategy_conf.Window_S*/ lastPrice >= entryPosition.entry) {
-
-
-
+    if (lastPrice >= entryPosition.entry) {
       //* liquidity checks
       const { accumulatedSizes } = await handleOrderBook(
         symbol,
         lastPrice,
-        entryPosition.xPercent / strategy_conf.X_PERCENT_Multiple,
+        entryPosition.xPercent / strategy_conf.X_PERCENT_MULTIPLIER,
         "toBuy",
       )
 
@@ -126,27 +125,19 @@ export async function handleTickers(res: tickersTopic) {
         return trade(key).Kill({ exitReason: `low liquidity size:${entryPosition.size * lastPrice} accumulatedSizesValue:${accumulatedSizes * lastPrice} ${key} x ${entryPosition.xPercent}` })
 
 
-
+      orders.placeMarketOrder({
+        key,
+        qty,
+      });
       trade(key).update({
         orderStatus: "Waiting",
-        // sellOrderLinkIds: [SellLinkId, slSellLinkId, tpSellLinkId],
         entryPosition: {
           ...entryPosition,
           size: qty
         },
         unfilledTime
       });
-      orders.placeMarketOrder({
-        key,
-        qty,
-      });
 
-      //todo manage placeMarketOrder error
-      // if (!orderId) {
-      //   return trade(key).Kill({ exitReason: "placeMarketOrder error" })
-      // } else {
-      //   trade(key).update({ orderId })
-      // }
     }
     else {
       if (tradingHelpers.startTime === 0) tradingHelpers.startTime = Date.now()
@@ -154,7 +145,11 @@ export async function handleTickers(res: tickersTopic) {
   }
 
   if (orderStatus === "Filled") {
-    traderBoy().send(`executeTrade ${key} at ${triggerPrice} after ${unfilledTime} s , ${strategy}`)
+    traderBoy().send(`
+      executeTrade ${key} at ${triggerPrice}
+      tp ${entryPosition.takeProfit}
+      sl ${entryPosition.LastSL}
+      ${strategy}`)
 
     orders.placeStopLoss({
       key,
@@ -179,30 +174,6 @@ export async function handleTickers(res: tickersTopic) {
 
 
     if (brokeEven) {
-      //* exit on ma cross
-      // if (inds.ma.e.s <= inds.ma.ka.s) {
-      //   trade(key).update({
-      //     orderStatus: "idle",
-      //     exitReason: `lower_than_ma exit: ma ${inds.ma.ka.s} kline.c:${k.c}`
-      //   })
-      //   return orders.exit({
-      //     symbol,
-      //     qty: sellingQty
-      //   })
-      // }
-      //* exit on atr * n value
-      // const tp = triggerPrice * (1 + entryPosition.xPercent / 100)
-      // if (lastPrice >= tp) {
-      //    orders.exit({
-      //     symbol,
-      //     qty: sellingQty
-      //   })
-      //   trade(key).update({
-      //     orderStatus: "idle",
-      //     sellOrderId,
-      //     exitReason: `take profit hit ${((tp - triggerPrice) / triggerPrice * 100).toFixed(2)} %, lastPrice: ${lastPrice}: ${symbol}`
-      //   })
-      // }
       if ((lastPrice - entryPosition.entry) / entryPosition.entry >= MaxTp(+interval)) {
         orders.exit({
           key,

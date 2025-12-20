@@ -22,14 +22,12 @@ export function loadStrategyConfigurations(
     case "movingAverageX_KAMA":
       strategy_conf = {
         ...default_Conf,
-        X_PERCENT_Multiple: 10,
         strategy: "movingAverageX_KAMA",
       };
       break;
     default:
       strategy_conf = {
         ...default_Conf,
-        X_PERCENT_Multiple: 10,
         strategy: s,
       };
       break;
@@ -95,7 +93,7 @@ export const trade = (key: string) => {
         })
       }
       else {
-        const xPercent = inds.atr / k.c * 100 * strategy_conf.X_PERCENT_Multiple
+        const xPercent = inds.atr / k.c * 100 * strategy_conf.X_PERCENT_MULTIPLIER
         const stop = computeSteppedSL(entry, entry, xPercent)
         tradesState.set(key, {
           orderStatus: "Filled",
@@ -185,7 +183,7 @@ export const trade = (key: string) => {
       const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
 
       tradesState.delete(key);
-      traderBoy().send(reason);
+      traderBoy().send(`exit: ${reason}`);
     }
   }
 }
@@ -218,7 +216,7 @@ export const AvailableBalance = async (b?: number) => {
 // };
 async function CalcMaxSize(interval: number) {
 
-  const multiplier = await sizeDivider(interval) / 100
+  const multiplier = sizeDivider(interval) / 100
   const balance = await AvailableBalance() * multiplier
   return Math.min(balance, strategy_conf.MAX_SIZE);
 
@@ -230,7 +228,7 @@ export async function decideEntry(
   interval: number
 ) {
 
-  const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, EXCHANGE_FEE, X_PERCENT_Multiple, MIN_SIZE } = strategy_conf;
+  const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, EXCHANGE_FEE, TAKE_PROFIT_MULTIPLIER, X_PERCENT_MULTIPLIER, MIN_SIZE } = strategy_conf;
 
   // const riskPct = strategy_conf.RISK_CAPITAL * 100; // qte willing to loss every trade
 
@@ -238,7 +236,7 @@ export async function decideEntry(
 
   const entry = currentPrice// + atr * 0.05; // + priceChange * 0.1
   const atrPct = atr / currentPrice * 100
-  let xPercent = Math.max(atrPct * X_PERCENT_Multiple, MIN_LOST_PER_TRADE_PCT)
+  let xPercent = Math.max(atrPct * X_PERCENT_MULTIPLIER, MIN_LOST_PER_TRADE_PCT)
   xPercent = Math.min(Math.abs(xPercent), MAX_LOST_PER_TRADE_PCT); //max lost in a trade
   const stop = computeSteppedSL(entry, currentPrice, xPercent);
   const risk = entry - stop.sl;
@@ -246,7 +244,7 @@ export async function decideEntry(
   const size = maxSize * (1 - EXCHANGE_FEE)
   //const size = Math.min(dollarRisk / risk, maxSize) * (1 - EXCHANGE_FEE);
   // const Tp = (1 + ON_TAKE_PROFIT) * currentPrice
-  const tp = currentPrice * (1 + xPercent / 100)
+  const tp = currentPrice + atr * TAKE_PROFIT_MULTIPLIER
 
   if (size < MIN_SIZE) {
     await traderBoy().send(`error: size<minSize maxSize:${maxSize}, size:${size}`);
@@ -277,9 +275,9 @@ export function computeSteppedSL(
   let sl = entryPrice * (1 - x)
 
   // If price has moved up at least x% → move SL to break-even
-  if (currentPrice >= entryPrice * (1 + (x / 2))) {//todo
+  if (currentPrice >= entryPrice * (1 + x)) {//todo
     be = true
-    sl = entryPrice * (1 - (x / 2));
+    sl = entryPrice * (1 - x);
   }
 
 

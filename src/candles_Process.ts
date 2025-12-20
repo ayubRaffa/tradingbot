@@ -34,7 +34,7 @@ export function updateHistory(
 
   const history = coinsMap.get(key);
 
-  if (!KAMA_STORE.has(key))
+  if (!KAMA_STORE.has(key) && !options?.omitIndicators)
     KAMA_STORE.set(key, createDualKAMAState({
       fastS: MA.KA.short.fast,
       fastL: MA.KA.long.fast,

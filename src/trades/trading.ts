@@ -1,7 +1,6 @@
 import { WebsocketClient } from "bybit-api";
 import { executionTopic, orderTopic, Strategies, tickersTopic, walletTopic } from "./types";
 import {
-  AvailableBalance,
   computeSteppedSL,
   MaxTp,
   strategy_conf,
@@ -25,8 +24,8 @@ export const initializePrivateWebSocket = () => {
   if (PrivateWsClient) return
   PrivateWsClient = new WebsocketClient(WsOptions)
   PrivateWsClient.on("update", async (res) => {
-    if (res.topic === "wallet")
-      AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
+    // if (res.topic === "wallet")
+    //   AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
 
     if (res.topic === "execution") {
       const { side, execPrice, execFee, execQty, orderLinkId } = (
@@ -65,7 +64,6 @@ export const initializePrivateWebSocket = () => {
 
 
 export async function handleTickers(res: tickersTopic) {
-  // if (!res || !res.topic || !res.data) return null;
   if (!tradesState.has(res.topic.slice(6))) return;
 
 
@@ -80,29 +78,16 @@ export async function handleTickers(res: tickersTopic) {
   const lastPrice = Number(kline.close ?? kline.c ?? kline[4] ?? 0)
 
 
-  // const tickerData = Array.isArray(res.data) ? res.data[0] : res.data;
-  // if (!tickerData || !tickerData.symbol) return;
-
-  // const symbol = tickerData.symbol as string
-  // const lastPrice = +tickerData.lastPrice
-
-
-  const { entryPosition,
+  const {
+    entryPosition,
     strategy,
     triggerPrice,
     orderStatus,
     sellingQty,
-    symbol: investedS,
     brokeEven,
     timedOut,
-    highestPrice,
-    unfilledTime,
   } = tradesState.get(key);
 
-  if (investedS !== symbol) {
-    traderBoy().send(`investedS!==symbol ${investedS}!==${symbol}`)
-    return
-  }
 
   if (!orderStatus) return;
 
@@ -110,45 +95,50 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Unfilled") {
     const unfilledTime = (Date.now() - tradingHelpers.startTime) / 1000
-    if (lastPrice >= entryPosition.entry) {
-      //* liquidity checks
-      const { accumulatedSizes } = await handleOrderBook(
-        symbol,
-        lastPrice,
-        entryPosition.xPercent / strategy_conf.X_PERCENT_MULTIPLIER,
-        "toBuy",
-      )
+    // if (lastPrice >= entryPosition.entry) {
+    //* liquidity checks
+    const { accumulatedSizes } = await handleOrderBook(
+      symbol,
+      lastPrice,
+      entryPosition.xPercent / strategy_conf.X_PERCENT_MULTIPLIER,
+      "toBuy",
+    )
 
-      const qty = Math.min(accumulatedSizes * lastPrice, entryPosition.size);
+    const qty = Math.min(accumulatedSizes * lastPrice, entryPosition.size);
 
-      if (qty < strategy_conf.MIN_SIZE)
-        return trade(key).Kill({ exitReason: `low liquidity size:${entryPosition.size * lastPrice} accumulatedSizesValue:${accumulatedSizes * lastPrice} ${key} x ${entryPosition.xPercent}` })
+    if (qty < strategy_conf.MIN_SIZE)
+      return trade(key).Kill({
+        exitReason: `
+          ${key}
+          low liquidity size:${entryPosition.size * lastPrice}
+           accumulatedSizesValue:${accumulatedSizes * lastPrice}  xPercent ${entryPosition.xPercent}`
+      })
 
 
-      orders.placeMarketOrder({
-        key,
-        qty,
-      });
-      trade(key).update({
-        orderStatus: "Waiting",
-        entryPosition: {
-          ...entryPosition,
-          size: qty
-        },
-        unfilledTime
-      });
+    orders.placeMarketOrder({
+      key,
+      qty,
+    });
+    trade(key).update({
+      orderStatus: "Waiting",
+      entryPosition: {
+        ...entryPosition,
+        size: qty
+      },
+      unfilledTime
+    });
 
-    }
-    else {
-      if (tradingHelpers.startTime === 0) tradingHelpers.startTime = Date.now()
-    }
+    // }
+    // else {
+    //   if (tradingHelpers.startTime === 0) tradingHelpers.startTime = Date.now()
+    // }
   }
 
   if (orderStatus === "Filled") {
     traderBoy().send(`
       executeTrade ${key} at ${triggerPrice}
-      tp ${entryPosition.takeProfit}
-      sl ${entryPosition.LastSL}
+      xPercent ${entryPosition.xPercent}
+      size ${entryPosition.size}
       ${strategy}`)
 
     orders.placeStopLoss({
@@ -222,16 +212,16 @@ export async function handleTickers(res: tickersTopic) {
           traderBoy().send(`brokeEven: ${key}`);
       }
       //*exit if price fall before break even
-      if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
-        orders.exit({
-          key,
-          qty: sellingQty
-        })
-        trade(key).update({
-          orderStatus: "idle",
-          exitReason: `trailing stop exit: highestPrice ${highestPrice} lastPrice:${lastPrice} x:${entryPosition.xPercent}`
-        })
-      } else if (k.c > (highestPrice || 0)) trade(key).update({ highestPrice: k.c })
+      // if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
+      //   orders.exit({
+      //     key,
+      //     qty: sellingQty
+      //   })
+      //   trade(key).update({
+      //     orderStatus: "idle",
+      //     exitReason: `trailing stop exit: highestPrice ${highestPrice} lastPrice:${lastPrice} x:${entryPosition.xPercent}`
+      //   })
+      // } else if (k.c > (highestPrice || 0)) trade(key).update({ highestPrice: k.c })
     }
 
 

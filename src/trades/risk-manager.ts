@@ -112,8 +112,8 @@ export const trade = (key: string) => {
       try {
         // startPublicTradeTracking([symbol])
         // subscribeToTickers([symbol]);
-        if (interval !== "1")
-          subscribeToKlines([symbol], interval)
+        // if (interval !== "1")
+        //   subscribeToKlines([symbol], interval)
 
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
@@ -142,14 +142,14 @@ export const trade = (key: string) => {
     },
     Kill: async (options: { sellValue?: number, price?: number, exitReason?: string }) => {
       if (!tradeState) {
-        traderBoy().send(`no trade to kill for this kay: ${key} `)
+        traderBoy().send(`no trade to kill for this key: ${key} `)
         return
       }
 
       // unsubscribeFromTickers([symbol]);
       // killPublicTradeTracking([symbol])
-      if (interval !== "1")
-        unsubscribeFromKlines([symbol], interval)
+      // if (interval !== "1")
+      //   unsubscribeFromKlines([symbol], interval)
       resetTradingHelpers()
         // clearTradeTout()
 
@@ -163,22 +163,22 @@ export const trade = (key: string) => {
 
       // const { trend, isErr } = await BtcTrend();
 
-      addObjectToFile("trades", {
-        symbol,
-        exitReason: options?.exitReason || tradeState?.exitReason,
-        brokeEven: tradeState.brokeEven,
-        strategy: tradeState.strategy,
-        timedOut: tradeState.timedOut,
-        unfilledTimeLapse: tradeState.unfilledTime + "s",
-        timeLapse: ((Date.now() - tradeState.entryPosition.ts) / 1000).toFixed(0) + "s",
-        performance: {
-          profitPrt: ((options.price - tradeState.entryPosition.entry) / tradeState.entryPosition.entry * 100).toFixed(2) + " %",
-          XPercent: (tradeState.entryPosition.xPercent).toFixed(2),
-          EntryValue: (tradeState.entryPosition?.size)?.toFixed(2),
-          ExitValue: (options.sellValue)?.toFixed(2),
-        },
-        // btcMarket: !isErr && ema.medium < ema.medium || trend === "bearish"
-      } as typeof tradeState);
+      // addObjectToFile("trades", {
+      //   symbol,
+      //   exitReason: options?.exitReason || tradeState?.exitReason,
+      //   brokeEven: tradeState.brokeEven,
+      //   strategy: tradeState.strategy,
+      //   timedOut: tradeState.timedOut,
+      //   unfilledTimeLapse: tradeState.unfilledTime + "s",
+      //   timeLapse: ((Date.now() - tradeState.entryPosition.ts) / 1000).toFixed(0) + "s",
+      //   performance: {
+      //     profitPrt: ((options.price - tradeState.entryPosition.entry) / tradeState.entryPosition.entry * 100).toFixed(2) + " %",
+      //     XPercent: (tradeState.entryPosition.xPercent).toFixed(2),
+      //     EntryValue: (tradeState.entryPosition?.size)?.toFixed(2),
+      //     ExitValue: (options.sellValue)?.toFixed(2),
+      //   },
+      //   // btcMarket: !isErr && ema.medium < ema.medium || trend === "bearish"
+      // } as typeof tradeState);
 
       const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
 
@@ -190,35 +190,33 @@ export const trade = (key: string) => {
 
 
 
-export const AvailableBalance = async (b?: number) => {
-  if (b) return b;
+export const getBalance = async (b?: number) => {
+  if (b) return { AvailableBalance: b };
   try {
     const res = await new RestClientV5(WsOptions).getWalletBalance({
       accountType: "UNIFIED",
     });
     if (res.retCode !== 0) throw res.retMsg
-    return +res.result.list[0].totalAvailableBalance;
+    return {
+      AvailableBalance: +res.result.list[0].totalAvailableBalance,
+      totalEquity: +res.result.list[0].totalEquity
+    };
   } catch (error) {
     console.error("🚀 ~ AvailableBalance ~ error:", error);
     await traderBoy().send(`error available balance .retMsg: ${error}`);
-    process.exit(1);
+    return { AvailableBalance: 0 }
   }
 };
-// async function sizeDivider() {
-//   const tradesHistory = (await ReadJsonFile("trades") || [])
-//   if (!tradesHistory.length)
-//     return 1
-//   tradesHistory.reverse().push({ brokeEven: true })
-//   const indexOfBE = tradesHistory.findIndex(e => e.brokeEven)
-//   const m = Math.min(indexOfBE * 2 || 1, 8)
-//   traderBoy().send(`m: ${m}`);
-//   return m
-// };
+
 async function CalcMaxSize(interval: number) {
 
+  const { AvailableBalance, totalEquity } = await getBalance()
+
   const multiplier = sizeDivider(interval) / 100
-  const balance = await AvailableBalance() * multiplier
-  return Math.min(balance, strategy_conf.MAX_SIZE);
+
+  const balance = Math.min(totalEquity * multiplier, AvailableBalance, strategy_conf.MAX_SIZE)
+
+  return balance;
 
 }
 
@@ -244,7 +242,7 @@ export async function decideEntry(
   const size = maxSize * (1 - EXCHANGE_FEE)
   //const size = Math.min(dollarRisk / risk, maxSize) * (1 - EXCHANGE_FEE);
   // const Tp = (1 + ON_TAKE_PROFIT) * currentPrice
-  const tp = currentPrice + atr * TAKE_PROFIT_MULTIPLIER
+  const takeProfit = currentPrice + atr * TAKE_PROFIT_MULTIPLIER
 
   if (size < MIN_SIZE) {
     await traderBoy().send(`error: size<minSize maxSize:${maxSize}, size:${size}`);
@@ -256,7 +254,7 @@ export async function decideEntry(
     risk,
     stop,
     size,
-    takeProfit: tp,
+    takeProfit,
     xPercent /*  Tp */,
   };
 }
@@ -277,7 +275,7 @@ export function computeSteppedSL(
   // If price has moved up at least x% → move SL to break-even
   if (currentPrice >= entryPrice * (1 + x)) {//todo
     be = true
-    sl = entryPrice * (1 - x);
+    sl = entryPrice;
   }
 
 
@@ -300,10 +298,10 @@ export function sizeDivider(s: number): number {
   if (s >= 60) {
     return 100;
   } else if (s <= 1) {
-    return 25;
+    return 20;
   } else {
     // Calculate the percentage increase based on x
-    const percentage = 25 + (s - 1) * 2.25;
+    const percentage = 20 + (s - 1) * 2.25;
     return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
   }
 }
@@ -319,7 +317,7 @@ export function MaxTp(i: number) {
     case 15:
       return 0.06
     default:
-      return 0.05
+      return 0.07
       break;
   }
 }

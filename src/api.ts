@@ -4,7 +4,7 @@
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
-import { Intervals, TickerData } from './types';
+import { BollingerBand, Intervals, OHLCT, TickerData } from './types';
 import { updateHistory } from './candles_Process';
 import { getKey, limitConcurrency, ReadJsonFile } from './utils';
 import { traderBoy } from './alerts/telegram';
@@ -31,19 +31,9 @@ export const wsEventHandlers = {
         if (!res.topic) { console.error('no topic'); return };
         if (res.topic.startsWith("kline")) {
             await handleTickers(res)
-            if ((/\.1\./).test(res.topic))
-                handleKlineUpdate(res);
+            // if ((/\.1\./).test(res.topic))
+            handleKlineUpdate(res);
         }
-        // if (res.topic.startsWith("publicTrade")) handlePublicTrade2(res);
-        // if (res.topic.startsWith("tickers")) {
-        //     resetTimeout(100, async () => {
-        //         if (processTicker) {
-        //             processTicker = false
-        //             await handleTickers(res)
-        //             processTicker = true
-        //         }
-        //     }, true)
-        // };
     },
 
     message: (message) => {
@@ -65,6 +55,31 @@ export const wsEventHandlers = {
     }
 };
 
+export function computeBollingerBand(
+    candles: OHLCT[],
+    period: number,
+    stdDevMultiplier = 2
+): BollingerBand | null {
+    if (candles.length < period) {
+        return
+    };
+
+    const slice = candles.slice(-period);
+    const closes = slice.map(c => c.c);
+
+    const sma = closes.reduce((a, b) => a + b, 0) / period;
+
+    const variance =
+        closes.reduce((sum, c) => sum + Math.pow(c - sma, 2), 0) / period;
+    const stdDev = Math.sqrt(variance);
+
+    return {
+        sma,
+        upper: sma + stdDevMultiplier * stdDev,
+        lower: sma - stdDevMultiplier * stdDev,
+    };
+}
+
 /**
  * Initializes WebSocket connection for Kline data
  */
@@ -78,9 +93,10 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 
     return wsClient;
 }
-export async function getSymbols(backTesting?: boolean): Promise<TickerData[]> {
+export async function getSymbols(backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
     if (backTesting) {
         const symbols = await ReadJsonFile("symbols") as string[]
+        if (minimal) symbols.slice(-5)
         console.log("🚀 ~ getSymbols ~ symbols:", symbols)
         monitoredSymbols = symbols
         return
@@ -209,7 +225,7 @@ export async function GetKlineHistory(interval: Intervals,
                         h: parseFloat(k[2]),
                         l: parseFloat(k[3]),
                         c: parseFloat(k[4]),
-                        v: parseFloat(k[5]),
+                        // v: parseFloat(k[5]),
                         // turnover: parseFloat(k[6]),
                     })).reverse()
 

@@ -3,12 +3,13 @@
  */
 
 
-import { KAMA_STORE } from 'candles_Process';
-import { DualKAMAState, OHLC, OHLCVT, SingleKAMAState } from './types';
+// import { KAMA_STORE } from 'candles_Process';
+import { tripleKAMAMap } from 'candles_Process';
+import { DualKAMAState, OHLC, OHLCT, SingleKAMAState, TripleKAMAState } from './types';
 
 
 
-export function toHeikenAshy(candles: OHLCVT[]): OHLC {
+export function toHeikenAshy(candles: OHLCT[]): OHLC {
   if (candles.length === 0) throw new Error("No candle data");
 
   const prevCandles = [...candles].slice(-10)
@@ -62,7 +63,7 @@ export function calculateEMA(data: number[], period: number): number[] {
 
 
 export function getEMA(
-  ohlc: OHLCVT[],
+  ohlc: OHLCT[],
   length: number,
   prevEMA?: number
 ): number {
@@ -89,7 +90,7 @@ export function getEMA(
 }
 
 
-export function calculateATR_Wilders(kline: OHLCVT[], period = 14): number {
+export function calculateATR_Wilders(kline: OHLCT[], period = 14): number {
   if (kline.length < period + 1) {
     console.log("🚀 ~ calculateATR_Wilders ~ kline.length:", kline.length)
     return null
@@ -122,70 +123,153 @@ export function calculateATR_Wilders(kline: OHLCVT[], period = 14): number {
 }
 
 
-export function createDualKAMAState({
-  cS, cL,
-  fastS, slowS,
-  fastL, slowL,
-  sameAlpha = false,
-  useLog = false
-}): DualKAMAState {
+// export function createDualKAMAState({
+//   cS, cL,
+//   fastS, slowS,
+//   fastL, slowL,
+//   sameAlpha = false,
+//   useLog = false
+// }): DualKAMAState {
 
-  const fastSC_S = 2 / (fastS + 1);
-  const slowSC_S = 2 / (slowS + 1);
+//   const fSC_S = 2 / (fastS + 1);
+//   const sSC_S = 2 / (slowS + 1);
 
-  const fastLFinal = sameAlpha ? fastS : fastL;
-  const slowLFinal = sameAlpha ? slowS : slowL;
+//   const fastLFinal = sameAlpha ? fastS : fastL;
+//   const slowLFinal = sameAlpha ? slowS : slowL;
 
-  const fastSC_L = 2 / (fastLFinal + 1);
-  const slowSC_L = 2 / (slowLFinal + 1);
+//   const fSC_L = 2 / (fastLFinal + 1);
+//   const sSC_L = 2 / (slowLFinal + 1);
 
-  const createK = (c: number, fastSC: number, slowSC: number): SingleKAMAState => ({
-    c,
-    fSC: fastSC,
-    sSC: slowSC,
-    lK: undefined,
-    prices: []
-  });
+//   const createK = (c: number, fSC: number, sSC: number): SingleKAMAState => ({
+//     c,
+//     fSC: fSC,
+//     sSC: sSC,
+//     lK: undefined,
+//     prices: []
+//   });
 
-  return {
-    s: createK(cS, fastSC_S, slowSC_S),
-    l: createK(cL, fastSC_L, slowSC_L),
-    log: useLog
-  };
-}
-function updateSingleKAMA(state: SingleKAMAState, price: number, useLog: boolean) {
-  const src = useLog ? Math.log(price) : price;
+//   return {
+//     s: createK(cS, fSC_S, sSC_S),
+//     l: createK(cL, fSC_L, sSC_L),
+//     log: useLog
+//   };
+// }
+// function updateSingleKAMA(state: SingleKAMAState, price: number, useLog: boolean) {
+//   const src = useLog ? Math.log(price) : price;
 
-  state.prices.push(src);
-  if (state.prices.length > state.c + 1) state.prices.shift();
+//   state.prices.push(src);
+//   if (state.prices.length > state.c + 1) state.prices.shift();
 
-  // first tick → initialize
-  if (state.lK === undefined) {
-    state.lK = src;
-    return useLog ? Math.exp(src) : src;
+//   // first tick → initialize
+//   if (state.lK === undefined) {
+//     state.lK = src;
+//     return useLog ? Math.exp(src) : src;
+//   }
+
+//   const arr = state.prices;
+//   const len = arr.length;
+
+//   const change = Math.abs(arr[len - 1] - arr[Math.max(0, len - 1 - state.c)]);
+
+//   let vol = 0;
+//   for (let i = 1; i < len; i++) vol += Math.abs(arr[i] - arr[i - 1]);
+
+//   const er = vol !== 0 ? change / vol : 0;
+//   const sc = Math.pow(er * (state.fSC - state.sSC) + state.sSC, 2);
+
+//   state.lK = state.lK + sc * (src - state.lK);
+
+//   return useLog ? Math.exp(state.lK) : state.lK;
+// }
+// export function nextDualKAMA(key: string, price: number) {
+//   const state = KAMA_STORE.get(key);
+//   if (!state) throw new Error(`KAMA state not found: ${key}`);
+
+//   return {
+//     KamaS: updateSingleKAMA(state.s, price, state.log),
+//     KamaL: updateSingleKAMA(state.l, price, state.log)
+//   };
+// }
+
+
+function updateSingleKAMA(
+  state: SingleKAMAState,
+  price: number,
+  useLog: boolean
+): number | null {
+  const p = useLog ? Math.log(price) : price
+
+  state.prices.push(p)
+  if (state.prices.length > state.er + 1) {
+    state.prices.shift()
   }
 
-  const arr = state.prices;
-  const len = arr.length;
+  if (state.prices.length < state.er + 1) {
+    state.prev = p
+    return null
+  }
 
-  const change = Math.abs(arr[len - 1] - arr[Math.max(0, len - 1 - state.c)]);
+  const change = Math.abs(
+    state.prices[state.prices.length - 1] -
+    state.prices[0]
+  )
 
-  let vol = 0;
-  for (let i = 1; i < len; i++) vol += Math.abs(arr[i] - arr[i - 1]);
+  let volatility = 0
+  for (let i = 1; i < state.prices.length; i++) {
+    volatility += Math.abs(
+      state.prices[i] - state.prices[i - 1]
+    )
+  }
 
-  const er = vol !== 0 ? change / vol : 0;
-  const sc = Math.pow(er * (state.fSC - state.sSC) + state.sSC, 2);
+  const er = volatility === 0 ? 0 : change / volatility
+  const sc =
+    Math.pow(er * (state.fSC - state.sSC) + state.sSC, 2)
 
-  state.lK = state.lK + sc * (src - state.lK);
+  if (state.k === null) {
+    state.k = p
+  } else {
+    state.k = state.k + sc * (p - state.k)
+  }
 
-  return useLog ? Math.exp(state.lK) : state.lK;
+  state.prev = p
+  return useLog ? Math.exp(state.k) : state.k
 }
-export function nextDualKAMA(key: string, price: number) {
-  const state = KAMA_STORE.get(key);
-  if (!state) throw new Error(`KAMA state not found: ${key}`);
+
+export function createTripleKAMAState({
+  p1,
+  p2,
+  p3,
+  useLog = false,
+}: {
+  p1: { fast: number; slow: number; er: number }
+  p2: { fast: number; slow: number; er: number }
+  p3: { fast: number; slow: number; er: number }
+  useLog?: boolean
+}): TripleKAMAState {
+  const create = (p: { fast: number; slow: number; er: number }): SingleKAMAState => ({
+    k: null,
+    prev: null,
+    fSC: 2 / (p.fast + 1),
+    sSC: 2 / (p.slow + 1),
+    er: p.er,
+    prices: [],
+  })
 
   return {
-    KamaS: updateSingleKAMA(state.s, price, state.log),
-    KamaL: updateSingleKAMA(state.l, price, state.log)
-  };
+    k1: create(p1),
+    k2: create(p2),
+    k3: create(p3),
+    useLog,
+  }
+}
+
+export function nextTripleKAMA(key: string, price: number) {
+  const state = tripleKAMAMap.get(key)
+  if (!state) return null
+
+  return {
+    kama1: updateSingleKAMA(state.k1, price, state.useLog),
+    kama2: updateSingleKAMA(state.k2, price, state.useLog),
+    kama3: updateSingleKAMA(state.k3, price, state.useLog),
+  }
 }

@@ -14,7 +14,7 @@ export async function handleKlineUpdate(res) {
   if (!is.includes(closedInterval)) is.push(closedInterval)
 
 
-  resetTimeout((1000), () => {
+  resetTimeout((500), () => {
     AnalyzeKline(is)
     is.length = 0
   })

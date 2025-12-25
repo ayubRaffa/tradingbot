@@ -3,22 +3,23 @@
  */
 
 export const BOT_CONFIG = {
-  MINIMUM_VOLUME: 100_000, // Increased to $1M turnover to ensure high liquidity
-  MAX_MONITORED_SYMBOLS: 1111, // Reduced to focus on top symbols
+  MINIMUM_VOLUME: 100_000,
+  MAX_MONITORED_SYMBOLS: 1111,
   KLINE_INTERVALS: ['1', '3', '5', '15', '30', '60'],
-  BACK_TEST_INTERVAL: "5",
-  LIMIT_HISTORY: 300,
-  INDICATORS_AVAILABLE_AT: 24,
-  INDICATORS_MAX_LOOkUP: 36,
+  BACK_TEST_INTERVAL: "1",
+  LIMIT_HISTORY: 500,
+  INDICATORS_AVAILABLE_AT: 35,
+  INDICATORS_MAX_LOOkUP: 5,
   MA: {
     E: {
-      // long: 100,
-      medium: 25,
-      short: 5
+      long: 35,
+      medium: 20,
+      short: 7
     },
     KA: {
-      long: { fast: 12, slow: 30, length: 24 },
-      short: { fast: 3, slow: 30, length: 10 },
+      long: { fast: 6, slow: 30, length: 10 },
+      medium: { fast: 4, slow: 30, length: 10 },
+      short: { fast: 2, slow: 30, length: 10 },
     }
   },
 } as const

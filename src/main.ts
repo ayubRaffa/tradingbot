@@ -7,7 +7,7 @@ import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstrument
 import { getSymbols } from './api';
 import { traderBoy } from './alerts/telegram';
 import { initializePrivateWebSocket, killAllTrades } from 'trades/trading';
-import { sleepUntilNOneMinuteBefore } from 'utils';
+import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 
 const ENV_NODE = process.env.ENV_NODE
@@ -17,7 +17,7 @@ const ENV_NODE = process.env.ENV_NODE
  */
 async function startMonitoring(): Promise<void> {
   try {
-    console.info('🚀 Starting Kline Breakout Monitor...\n');
+    console.info('🚀 Starting Kline  Monitor...\n');
 
     // Get initial symbols
     await getSymbols();
@@ -29,17 +29,20 @@ async function startMonitoring(): Promise<void> {
 
     await loadCoinsInstruments();
 
+    await sleepUntilNOneMinuteBefore([0, 15, 30, 45 ], 2)
+
+
     // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
     initializePrivateWebSocket()
 
-    await sleepUntilNOneMinuteBefore([0/* , 15, 30, 45 */], 2)
 
     for (let index = BOT_CONFIG.KLINE_INTERVALS.length - 1; index >= 0; index--) {
       const i = BOT_CONFIG.KLINE_INTERVALS[index];
 
       console.log("🚀 ~ startMonitoring ~ i:", i)
       // fetch history candles
+      await sleep(200)
       await GetKlineHistory(i, { debug: true, maxC: ENV_NODE === "dev" ? 5 : 1 })
       traderBoy().send(`  interval:${i}  ${monitoredSymbols.length}    `)
       // Subscribe to streams

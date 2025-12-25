@@ -4,16 +4,16 @@ import { BOT_CONFIG } from "config";
 import { Strategies } from "trades/types";
 import { InstrumentsState, Intervals } from "types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
-import { movingAverage_Kama2Strategy } from "./strategies";
+import { movingAverage_KamaStrategy, movingAverageStrategy } from "./strategies";
 
 const { INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP, BACK_TEST_INTERVAL } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1765730988752
+const baseDate = 1766242347115
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
 
-type r = Record<string, { s: string, BE?: number, SL?: number, none?: number, Above?: number, AboveNn: number,/*  TS: number,  */params: object }>
+type r = Record<string, { s: string, BE?: number, SL?: number, none?: number, params: object }>
 
 const ResultsState = new Map<string, r>()
 
@@ -24,11 +24,11 @@ const lengthForTest = historyLength - INDICATORS_AVAILABLE_AT - INDICATORS_MAX_L
 
 console.log('🚀 Starting back Monitor...\n');
 
-async function fetchHistory(page: number = 0): Promise<boolean> {
+async function fetchHistory(page: number, minimal: boolean): Promise<boolean> {
     try {
 
         // Get initial symbols
-        await getSymbols(true);
+        await getSymbols(true, minimal);
 
 
         // fetch history candles
@@ -67,23 +67,25 @@ async function startBackTesting(nextMin: number, slice: string) {
     }
     const subjectIndexStart = -lengthForTest + nextMin
 
-    for await (const [key, c] of entries) {
+    for (const [key, c] of entries) {
         const subject = c.slice(0, subjectIndexStart)
         const symbol = getSymbol(key)
 
-        if (!subject.length) {
+        if (!subject.length)
             continue
-        }
-        if (!subject[subject.length - INDICATORS_MAX_LOOkUP]?.inds) {
+
+        if (!subject[subject.length - INDICATORS_MAX_LOOkUP]?.inds)
             continue
-        }
-
-        const s = await movingAverage_Kama2Strategy(symbol, subject)
 
 
 
-        if (s.length)
+        const s = await movingAverage_KamaStrategy(symbol, subject)
+        s.push(...(await movingAverageStrategy(symbol, subject)))
+
+        if (s.length && s[0])
             s.forEach(e => { Candidates.push({ str: e, symbol }) });
+
+
 
         (["1", "3", "5", "15", "30", "60", "720", "D", "240"] as Intervals[]).filter(e => e !== BACK_TEST_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
@@ -95,12 +97,12 @@ async function startBackTesting(nextMin: number, slice: string) {
     if (Candidates.length) {
         Candidates.map(c => {
             computeResults(c, subjectIndexStart, {
-                diff: 1,
+                diff: 1.5,
                 xPercent: 10
             })
             computeResults(c, subjectIndexStart, {
-                diff: 2,
-                xPercent: 15
+                diff: 1,
+                xPercent: 10
             })
             computeResults(c, subjectIndexStart, {
                 diff: 1,
@@ -131,11 +133,8 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
         s: candidate.str,
         BE: 0,
         SL: 0,
-        // TS: 0,
-        Above: 0,
         none: 0,
         params,
-        AboveNn: 0
     }
 
     const history = entries.find(e => e[0] === getKey(candidate.symbol, BACK_TEST_INTERVAL))[1]
@@ -168,15 +167,15 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
         //     .slice(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
         //     .find((e) => !e.indicators?.ma?.ka?.s))
 
-        const crossBackClose = futureCandles
-            .slice(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
-            .find((e) => e.inds.ma.e.s < e.inds.ma.ka.s)
-            ?.k.c
+        // const crossBackClose = futureCandles
+        //     .slice(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
+        //     .find((e) => e.inds.ma.e.s < e.inds.ma.ka.s)
+        //     ?.k.c
 
-        if (!crossBackClose)
-            results[candidate.str].AboveNn++
-        else if (crossBackClose > exitCandle.k.c)
-            results[candidate.str].Above++
+        // if (!crossBackClose)
+        //     results[candidate.str].AboveNn++
+        // else if (crossBackClose > exitCandle.k.c)
+        //     results[candidate.str].Above++
     } else {
 
         // const candles = futureCandles.slice(0, futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
@@ -193,17 +192,18 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
     ; (async function () {
+        const pages = 10
 
-        const pages = 20
+        const { MA: { E, KA } } = BOT_CONFIG
 
         for (let p = pages; p >= 0; p--) {
 
-            const key = `${baseDate}_${p}_${BACK_TEST_INTERVAL}_${BOT_CONFIG.MA.KA.short.fast}_${BOT_CONFIG.MA.KA.short.slow}_${BOT_CONFIG.MA.KA.short.length}`
+            const key = `${baseDate}_${p}_${BACK_TEST_INTERVAL}_${KA.short.fast}_${KA.long.fast}_${KA.long.slow}_${KA.long.length}_${KA.short.length}_${E.medium}_${E.short}`
 
             console.log("p", p)
             let data = (await ReadJsonFile(key))
             if (!data) {
-                await fetchHistory(p)
+                await fetchHistory(p, true)
                 await addObjectToFile(key, Array.from(coinsMap.entries()))
                 data = (await ReadJsonFile(key))
             }

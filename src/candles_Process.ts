@@ -3,10 +3,12 @@ import {
   calculateATR_Wilders,
   toHeikenAshy,
   getEMA,
-  createDualKAMAState,
-  nextDualKAMA,
+  createTripleKAMAState,
+  nextTripleKAMA,
+  // createDualKAMAState,
+  // nextDualKAMA,
 } from "./indicators";
-import { DualKAMAState, InstrumentsState, KlineAlert, OHLCVT } from "./types";
+import { DualKAMAState, InstrumentsState, KlineAlert, OHLCT, TripleKAMAState } from "./types";
 
 const { MA, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 
@@ -15,12 +17,13 @@ export const coinsMap = new Map<string, InstrumentsState[]>();
 export const klineAlerts = new Map<string, KlineAlert>();
 
 // Global container for all KAMA states (per instrument, per timeframe, etc.)
-export const KAMA_STORE = new Map<string, DualKAMAState>();
+// export const KAMA_STORE = new Map<string, DualKAMAState>();
+export const tripleKAMAMap = new Map<string, TripleKAMAState>()
 
 
 export function updateHistory(
   key: string,
-  kline: OHLCVT,
+  kline: OHLCT,
   options?: {
     omitIndicators?: boolean,
     limit?: number,
@@ -34,15 +37,24 @@ export function updateHistory(
 
   const history = coinsMap.get(key);
 
-  if (!KAMA_STORE.has(key) && !options?.omitIndicators)
-    KAMA_STORE.set(key, createDualKAMAState({
-      fastS: MA.KA.short.fast,
-      fastL: MA.KA.long.fast,
-      slowS: MA.KA.short.slow,
-      slowL: MA.KA.long.slow,
-      cS: MA.KA.short.length,
-      cL: MA.KA.long.length,
-      useLog: false
+  if (!tripleKAMAMap.has(key) && !options?.omitIndicators)
+    tripleKAMAMap.set(key, createTripleKAMAState({
+      p1: {
+        er: MA.KA.short.length,
+        fast: MA.KA.short.fast,
+        slow: MA.KA.short.slow
+      },
+      p2: {
+        er: MA.KA.medium.length,
+        fast: MA.KA.medium.fast,
+        slow: MA.KA.medium.slow
+      },
+      p3: {
+        er: MA.KA.long.length,
+        fast: MA.KA.long.fast,
+        slow: MA.KA.long.slow
+      },
+
     }));
 
 
@@ -51,23 +63,24 @@ export function updateHistory(
     const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
     const { c, h, l, o } = kline
-    const { KamaL, KamaS } = nextDualKAMA(key, (c + h + l + o) / 4);
+    const { kama1, kama2, kama3 } = nextTripleKAMA(key, (c + h + l + o) / 4);
 
 
     history.push({
       k: kline,
       ha: toHeikenAshy(klinesHistory),
       inds: {
-        // er50: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 50),
-        // er35: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 35),
         atr: calculateATR_Wilders(klinesHistory),
         ma: {
           e: {
             s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.inds?.ma.e.s),
+            l: getEMA(klinesHistory, MA.E.long, history[history.length - 1]?.inds?.ma.e.l),
+            m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.inds?.ma.e.m),
           },
           ka: {
-            l: KamaL,
-            s: KamaS
+            l: kama3,
+            m: kama2,
+            s: kama1
           },
         },
       }

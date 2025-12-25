@@ -1,12 +1,14 @@
-import { OHLCVT } from './types';
+import { OHLCT } from './types';
 import { updateHistory, coinsMap } from './candles_Process';
 import { getInterval, getKey, sleep } from './utils';
 import { handleKlineUpdate } from 'Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { KamaV2Strategy } from './strategies/ma';
+import { movingAverageStrategy, reversedEmaStrategy } from './strategies/ma';
 import { BOT_CONFIG } from 'config';
 import { Strategies } from 'trades/types';
+import { kamaV2Strategy, reversedKamaV2Strategy, } from 'strategies/kama';
+import { Market, ZeroTradesAvg } from 'regime';
 
 
 const Candidates: { str: Strategies["name"], key: string }[] = []
@@ -33,13 +35,13 @@ export function processKlineRawData(res): string | null {
       return null
     }
 
-    const klineData: OHLCVT = {
+    const klineData: OHLCT = {
       t: Number(kline.end || kline.t || kline[0] || 0),
       o: Number(kline.open ?? kline.o ?? kline[1] ?? 0),
       h: Number(kline.high ?? kline.h ?? kline[2] ?? 0),
       l: Number(kline.low ?? kline.l ?? kline[3] ?? 0),
       c: Number(kline.close ?? kline.c ?? kline[4] ?? 0),
-      v: Number(kline.volume ?? kline.v ?? kline[5] ?? 0),
+      // v: Number(kline.volume ?? kline.v ?? kline[5] ?? 0),
       // turnover: kline?.turnover,
       // confirm: Boolean(kline.confirm),
     };
@@ -53,10 +55,10 @@ export function processKlineRawData(res): string | null {
         .filter((int) => int !== "1")
         .forEach((int) => {
           (async function () {
-            await sleep(+int <= 5 ? 4000 : 2000)
             const s = symbol
             const i = int
             const k = getKey(s, i)
+            await sleep(+i <= 5 ? 3000 : 1500)
             const c = () => {
               const state = coinsMap.get(k)
               const state1m = coinsMap.get(getKey(s, "1"))
@@ -70,16 +72,13 @@ export function processKlineRawData(res): string | null {
                       low: state1m.slice(-i).sort((a, b) => a.k.l - b.k.l)[0].k.l,
                       open: state[state.length - 1].k.c,
                       end: state1m[state1m.length - 1].k.t,
-                      volume: state1m.slice(-i).reduce((s, c) => s + c.k.v, 0),
+                      // volume: state1m.slice(-i).reduce((s, c) => s + c.k.v, 0),
                       confirm: true
                     }
                   ]
                 })
               } catch (error) {
-                console.error("🚀 ~ processKlineRawData ~ error:", error)
-                console.log("🚀 ~ c ~ state:", state)
-                console.log(k)
-                console.log(i)
+                traderBoy().send(`🚀 ~ processKlineRawData ~ error: ${error?.message} k${k}`)
 
               }
             }
@@ -105,19 +104,28 @@ export async function AnalyzeKline(intervals: string[]) {
       .filter(([key, c]) => {
         if (!intervals.includes(getInterval(key)))
           return false
-        const priceChangePct = c[c.length - 1].inds.atr / c[c.length - 1].k.c * 100
-        return c[c.length - 1].inds.atr && priceChangePct > 0.07
+        // if (ZeroTradesAvg(c.map(e => e.k), 14) >= 8 / 10)
+        //   return false
+        if (!c[c.length - 1].inds.atr)
+          return false
+        const priceChangePct = (c[c.length - 1].inds.atr / c[c.length - 1].k.c) * 100
+        return priceChangePct > 0.05
       })
 
 
     console.info(`entries.length: ${entries.length} `);
 
 
-    for await (const [key, c] of entries) {
+    for (const [key, c] of entries) {
+      const s = await reversedKamaV2Strategy(key, c)
+        || await reversedEmaStrategy(key, c)
+      // || await movingAverageStrategy(key, c)
+      // || await kamaV2Strategy(key, c)
 
-      const s = await KamaV2Strategy(key, c)
-
-      if (s) Candidates.push({ str: s, key });
+      if (s) {
+        Candidates.push({ str: s, key });
+        console.log(s, key)
+      }
 
     }
     if (Candidates.length)

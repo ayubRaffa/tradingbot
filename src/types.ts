@@ -12,7 +12,7 @@ export interface OHLC {
   l: number;
   c: number;// Whether the candle is closed
 }
-export interface OHLCVT extends OHLC { v: number, t: number }
+export interface OHLCT extends OHLC { t: number }
 
 
 
@@ -71,11 +71,12 @@ export interface indicators {
     // },
     ka: {
       s: number,
-      l: number
+      l: number,
+      m: number
     }
     e: {
-      // m: number,
-      // l: number,
+      m: number,
+      l: number,
       s: number,
     },
     // sm: {
@@ -94,21 +95,36 @@ export interface indicators {
 export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
 
 export interface InstrumentsState {
-  k: OHLCVT,
+  k: OHLCT,
   inds?: indicators,
   ha?: OHLC
 }
 
-export interface SingleKAMAState {
-  c: number;
-  fSC: number;
-  sSC: number;
-  lK: number | undefined;
-  prices: number[];
-}
+// export interface SingleKAMAState {
+//   c: number;
+//   fSC: number;
+//   sSC: number;
+//   lK: number | undefined;
+//   prices: number[];
+// }
 
 export interface DualKAMAState {
   s: SingleKAMAState;
   l: SingleKAMAState;
   log: boolean;
+}
+export interface SingleKAMAState {
+  k: number | null
+  prev: number | null
+  fSC: number
+  sSC: number
+  er: number
+  prices: number[]
+}
+
+export interface TripleKAMAState {
+  k1: SingleKAMAState
+  k2: SingleKAMAState
+  k3: SingleKAMAState
+  useLog: boolean
 }

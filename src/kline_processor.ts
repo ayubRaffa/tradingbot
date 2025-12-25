@@ -4,11 +4,9 @@ import { getInterval, getKey, sleep } from './utils';
 import { handleKlineUpdate } from 'Handlers';
 import { ExecuteTrade } from './trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { movingAverageStrategy, reversedEmaStrategy } from './strategies/ma';
 import { BOT_CONFIG } from 'config';
 import { Strategies } from 'trades/types';
-import { kamaV2Strategy, reversedKamaV2Strategy, } from 'strategies/kama';
-import { Market, ZeroTradesAvg } from 'regime';
+import { movingAverageX_Strategy } from 'strategies/ma';
 
 
 const Candidates: { str: Strategies["name"], key: string }[] = []
@@ -117,13 +115,14 @@ export async function AnalyzeKline(intervals: string[]) {
 
 
     for (const [key, c] of entries) {
-      const s = await reversedKamaV2Strategy(key, c)
-        || await reversedEmaStrategy(key, c)
+      const s = await movingAverageX_Strategy(key, c)
+        // || await reversedEmaStrategy(key, c)
       // || await movingAverageStrategy(key, c)
       // || await kamaV2Strategy(key, c)
 
       if (s) {
         Candidates.push({ str: s, key });
+        traderBoy().send(`${s} , ${key}`)
         console.log(s, key)
       }
 

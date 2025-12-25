@@ -33,6 +33,7 @@ export const initializePrivateWebSocket = () => {
       ).data[0];
       if (side === "Buy") {
         const k = getKeySects(orderLinkId)
+        traderBoy().send(`executed, ${orderLinkId}`)
         trade(getKey(k.symbol, k.interval))
           .update({
             triggerPrice: +execPrice,
@@ -44,16 +45,21 @@ export const initializePrivateWebSocket = () => {
     }
     if (res.topic === "order") {
       const { orderStatus, side, cumExecValue, avgPrice, orderLinkId } = (res as orderTopic).data[0];
-      const k = getKeySects(orderLinkId)
-      if (side === "Sell" && orderStatus === "Filled") {
+      if (side === "Sell") {
+        const k = getKeySects(orderLinkId)
         const key = getKey(k.symbol, k.interval)
+        if (orderStatus === "Filled")
+          trade(key)
+            .Kill({
+              sellValue: +cumExecValue,
+              price: +avgPrice,
+              ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
+            });
+        else if (orderStatus === "Rejected")
+          traderBoy().send(`order rejected:
+                            ${key}
+                            data: ${JSON.stringify(res[0])}`)
 
-        trade(key)
-          .Kill({
-            sellValue: +cumExecValue,
-            price: +avgPrice,
-            ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
-          });
       }
     }
   })
@@ -94,9 +100,10 @@ export async function handleTickers(res: tickersTopic) {
 
 
   if (orderStatus === "Unfilled") {
-    const unfilledTime = (Date.now() - tradingHelpers.startTime) / 1000
+    // const unfilledTime = (Date.now() - tradingHelpers.startTime) / 1000
     // if (lastPrice >= entryPosition.entry) {
     //* liquidity checks
+    traderBoy().send(`unfilled state ${key}`)
     const { accumulatedSizes } = await handleOrderBook(
       symbol,
       lastPrice,
@@ -114,19 +121,19 @@ export async function handleTickers(res: tickersTopic) {
            accumulatedSizesValue:${accumulatedSizes * lastPrice}  xPercent ${entryPosition.xPercent}`
       })
 
-
-    orders.placeMarketOrder({
-      key,
-      qty,
-    });
     trade(key).update({
       orderStatus: "Waiting",
       entryPosition: {
         ...entryPosition,
         size: qty
       },
-      unfilledTime
+      // unfilledTime
     });
+    orders.placeMarketOrder({
+      key,
+      qty,
+    });
+
 
     // }
     // else {
@@ -136,7 +143,7 @@ export async function handleTickers(res: tickersTopic) {
 
   if (orderStatus === "Filled") {
     traderBoy().send(`
-      executeTrade ${key} at ${triggerPrice}
+      filled ${key} at ${triggerPrice}
       xPercent ${entryPosition.xPercent}
       size ${entryPosition.size}
       ${strategy}`)

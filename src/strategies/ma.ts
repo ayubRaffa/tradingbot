@@ -1,90 +1,11 @@
-import { Strategies } from "trades/types"
-import { GetKlineHistory } from "../api"
-import { coinsMap } from "../candles_Process"
-import { InstrumentsState } from "../types"
-import { getKey, getKeySects } from "../utils"
-import { intervals } from "config"
 import { traderBoy } from "alerts/telegram"
+import { Strategies } from "trades/types"
+import { InstrumentsState } from "types"
+import { HigherFrames } from "./base"
 
+export async function movingAverageX_Strategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
 
-
-
-export async function movingAverageStrategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
-
-
-    try {
-
-        const [lastHistory, secondHistory] = candlesHistory.slice(-2).reverse()
-
-
-
-        //* golden cross accrued
-        if ((lastHistory.inds.ma.e.s > lastHistory.inds.ma.e.m
-            && secondHistory.inds.ma.e.s < secondHistory.inds.ma.e.m)
-        ) {
-
-
-
-            const { interval, symbol } = getKeySects(key)
-
-
-            const { medium } = intervals[interval]
-            await GetKlineHistory(medium, {
-                symbols: [symbol],
-                UnConfirmed: true,
-                limit: 10,
-                omitIndicators: true,
-                tag: "temp",
-            })
-            const [prevMediumFrameCandle, lastMediumFrameCandle] = coinsMap
-                .get(getKey(symbol, medium, "temp"))
-                .slice(-2)
-            coinsMap.delete(getKey(symbol, medium, "temp"))
-
-
-
-
-            if (
-                lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o &&
-                lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
-            ) {
-
-
-                const { high } = intervals[interval]
-                await GetKlineHistory(high, {
-                    symbols: [symbol],
-                    UnConfirmed: true,
-                    limit: 10,
-                    omitIndicators: true,
-                    tag: "temp"
-                })
-                const [lastHighFrameCandle] = coinsMap
-                    .get(getKey(symbol, high, "temp"))
-                    .slice(-1)
-                coinsMap.delete(getKey(symbol, high, "temp"))
-
-
-
-                if (
-                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
-                    lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 4) {
-                    return 'movingAverageX_s/m_H4'
-                }
-
-            }
-
-        }
-        return null
-
-    } catch (error) {
-        console.error('Error handling movingAverageXStrategy:', error.message);
-        traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)
-        return null
-
-    }
-}
-export async function reversedEmaStrategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
-
+    let match: string = null
 
     try {
 
@@ -92,183 +13,84 @@ export async function reversedEmaStrategy(key: string, candlesHistory: Instrumen
 
 
 
-        //* golden cross accrued
-        if ((lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m
-            && secondHistory.inds.ma.e.s > secondHistory.inds.ma.e.m)
-        ) {
+        //* Kama cross accrued
+        if (
+            (lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.l
+                && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.l)
+        )
+            match = await HigherFrames("kama_s/l", key, lastHistory)
 
 
+        if (
+            (lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.m
+                && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.m)
+        )
+            match = await HigherFrames("kama_s/m", key, lastHistory)
 
-            const { interval, symbol } = getKeySects(key)
-
-
-            const { medium } = intervals[interval]
-            await GetKlineHistory(medium, {
-                symbols: [symbol],
-                UnConfirmed: true,
-                limit: 10,
-                omitIndicators: true,
-                tag: "temp",
-            })
-            const [prevMediumFrameCandle, lastMediumFrameCandle] = coinsMap
-                .get(getKey(symbol, medium, "temp"))
-                .slice(-2)
-            coinsMap.delete(getKey(symbol, medium, "temp"))
+        /* //* Kama cross reversed
+        if (
+            (lastHistory.inds.ma.ka.s > lastHistory.inds.ma.ka.l
+                && secondHistory.inds.ma.ka.s < secondHistory.inds.ma.ka.l)
+        )
+            match = await HigherFrames("kama_s/l", key, lastHistory)
 
 
+        if (
+            (lastHistory.inds.ma.ka.s > lastHistory.inds.ma.ka.m
+                && secondHistory.inds.ma.ka.s < secondHistory.inds.ma.ka.m)
+        )
+            match = await HigherFrames("kama_s/m", key, lastHistory) */
+
+        if (
+            (lastHistory.inds.ma.ka.m < lastHistory.inds.ma.ka.l
+                && secondHistory.inds.ma.ka.m > secondHistory.inds.ma.ka.l)
+        )
+            match = await HigherFrames("kama_m/l", key, lastHistory)
 
 
-            if (
-                lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o &&
-                lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
-            ) {
+        //* ema cross
+        if (
+            (lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.l
+                && secondHistory.inds.ma.e.s > secondHistory.inds.ma.e.l)
+        )
+            match = await HigherFrames("ema_s/l", key, lastHistory)
 
 
-                const { high } = intervals[interval]
-                await GetKlineHistory(high, {
-                    symbols: [symbol],
-                    UnConfirmed: true,
-                    limit: 10,
-                    omitIndicators: true,
-                    tag: "temp"
-                })
-                const [lastHighFrameCandle] = coinsMap
-                    .get(getKey(symbol, high, "temp"))
-                    .slice(-1)
-                coinsMap.delete(getKey(symbol, high, "temp"))
+        if (
+            (lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m
+                && secondHistory.inds.ma.e.s > secondHistory.inds.ma.e.m)
+        )
+            match = await HigherFrames("ema_s/m", key, lastHistory)
 
+        /*  //* ema cross reversed
+         if (
+             (lastHistory.inds.ma.e.s > lastHistory.inds.ma.e.l
+                 && secondHistory.inds.ma.e.s < secondHistory.inds.ma.e.l)
+         )
+             match = await HigherFrames("ema_s/l_rev", key, lastHistory)
+ 
+ 
+         if (
+             (lastHistory.inds.ma.e.s > lastHistory.inds.ma.e.m
+                 && secondHistory.inds.ma.e.s < secondHistory.inds.ma.e.m)
+         )
+             match = await HigherFrames("ema_s/m_rev", key, lastHistory) */
 
-
-                if (
-                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
-                    lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 4) {
-                    return 'reversedMA_X_s/m_H4'
-                }
-
-            }
-
-        }
-        if ((lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.l
-            && secondHistory.inds.ma.e.s > secondHistory.inds.ma.e.l)
-        ) {
-
-
-
-            const { interval, symbol } = getKeySects(key)
-
-
-            const { medium } = intervals[interval]
-            await GetKlineHistory(medium, {
-                symbols: [symbol],
-                UnConfirmed: true,
-                limit: 10,
-                omitIndicators: true,
-                tag: "temp",
-            })
-            const [prevMediumFrameCandle, lastMediumFrameCandle] = coinsMap
-                .get(getKey(symbol, medium, "temp"))
-                .slice(-2)
-            coinsMap.delete(getKey(symbol, medium, "temp"))
+        if (
+            (lastHistory.inds.ma.e.m < lastHistory.inds.ma.e.l
+                && secondHistory.inds.ma.e.m > secondHistory.inds.ma.e.l)
+        )
+            match = await HigherFrames("ema_m/l", key, lastHistory)
 
 
 
 
-            if (
-                lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o &&
-                lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
-            ) {
-
-
-                const { high } = intervals[interval]
-                await GetKlineHistory(high, {
-                    symbols: [symbol],
-                    UnConfirmed: true,
-                    limit: 10,
-                    omitIndicators: true,
-                    tag: "temp"
-                })
-                const [lastHighFrameCandle] = coinsMap
-                    .get(getKey(symbol, high, "temp"))
-                    .slice(-1)
-                coinsMap.delete(getKey(symbol, high, "temp"))
-
-
-
-                if (
-                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
-                    lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 4) {
-
-
-                    return 'reversedMA_X_s/l_H4'
-                }
-
-            }
-
-        }
-        if ((lastHistory.inds.ma.e.m < lastHistory.inds.ma.e.l
-            && secondHistory.inds.ma.e.m > secondHistory.inds.ma.e.l)
-        ) {
-
-
-
-            const { interval, symbol } = getKeySects(key)
-
-
-            const { medium } = intervals[interval]
-            await GetKlineHistory(medium, {
-                symbols: [symbol],
-                UnConfirmed: true,
-                limit: 10,
-                omitIndicators: true,
-                tag: "temp",
-            })
-            const [prevMediumFrameCandle, lastMediumFrameCandle] = coinsMap
-                .get(getKey(symbol, medium, "temp"))
-                .slice(-2)
-            coinsMap.delete(getKey(symbol, medium, "temp"))
-
-
-
-
-            if (
-                lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o &&
-                lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
-            ) {
-
-
-                const { high } = intervals[interval]
-                await GetKlineHistory(high, {
-                    symbols: [symbol],
-                    UnConfirmed: true,
-                    limit: 10,
-                    omitIndicators: true,
-                    tag: "temp"
-                })
-                const [lastHighFrameCandle] = coinsMap
-                    .get(getKey(symbol, high, "temp"))
-                    .slice(-1)
-                coinsMap.delete(getKey(symbol, high, "temp"))
-
-
-
-                if (
-                    lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
-                    lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 4) {
-
-
-                    return 'reversedMA_X_m/l_H4'
-                }
-
-            }
-
-        }
-
-
-        return null
+        return match
 
     } catch (error) {
         console.error('Error handling movingAverageXStrategy:', error.message);
         traderBoy().send(`error movingAverageXStrategy: ${error.toString()}`)
+        // console.log(candlesHistory.length, symbol)
         return null
 
     }

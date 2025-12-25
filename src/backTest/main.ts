@@ -4,7 +4,7 @@ import { BOT_CONFIG } from "config";
 import { Strategies } from "trades/types";
 import { InstrumentsState, Intervals } from "types";
 import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
-import { movingAverage_KamaStrategy, movingAverageStrategy } from "./strategies";
+import { movingAverageStrategy } from "./strategies";
 
 const { INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP, BACK_TEST_INTERVAL } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
@@ -79,8 +79,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
 
-        const s = await movingAverage_KamaStrategy(symbol, subject)
-        s.push(...(await movingAverageStrategy(symbol, subject)))
+        const s = await movingAverageStrategy(symbol, subject)
 
         if (s.length && s[0])
             s.forEach(e => { Candidates.push({ str: e, symbol }) });
@@ -97,8 +96,12 @@ async function startBackTesting(nextMin: number, slice: string) {
     if (Candidates.length) {
         Candidates.map(c => {
             computeResults(c, subjectIndexStart, {
-                diff: 1.5,
-                xPercent: 10
+                diff: 1,
+                xPercent: 2.5
+            })
+            computeResults(c, subjectIndexStart, {
+                diff: 1,
+                xPercent: 5
             })
             computeResults(c, subjectIndexStart, {
                 diff: 1,

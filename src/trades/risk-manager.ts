@@ -55,7 +55,7 @@ export const trade = (key: string) => {
   return {
     create: async (strategy: Strategies["name"], entry?: number) => {
       if (tradeState) {
-        traderBoy().send(`trade already exist: ${JSON.stringify(trade)}`)
+        console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
         return
       }
 
@@ -112,8 +112,8 @@ export const trade = (key: string) => {
       try {
         // startPublicTradeTracking([symbol])
         // subscribeToTickers([symbol]);
-        // if (interval !== "1")
-        //   subscribeToKlines([symbol], interval)
+        if (interval !== "1")
+          subscribeToKlines([symbol], interval)
 
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
@@ -148,8 +148,8 @@ export const trade = (key: string) => {
 
       // unsubscribeFromTickers([symbol]);
       // killPublicTradeTracking([symbol])
-      // if (interval !== "1")
-      //   unsubscribeFromKlines([symbol], interval)
+      if (interval !== "1")
+        unsubscribeFromKlines([symbol], interval)
       resetTradingHelpers()
         // clearTradeTout()
 

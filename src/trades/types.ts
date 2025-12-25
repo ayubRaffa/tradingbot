@@ -125,7 +125,7 @@ export interface orderTopic {
     blockTradeId: "",
     side: "Buy" | "Sell",
     positionIdx: 0,
-    orderStatus: "Filled" | "Untriggered" | "Triggered" | "Unfilled" | "Waiting" | "idle",
+    orderStatus: "Filled" | "Untriggered" | "Triggered" | "Unfilled" | "Waiting" | "idle" | "Rejected",
     cancelType: "UNKNOWN",
     rejectReason: "EC_NoError",
     timeInForce: "IOC",

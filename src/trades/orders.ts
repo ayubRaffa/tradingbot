@@ -5,6 +5,7 @@ import { traderBoy } from "alerts/telegram";
 import { WsOptions } from "./config";
 import { floorToStep, getSymbol } from "utils";
 import { instruments } from "api";
+import { trade } from "./risk-manager";
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   const instrument = instruments[symbol];
@@ -45,7 +46,7 @@ export default {
         symbol,
         side: "Buy",
         qty: qty.toString(),
-        orderLinkId: params.key,
+        orderLinkId: `${params.key}.${(Date.now()/10_000).toFixed(0)}`,
         // triggerDirection: 1,
         timeInForce: "IOC",
         // price: params.closePrice.toString()
@@ -54,12 +55,13 @@ export default {
       })
       console.log("🚀 ~ placeOrder ~ order:", order)
       if (!order.result?.orderId)
-        return
+        throw order
 
       return order.result.orderId
     } catch (error) {
       console.error("🚀 ~ placeMarketOrder:", error)
-      await traderBoy().send(`error placeMarketOrder: ${error.retMsg.toString()}`)
+      traderBoy().send(`error placeMarketOrder: ${error.retMsg.toString()}`)
+      trade(params.key).Kill({ exitReason: `error place Order ${error.retMsg.toString()}` })
       return null
       // process.exit(1)
     }

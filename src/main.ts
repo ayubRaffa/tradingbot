@@ -29,7 +29,7 @@ async function startMonitoring(): Promise<void> {
 
     await loadCoinsInstruments();
 
-    await sleepUntilNOneMinuteBefore([0, 15, 30, 45 ], 2)
+    await sleepUntilNOneMinuteBefore([0, 15, 30, 45], 3)
 
 
     // Initialize WebSocket connection
@@ -42,7 +42,7 @@ async function startMonitoring(): Promise<void> {
 
       console.log("🚀 ~ startMonitoring ~ i:", i)
       // fetch history candles
-      await sleep(200)
+      await sleep(150)
       await GetKlineHistory(i, { debug: true, maxC: ENV_NODE === "dev" ? 5 : 1 })
       traderBoy().send(`  interval:${i}  ${monitoredSymbols.length}    `)
       // Subscribe to streams

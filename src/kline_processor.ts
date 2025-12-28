@@ -7,6 +7,8 @@ import { traderBoy } from './alerts/telegram';
 import { BOT_CONFIG } from 'config';
 import { Strategies } from 'trades/types';
 import { movingAverageX_Strategy } from 'strategies/ma';
+import { Er_Strategy } from 'strategies/er';
+import { maSlopStrategy } from 'strategies/maSlop';
 
 
 const Candidates: { str: Strategies["name"], key: string }[] = []
@@ -116,8 +118,8 @@ export async function AnalyzeKline(intervals: string[]) {
 
     for (const [key, c] of entries) {
       const s = await movingAverageX_Strategy(key, c)
-        // || await reversedEmaStrategy(key, c)
-      // || await movingAverageStrategy(key, c)
+        || await Er_Strategy(key, c)
+      || await maSlopStrategy(key, c)
       // || await kamaV2Strategy(key, c)
 
       if (s) {

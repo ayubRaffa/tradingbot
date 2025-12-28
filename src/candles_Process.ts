@@ -5,6 +5,7 @@ import {
   getEMA,
   createTripleKAMAState,
   nextTripleKAMA,
+  calculateEfficiencyRatio,
   // createDualKAMAState,
   // nextDualKAMA,
 } from "./indicators";
@@ -70,6 +71,9 @@ export function updateHistory(
       k: kline,
       ha: toHeikenAshy(klinesHistory),
       inds: {
+        er10: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 10),
+        er14: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 14),
+        er20: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 20),
         atr: calculateATR_Wilders(klinesHistory),
         ma: {
           e: {

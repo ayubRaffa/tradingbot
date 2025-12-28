@@ -7,27 +7,25 @@ export interface Strategies {
 }
 
 export interface TradeValues {
-  symbol?: string;
+  // symbol?: string;
   sellingQty?: number;
   // entryPrice?: number,,
   triggerPrice?: number;
   orderStatus?: orderTopic["data"][number]["orderStatus"];
   timedOut?: boolean;
-  brokeEven?: boolean
+  // brokeEven?: boolean
   highestPrice?: number
   strategy?: Strategies["name"],
   exitReason?: string,
   note?: string,
-  canceled?: boolean,
-  unfilledTime?: number,
-  entryPosition?: {
-    ts: number;
-    takeProfit?: number
-    size: number;
-    LastSL: number;
-    entry: number;
-    xPercent: number;
-  };
+  orderLinkId_tp?: string,
+  orderLinkId_sl?: string,
+  size?: number;
+  createTime?: number;
+  xPercent?: number;
+  TP?: number,
+  SL?: number
+
 }
 
 export interface TradeOrder {

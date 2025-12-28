@@ -4,7 +4,7 @@
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { BOT_CONFIG } from './config';
-import { BollingerBand, Intervals, OHLCT, TickerData } from './types';
+import { Intervals, TickerData } from './types';
 import { updateHistory } from './candles_Process';
 import { getKey, limitConcurrency, ReadJsonFile } from './utils';
 import { traderBoy } from './alerts/telegram';
@@ -69,7 +69,7 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 export async function getSymbols(backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
     if (backTesting) {
         const symbols = await ReadJsonFile("symbols") as string[]
-        monitoredSymbols = minimal ? symbols.slice(-10) : symbols
+        monitoredSymbols = minimal ? symbols.slice(0, 75) : symbols
         console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols)
         return
     }

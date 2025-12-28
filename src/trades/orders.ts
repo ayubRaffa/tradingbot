@@ -46,7 +46,7 @@ export default {
         symbol,
         side: "Buy",
         qty: qty.toString(),
-        orderLinkId: `${params.key}.${(Date.now()/10_000).toFixed(0)}`,
+        orderLinkId: `${params.key}.buy.${(Date.now() / 5_000).toFixed(0)}`,
         // triggerDirection: 1,
         timeInForce: "IOC",
         // price: params.closePrice.toString()
@@ -66,7 +66,7 @@ export default {
       // process.exit(1)
     }
   },
-  placeTakeProfit: async function (params: { key: string, quantity: number, triggerPrice: number }) {
+  placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {
     try {
       const symbol = getSymbol(params.key)
 
@@ -81,7 +81,7 @@ export default {
         qty: qty.toString(),
         triggerPrice: price.toString(),
         triggerDirection: 1,
-        orderLinkId: `${params.key}.tp`,
+        orderLinkId: params.orderLinkId,
         // timeInForce: "GTC"
       })
       console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
@@ -93,7 +93,7 @@ export default {
       await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
     }
   },
-  placeStopLoss: async function (params: { key: string, quantity: number, triggerPrice: number }) {
+  placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
     try {
       const symbol = getSymbol(params.key)
       const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
@@ -106,7 +106,7 @@ export default {
         orderFilter: "StopOrder",
         qty: qty.toString(),
         triggerPrice: price.toString(),
-        orderLinkId: `${params.key}.sl`,
+        orderLinkId: params.orderLinkId,
         triggerDirection: 2,
         // timeInForce: "GTC"
       })
@@ -116,28 +116,28 @@ export default {
 
     } catch (error) {
       console.error(`place sl error: ${error}`);
-      await traderBoy().send(`error: placeMarketOrder,  ${error.retMsg}}`)
+      await traderBoy().send(`error: placeStopLoss,  ${error.retMsg}}`)
     }
   },
-  amendOrder: async function (params: { key: string, nextSL: number }) {
-    try {
-      const symbol = getSymbol(params.key)
-      const { price: newSL } = prepareOrder(symbol, params.nextSL, 0)
-      const order = await new RestClientV5(WsOptions).amendOrder({
-        category: "spot",
-        symbol,
-        orderLinkId: `${params.key}.sl`,
-        triggerPrice: newSL.toString(),
-      })
-      console.info(`amend order order: ${JSON.stringify(order)}`);
-      if (!order.result?.orderId) throw order
+  // amendOrder: async function (params: { key: string, nextSL: number }) {
+  //   try {
+  //     const symbol = getSymbol(params.key)
+  //     const { price: newSL } = prepareOrder(symbol, params.nextSL, 0)
+  //     const order = await new RestClientV5(WsOptions).amendOrder({
+  //       category: "spot",
+  //       symbol,
+  //       orderLinkId: `${params.key}.sl`,
+  //       triggerPrice: newSL.toString(),
+  //     })
+  //     console.info(`amend order order: ${JSON.stringify(order)}`);
+  //     if (!order.result?.orderId) throw order
 
-      return order.result.orderId
-    } catch (error) {
-      console.error(`amend order error: ${error}`);
-      await traderBoy().send(`error amendOrder:   ${error.retMsg}`)
-    }
-  },
+  //     return order.result.orderId
+  //   } catch (error) {
+  //     console.error(`amend order error: ${error}`);
+  //     await traderBoy().send(`error amendOrder:   ${error.retMsg}`)
+  //   }
+  // },
   cancelOrder: async function (params: { key: string, sellOrderLinkId: string }) {
     try {
       const symbol = getSymbol(params.key)
@@ -167,7 +167,7 @@ export default {
         symbol: symbol,
         side: "Sell",
         orderType: "Market",
-        orderLinkId: `${params.key}.sell`,
+        orderLinkId: `${params.key}.sell.${(Date.now() / 5_000).toFixed(0)}`,
         // timeInForce:"IOC",
         qty: qty.toString(),
       })
@@ -178,7 +178,7 @@ export default {
 
     } catch (error) {
       console.error(`exit error: ${error.retMsg}`);
-      await traderBoy().send(`error exit: ${JSON.stringify(error)}`)
+      await traderBoy().send(`error exit: ${params.key} ${JSON.stringify(error)}`)
       return null
     }
   }

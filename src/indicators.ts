@@ -273,3 +273,25 @@ export function nextTripleKAMA(key: string, price: number) {
     kama3: updateSingleKAMA(state.k3, price, state.useLog),
   }
 }
+
+
+export function calculateEfficiencyRatio(closes: number[], period: number): number | null {
+  if (closes.length <= period) return null;
+
+  // const closes = data.map(d => d.c);
+
+  const end = closes.length - 1;
+  const start = end - period;
+
+  // Kaufman's direction
+  const direction = Math.abs(closes[end] - closes[start]);
+
+  // Kaufman's volatility
+  let volatility = 0;
+  for (let i = start; i < end; i++) {
+    volatility += Math.abs(closes[i + 1] - closes[i]);
+  }
+
+  if (volatility === 0) return 0;
+  return +(direction / volatility).toFixed(2);
+}

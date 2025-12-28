@@ -20,15 +20,15 @@ export const WsOptions = {
 
 export const default_Conf = {
     RISK_CAPITAL: 0.025, // Slightly reduced risk for better drawdown control
-    X_PERCENT_MULTIPLIER: 10,
-    TAKE_PROFIT_MULTIPLIER: 15,
+    X_MULTIPLIER: 15,
+    // TAKE_PROFIT_MULTIPLIER: 15,
     // STOP_LOSS_MULTIPLIER: 15,
-    MAX_LOST_PER_TRADE_PCT: 5,
-    MIN_LOST_PER_TRADE_PCT: 1,
+    MAX_LOST_PER_TRADE_PCT: 0.075,
+    MIN_LOST_PER_TRADE_PCT: 0.01,
     // SIZE_MULTI: 1, // 100% of the total size
     EXCHANGE_FEE: 0.001,
     MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
     TIMEOUT_CANDLE_COUNT: 3,
     MIN_SIZE: 2,//2 usdt
-    MAX_SIZE: 100,// usdt
+    MAX_SIZE: 50,// usdt
 };

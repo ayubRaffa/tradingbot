@@ -9,7 +9,7 @@ WORKDIR /app
 
 COPY . .
 
-RUN bun install --omit=dev
+RUN bun install
 
 # Create a non-root user for security
 # RUN useradd --create-home --shell /bin/bash appuser \
@@ -17,3 +17,21 @@ RUN bun install --omit=dev
 # USER appuser
 
 ENTRYPOINT [ "bun", "start" ]
+
+
+# # Build stage
+# FROM oven/bun:slim AS builder
+# WORKDIR /app
+
+# COPY package.json bun.lockb ./
+# RUN bun install --omit=dev
+
+# COPY . .
+
+# # Runtime stage (distroless)
+# FROM oven/bun:distroless
+# WORKDIR /app
+
+# COPY --from=builder /app /app
+
+# ENTRYPOINT ["bun", "start"]

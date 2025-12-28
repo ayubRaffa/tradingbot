@@ -7,7 +7,7 @@ export const BOT_CONFIG = {
   MAX_MONITORED_SYMBOLS: 1111,
   KLINE_INTERVALS: ['1', '3', '5', '15', '30', '60'],
   BACK_TEST_INTERVAL: "1",
-  LIMIT_HISTORY: 500,
+  LIMIT_HISTORY: 300,
   INDICATORS_AVAILABLE_AT: 35,
   INDICATORS_MAX_LOOkUP: 5,
   MA: {
@@ -34,7 +34,7 @@ export const intervals = {
   "3": {
     high: "720",
     medium: "120",
-    low: "15",
+    low: "30",
   },
   "5": {
     high: "720",
@@ -44,17 +44,17 @@ export const intervals = {
   "15": {
     high: "D",
     medium: "720",
-    low: "60",
+    low: "240",
   },
   "30": {
     high: "D",
     medium: "720",
-    low: "60",
+    low: "360",
   },
   "60": {
     high: "W",
     medium: "D",
-    low: "240",
+    low: "720",
   },
   "120": {
     high: "W",

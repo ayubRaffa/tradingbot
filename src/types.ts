@@ -46,7 +46,9 @@ export interface BollingerBand {
 export interface indicators {
   // band: BollingerBand,
   // er50: number,
-  // er35: number,
+  er10: number,
+  er14: number,
+  er20: number,
   // adx: number,
   atr: number,
   // fdi: number,

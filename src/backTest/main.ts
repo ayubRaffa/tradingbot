@@ -86,7 +86,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
 
-        (["1", "3", "5", "15", "30", "60", "720", "D", "240"] as Intervals[]).filter(e => e !== BACK_TEST_INTERVAL).forEach(i => {
+        (["1", "3", "5", "15", "30", "60", "120", "W", "720", "D", "240"] as Intervals[]).filter(e => e !== BACK_TEST_INTERVAL).forEach(i => {
             coinsMap.delete(getKey(symbol, i))
         })
 
@@ -96,15 +96,15 @@ async function startBackTesting(nextMin: number, slice: string) {
     if (Candidates.length) {
         Candidates.map(c => {
             computeResults(c, subjectIndexStart, {
-                diff: 1,
-                xPercent: 2.5
+                diff: 0.65,
+                xPercent: 10
             })
             computeResults(c, subjectIndexStart, {
                 diff: 1,
-                xPercent: 5
+                xPercent: 10
             })
             computeResults(c, subjectIndexStart, {
-                diff: 1,
+                diff: 2,
                 xPercent: 10
             })
             computeResults(c, subjectIndexStart, {
@@ -195,7 +195,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
     ; (async function () {
-        const pages = 10
+        const pages = 17
 
         const { MA: { E, KA } } = BOT_CONFIG
 

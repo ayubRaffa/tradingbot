@@ -29,7 +29,7 @@ async function startMonitoring(): Promise<void> {
 
     await loadCoinsInstruments();
 
-    await sleepUntilNOneMinuteBefore([0, 15, 30, 45], 3)
+    await sleepUntilNOneMinuteBefore([0], 2)
 
 
     // Initialize WebSocket connection

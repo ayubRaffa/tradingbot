@@ -13,9 +13,9 @@ export async function Er_Strategy(key: string, candlesHistory: InstrumentsState[
 
 
     if (
-      secondHistory.inds.er10 < 0.9 &&
-      lastHistory.inds.er10 >= 0.9 && lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.m)
-      match = await HTFConfirm("k_R_er_s/l", key, lastHistory)
+      secondHistory.inds.er < 0.9 &&
+      lastHistory.inds.er >= 0.9 && lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.m)
+      match = await HTFConfirm("er", key, lastHistory)
 
 
     return match

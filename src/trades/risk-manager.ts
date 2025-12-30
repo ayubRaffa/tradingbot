@@ -202,12 +202,12 @@ export function CalculateSL_TP(
   atr: number,
 ) {
 
-  const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, X_MULTIPLIER } = strategy_conf;
+  const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, X_DIVIDER, ATR_MULTIPLIER } = strategy_conf;
 
 
-  let X = Math.max(atr * X_MULTIPLIER, MIN_LOST_PER_TRADE_PCT)
+  let X = Math.max(atr * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT)
   X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
-  const TP = triggerPrice * (1 + X)
+  const TP = triggerPrice * (1 + (X / X_DIVIDER))
   const SL = triggerPrice * (1 - X)
 
   return {

@@ -5,11 +5,11 @@ RUN mkdir -p /app
 
 WORKDIR /app
 
-# COPY package*.json bun.lockb ./
+COPY package*.json bun.lockb ./
+
+RUN bun install --omit=dev
 
 COPY . .
-
-RUN bun install
 
 # Create a non-root user for security
 # RUN useradd --create-home --shell /bin/bash appuser \

@@ -69,7 +69,7 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 export async function getSymbols(backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
     if (backTesting) {
         const symbols = await ReadJsonFile("symbols") as string[]
-        monitoredSymbols = minimal ? symbols.slice(0, 75) : symbols
+        monitoredSymbols = minimal ? symbols.slice(51, 100) : symbols
         console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols)
         return
     }
@@ -139,8 +139,9 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(interval: Intervals,
+export async function GetKlineHistory(
     options?: {
+        interval: Intervals
         limit?: number,
         symbols?: string[],
         UnConfirmed?: boolean,
@@ -168,7 +169,7 @@ export async function GetKlineHistory(interval: Intervals,
                     symbol,
                     category: "spot",
                     limit,
-                    interval,
+                    interval:options.interval,
                     ...(options?.end && { end: options?.end }),
                 })
 
@@ -185,7 +186,7 @@ export async function GetKlineHistory(interval: Intervals,
 
                     if (!options?.UnConfirmed) candlesList?.shift()
 
-                    const key = getKey(symbol, interval, options?.tag)
+                    const key = getKey(symbol, options.interval, options?.tag)
 
                     if (options?.debug)
                         console.log("🚀 ~ f ~ candlesList:", candlesList?.length, key)

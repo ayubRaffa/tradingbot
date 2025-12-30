@@ -9,6 +9,7 @@ import { Strategies } from 'trades/types';
 import { movingAverageX_Strategy } from 'strategies/ma';
 import { Er_Strategy } from 'strategies/er';
 import { maSlopStrategy } from 'strategies/maSlop';
+import { Bb_Strategy } from 'strategies/bb';
 
 
 const Candidates: { str: Strategies["name"], key: string }[] = []
@@ -119,8 +120,8 @@ export async function AnalyzeKline(intervals: string[]) {
     for (const [key, c] of entries) {
       const s = await movingAverageX_Strategy(key, c)
         || await Er_Strategy(key, c)
-      || await maSlopStrategy(key, c)
-      // || await kamaV2Strategy(key, c)
+        || await maSlopStrategy(key, c)
+        || await Bb_Strategy(key, c)
 
       if (s) {
         Candidates.push({ str: s, key });

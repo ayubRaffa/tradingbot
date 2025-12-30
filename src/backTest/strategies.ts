@@ -1,6 +1,7 @@
 import { GetKlineHistory } from "api"
 import { coinsMap } from "candles_Process"
 import { BOT_CONFIG, intervals } from "config"
+import { detectBreakout, findSwings, generateChannel, isValidPattern } from "indicators"
 import { Strategies } from "trades/types"
 import { InstrumentsState } from "types"
 import { getKey } from "utils"
@@ -12,7 +13,8 @@ async function HigherFrames(name: string, symbol: string, lastHistory: Instrumen
   // results.push(`${name}_H4`)
   // return
 
-  await GetKlineHistory(intervals[BACK_TEST_INTERVAL].medium, {
+  await GetKlineHistory({
+    interval: intervals[BACK_TEST_INTERVAL].medium,
     symbols: [symbol],
     UnConfirmed: true,
     maxC: 10,
@@ -30,14 +32,15 @@ async function HigherFrames(name: string, symbol: string, lastHistory: Instrumen
 
 
   if (
-    lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o &&
-    lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
+    lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o
+    && lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
     // && lastHistory.k.c > lastMediumFrameCandle.ha.o
     // prevMediumFrameCandle.ha.c > prevMediumFrameCandle.ha.o
   ) {
 
 
-    await GetKlineHistory(intervals[BACK_TEST_INTERVAL].high, {
+    await GetKlineHistory({
+      interval: intervals[BACK_TEST_INTERVAL].high,
       symbols: [symbol],
       UnConfirmed: true,
       maxC: 10,
@@ -64,12 +67,20 @@ async function HigherFrames(name: string, symbol: string, lastHistory: Instrumen
       //   end: lastHistory.k.t,
       // })
       // const lowFrameState = coinsMap.get(getKey(symbol, intervals[BACK_TEST_INTERVAL].low))
-      // const [prevlowFrameCandle, lastlowFrameCandle] = lowFrameState.slice(-2)
+      // const [prevlowFrameCandle, lastLowFrameCandle] = lowFrameState.slice(-2)
 
 
-      // if (lastlowFrameCandle.ha.c > lastlowFrameCandle.ha.o)
+      // if (lastLowFrameCandle.ha.c > lastLowFrameCandle.ha.o)
+      //   results.push(`${name}_ha_H4`)
+
+      // if (lastLowFrameCandle.k.c > lastLowFrameCandle.k.o)
+      //   results.push(`${name}_k_H4`)
+
+      // if (lastLowFrameCandle.k.c > lastLowFrameCandle.k.o
+      //   && lastLowFrameCandle.ha.c > lastLowFrameCandle.ha.o)
+      //   results.push(`${name}_kh_H4`)
+
       results.push(`${name}_H4`)
-
     }
 
 
@@ -86,9 +97,10 @@ export async function movingAverageStrategy(symbol: string, candlesHistory: Inst
 
     const [lastHistory, secondHistory] = candlesHistory.slice(-2).reverse()
 
+    if (!lastHistory.inds.atr) return []
 
 
-    // //* ema cross accrued
+    // // //* ema cross accrued
     // if ((lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m
     //   && secondHistory.inds.ma.e.s > secondHistory.inds.ma.e.m)
     // )
@@ -110,10 +122,10 @@ export async function movingAverageStrategy(symbol: string, candlesHistory: Inst
 
 
     // //* kama cross accrued
-    // if ((lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.l
-    //   && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.l)
-    // )
-    //   await HigherFrames("_KAMA_s/l", symbol, lastHistory, results)
+    if ((lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.l
+      && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.l)
+    )
+      await HigherFrames("_KAMA_s/l", symbol, lastHistory, results)
 
     // if ((lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.m
     //   && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.m)
@@ -127,10 +139,9 @@ export async function movingAverageStrategy(symbol: string, candlesHistory: Inst
 
 
 
-    // if (lastHistory.inds.er10 > 0.9 && lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.m)
-    //   await HigherFrames("K_er_s/l", symbol, lastHistory, results)
-    // if (lastHistory.inds.er10 > 0.9 && lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m)
-    //   await HigherFrames("E_er_s/l", symbol, lastHistory, results)
+    if (lastHistory.inds.er > 0.9 && lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.m)
+      await HigherFrames("K_er_s/l", symbol, lastHistory, results)
+
 
 
     if (
@@ -140,6 +151,35 @@ export async function movingAverageStrategy(symbol: string, candlesHistory: Inst
     ) {
       await HigherFrames("erSlop_3_s/l", symbol, lastHistory, results)
     }
+
+
+
+
+    // const { swingHighs, swingLows } = findSwings(candlesHistory.map((e) => e.k).slice(0, -2), 35)
+    // // console.log("🚀 ~ movingAverageStrategy ~ swingHighs:", swingHighs)
+    // const channel = generateChannel(swingHighs, swingLows);
+    // if (channel) {
+    //   // console.log("🚀 ~ movingAverageStrategy ~ channel:", channel)
+    //   if (isValidPattern(channel.support, channel.resistance, lastHistory.inds.atr)) {
+
+
+    //     const breakout = detectBreakout(
+    //       lastHistory.k.c,
+    //       candlesHistory.length - 1,
+    //       channel,
+    //       lastHistory.inds.atr * 0.5 // recommended
+    //     );
+    //     // console.log("🚀 ~ movingAverageStrategy ~ breakout:", breakout)
+
+    //     if (breakout == "UP") results.push("up")
+    //     if (breakout == "DOWN") results.push("DOWN")
+    //   }
+    // }
+
+    if (lastHistory.inds.bb.lower > lastHistory.k.o
+      && lastHistory.inds.bb.lower < lastHistory.k.c)
+      await HigherFrames("bb", symbol, lastHistory, results)
+
 
 
     return results

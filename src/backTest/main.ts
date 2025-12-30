@@ -3,12 +3,12 @@ import { coinsMap } from "candles_Process";
 import { BOT_CONFIG } from "config";
 import { Strategies } from "trades/types";
 import { InstrumentsState, Intervals } from "types";
-import { addObjectToFile, getKey, getSymbol, ReadJsonFile } from "utils";
+import { addObjectToFile, combineValues, getKey, getSymbol, ReadJsonFile } from "utils";
 import { movingAverageStrategy } from "./strategies";
 
 const { INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP, BACK_TEST_INTERVAL } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1766242347115
+const baseDate = 1766242347120
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
@@ -195,13 +195,12 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
     ; (async function () {
-        const pages = 17
+        const pages = 1
 
-        const { MA: { E, KA } } = BOT_CONFIG
 
         for (let p = pages; p >= 0; p--) {
 
-            const key = `${baseDate}_${p}_${BACK_TEST_INTERVAL}_${KA.short.fast}_${KA.long.fast}_${KA.long.slow}_${KA.long.length}_${KA.short.length}_${E.medium}_${E.short}`
+            const key = `${baseDate}_${p}_${combineValues(BOT_CONFIG)}`
 
             console.log("p", p)
             let data = (await ReadJsonFile(key))

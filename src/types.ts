@@ -36,19 +36,19 @@ export interface TickerData {
 
 
 export interface BollingerBand {
-  sma: number;
+  ma: number;
   upper: number;
   lower: number;
 };
 
 
 
+
 export interface indicators {
-  // band: BollingerBand,
+  bb: BollingerBand,
   // er50: number,
-  er10: number,
-  er14: number,
-  er20: number,
+  er: number,
+  // er14: number,
   // adx: number,
   atr: number,
   // fdi: number,

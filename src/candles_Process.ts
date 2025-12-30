@@ -6,12 +6,13 @@ import {
   createTripleKAMAState,
   nextTripleKAMA,
   calculateEfficiencyRatio,
+  computeBollingerBand,
   // createDualKAMAState,
   // nextDualKAMA,
 } from "./indicators";
-import { DualKAMAState, InstrumentsState, KlineAlert, OHLCT, TripleKAMAState } from "./types";
+import { InstrumentsState, KlineAlert, OHLCT, TripleKAMAState } from "./types";
 
-const { MA, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
+const { INDICATORS: { BB, EMA, ER, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 
 export const coinsMap = new Map<string, InstrumentsState[]>();
 
@@ -41,19 +42,19 @@ export function updateHistory(
   if (!tripleKAMAMap.has(key) && !options?.omitIndicators)
     tripleKAMAMap.set(key, createTripleKAMAState({
       p1: {
-        er: MA.KA.short.length,
-        fast: MA.KA.short.fast,
-        slow: MA.KA.short.slow
+        er: KAMA.SHORT.LENGTH,
+        fast: KAMA.SHORT.FAST,
+        slow: KAMA.SHORT.SLOW
       },
       p2: {
-        er: MA.KA.medium.length,
-        fast: MA.KA.medium.fast,
-        slow: MA.KA.medium.slow
+        er: KAMA.MEDIUM.LENGTH,
+        fast: KAMA.MEDIUM.FAST,
+        slow: KAMA.MEDIUM.SLOW
       },
       p3: {
-        er: MA.KA.long.length,
-        fast: MA.KA.long.fast,
-        slow: MA.KA.long.slow
+        er: KAMA.LONG.LENGTH,
+        fast: KAMA.LONG.FAST,
+        slow: KAMA.LONG.SLOW
       },
 
     }));
@@ -65,21 +66,20 @@ export function updateHistory(
 
     const { c, h, l, o } = kline
     const { kama1, kama2, kama3 } = nextTripleKAMA(key, (c + h + l + o) / 4);
-
+    const closes = klinesHistory.map((e) => e.c)
 
     history.push({
       k: kline,
       ha: toHeikenAshy(klinesHistory),
       inds: {
-        er10: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 10),
-        er14: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 14),
-        er20: calculateEfficiencyRatio(klinesHistory.map((e) => e.c), 20),
+        bb: computeBollingerBand(closes, BB.LENGTH, BB.STD),
+        er: calculateEfficiencyRatio(closes, ER),
         atr: calculateATR_Wilders(klinesHistory),
         ma: {
           e: {
-            s: getEMA(klinesHistory, MA.E.short, history[history.length - 1]?.inds?.ma.e.s),
-            l: getEMA(klinesHistory, MA.E.long, history[history.length - 1]?.inds?.ma.e.l),
-            m: getEMA(klinesHistory, MA.E.medium, history[history.length - 1]?.inds?.ma.e.m),
+            s: getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s),
+            m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
+            l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
           },
           ka: {
             l: kama3,

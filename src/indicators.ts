@@ -5,7 +5,7 @@
 
 // import { KAMA_STORE } from 'candles_Process';
 import { tripleKAMAMap } from 'candles_Process';
-import { DualKAMAState, OHLC, OHLCT, SingleKAMAState, TripleKAMAState } from './types';
+import { BollingerBand, DualKAMAState, OHLC, OHLCT, SingleKAMAState, TripleKAMAState } from './types';
 
 
 
@@ -294,4 +294,136 @@ export function calculateEfficiencyRatio(closes: number[], period: number): numb
 
   if (volatility === 0) return 0;
   return +(direction / volatility).toFixed(2);
+}
+
+
+
+//! ---------------------------//
+
+export interface Swing {
+  index: number;
+  value: number;
+};
+type TrendLine = {
+  slope: number;
+  intercept: number;
+  from: number;
+  to: number;
+};
+
+export function findSwings(data: OHLCT[], lookback = 2) {
+  const swingHighs: Swing[] = [];
+  const swingLows: Swing[] = [];
+
+  for (let i = lookback; i < data.length - lookback; i++) {
+    let isHigh = true;
+    let isLow = true;
+
+    for (let j = 1; j <= lookback; j++) {
+      if (data[i].h <= data[i - j].h || data[i].h <= data[i + j].h) {
+        isHigh = false;
+      }
+      if (data[i].l >= data[i - j].l || data[i].l >= data[i + j].l) {
+        isLow = false;
+      }
+    }
+
+    if (isHigh) swingHighs.push({ index: i, value: data[i].h });
+    if (isLow) swingLows.push({ index: i, value: data[i].l });
+  }
+
+  return { swingHighs, swingLows };
+}
+function buildTrendLine(swings: Swing[]): TrendLine | null {
+  if (swings.length < 2) return null;
+
+  let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+  const n = swings.length;
+
+  for (const p of swings) {
+    sumX += p.index;
+    sumY += p.value;
+    sumXY += p.index * p.value;
+    sumXX += p.index * p.index;
+  }
+
+  const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+  const intercept = (sumY - slope * sumX) / n;
+
+  return {
+    slope,
+    intercept,
+    from: swings[0].index,
+    to: swings[swings.length - 1].index
+  };
+}
+export function generateChannel(
+  swingHighs: Swing[],
+  swingLows: Swing[]
+) {
+  const resistance = buildTrendLine(swingHighs);
+  const support = buildTrendLine(swingLows);
+
+  if (!support || !resistance) return null;
+
+  return { support, resistance };
+}
+function priceOnLine(line: TrendLine, index: number): number {
+  return line.slope * index + line.intercept;
+}
+type Breakout = "UP" | "DOWN" | "NONE";
+
+export function detectBreakout(
+  closePrice: number,
+  index: number,
+  channel: { support: TrendLine; resistance: TrendLine },
+  tolerance = 0
+): Breakout {
+  const supportPrice = priceOnLine(channel.support, index);
+  const resistancePrice = priceOnLine(channel.resistance, index);
+
+  if (closePrice > resistancePrice + tolerance) return "UP";
+  if (closePrice < supportPrice - tolerance) return "DOWN";
+
+  return "NONE";
+}
+export function isValidPattern(
+  support: TrendLine,
+  resistance: TrendLine,
+  atr: number
+): boolean {
+  // Support must be below resistance
+  const startGap =
+    priceOnLine(resistance, support.from) -
+    priceOnLine(support, support.from);
+
+  const endGap =
+    priceOnLine(resistance, support.to) -
+    priceOnLine(support, support.to);
+
+  return startGap > 0 && endGap > 0 && endGap < atr * 2;
+}
+
+
+export function computeBollingerBand(
+  closes: number[],
+  period: number,
+  stdDevMultiplier: number,
+): BollingerBand | null {
+  if (closes.length < period) return null;
+
+  const slice = closes.slice(-period);
+  // const closes = slice.map(c => c.c);
+  const ma = calculateSMA(closes, period)
+
+  const variance =
+    slice.reduce((sum, c) => sum + Math.pow(c - ma, 2), 0) / period;
+
+  const stdDev = Math.sqrt(variance);
+
+  return {
+    ma,
+    upper: ma + stdDevMultiplier * stdDev,
+    lower: ma - stdDevMultiplier * stdDev
+  };
 }

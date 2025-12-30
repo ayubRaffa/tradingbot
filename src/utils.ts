@@ -340,3 +340,26 @@ export function sleepUntilNOneMinuteBefore(targets: number[], n: number) {//[0, 
 }
 
 
+export function combineValues(obj: unknown): string {
+  let result = "";
+
+  function walk(value: unknown) {
+    if (typeof value === "string" || typeof value === "number") {
+      result += String(value);
+      return;
+    }
+
+    if (Array.isArray(value)) {
+      for (const v of value) walk(v);
+      return;
+    }
+
+    if (value && typeof value === "object") {
+      for (const v of Object.values(value)) walk(v);
+    }
+  }
+
+  walk(obj);
+  return result;
+}
+

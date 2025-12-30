@@ -10,16 +10,21 @@ export const BOT_CONFIG = {
   LIMIT_HISTORY: 300,
   INDICATORS_AVAILABLE_AT: 35,
   INDICATORS_MAX_LOOkUP: 5,
-  MA: {
-    E: {
-      long: 35,
-      medium: 20,
-      short: 7
+  INDICATORS: {
+    EMA: {
+      LONG: 35,
+      MEDIUM: 20,
+      SHORT: 7
     },
-    KA: {
-      long: { fast: 6, slow: 30, length: 10 },
-      medium: { fast: 4, slow: 30, length: 10 },
-      short: { fast: 2, slow: 30, length: 10 },
+    KAMA: {
+      LONG: { FAST: 6, SLOW: 30, LENGTH: 10 },
+      MEDIUM: { FAST: 4, SLOW: 30, LENGTH: 10 },
+      SHORT: { FAST: 2, SLOW: 30, LENGTH: 10 },
+    },
+    ER: 10,
+    BB: {
+      LENGTH: 20,
+      STD: 2
     }
   },
 } as const

@@ -9,7 +9,6 @@ import { getKey, getKeySects } from "utils"
 export async function HTFConfirm(name: string, key: string, lastHistory: InstrumentsState) {
 
 
-
   const { interval, symbol } = getKeySects(key)
 
 
@@ -21,6 +20,7 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
     limit: 10,
     omitIndicators: true,
     tag: "temp",
+    // debug: true
   })
   const [lastMediumFrameCandle] = coinsMap
     .get(getKey(symbol, medium, "temp"))
@@ -36,6 +36,7 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
     lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o &&
     lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
   ) {
+
 
     const { high } = intervals[interval]
     await GetKlineHistory({

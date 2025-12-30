@@ -120,6 +120,7 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean): Prom
 
 export async function loadCoinsInstruments() {
     const res = await restClient.getInstrumentsInfo({ category: "spot" });
+    console.log("🚀 ~ loadCoinsInstruments ~ res:", res.result.list.length)
     const map: typeof instruments = {};
     for (const instrument of res.result.list) {
         const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
@@ -158,7 +159,11 @@ export async function GetKlineHistory(
     try {
         const S = options?.symbols || monitoredSymbols
 
-        const run = limitConcurrency(options?.maxC || 2);
+        // const run = limitConcurrency(options?.maxC || 2);
+        for (let i = 0; i < S.length; i++) {
+            const symbol = S[i];
+           await processSymbol(symbol)
+        }
         async function processSymbol(symbol: string) {
 
             try {
@@ -169,7 +174,7 @@ export async function GetKlineHistory(
                     symbol,
                     category: "spot",
                     limit,
-                    interval:options.interval,
+                    interval: options.interval,
                     ...(options?.end && { end: options?.end }),
                 })
 
@@ -222,9 +227,9 @@ export async function GetKlineHistory(
 
         // Process each slice sequentially, but limit concurrency *inside* each slice
 
-        await Promise.allSettled(
-            S.map(symbol => run(() => processSymbol(symbol)))
-        );
+        // await Promise.allSettled(
+        //     S.map(symbol => run(() => processSymbol(symbol)))
+        // );
 
 
     } catch (error) {

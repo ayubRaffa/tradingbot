@@ -136,8 +136,8 @@ export async function handleTickers(res: tickersTopic) {
       tp:${TP}
       ${state.strategy}`)
 
-    const orderLinkId_sl = `${key}.sl.${(Date.now() / 5_000).toFixed(0)}`
-    const orderLinkId_tp = `${key}.tp.${(Date.now() / 5_000).toFixed(0)}`
+    const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
+    const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
 
     orders.placeStopLoss({
       key,

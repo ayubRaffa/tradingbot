@@ -3,14 +3,22 @@
 */
 
 import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, } from './api';
+import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, } from './api';
 import { getSymbols } from './api';
 import { traderBoy } from './alerts/telegram';
 import { initializePrivateWebSocket, killAllTrades } from 'trades/trading';
 import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
+import { coinsMap, tripleKAMAMap } from 'candles_Process';
+import { tradesState } from 'trades/risk-manager';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 
 const ENV_NODE = process.env.ENV_NODE
+
+setInterval(() => {
+  console.log("KAMA states:", tripleKAMAMap.size)
+  console.log("coinsMap states:", coinsMap.size)
+  console.log("tradesState states:", tradesState.size)
+}, 60_000)
 
 /**
  * Starts the monitoring process
@@ -42,7 +50,7 @@ async function startMonitoring(): Promise<void> {
 
       console.log("🚀 ~ startMonitoring ~ i:", i)
       // fetch history candles
-      await sleep(300)
+      await sleep(500)
       await GetKlineHistory({
         interval: i,
         debug: true,

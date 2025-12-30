@@ -59,13 +59,11 @@ export const trade = (key: string) => {
           return
         }
 
-        loadStrategyConfigurations(strategy);
-
-
         const size = await decideSize(+interval);
         if (!size) return;
-        const createTime = Date.now();
 
+        const createTime = Date.now();
+        loadStrategyConfigurations(strategy);
 
 
         tradesState.set(key, {
@@ -190,7 +188,7 @@ export async function decideSize(
   const size = maxSize * (1 - EXCHANGE_FEE)
 
   if (size < MIN_SIZE) {
-    await traderBoy().send(`error: size<minSize maxSize:${maxSize}, size:${size}`);
+    await traderBoy().send(`size<minSize maxSize:${maxSize}, size:${size}`);
     return null;
   }
 

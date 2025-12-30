@@ -10,13 +10,12 @@ import {
   // createDualKAMAState,
   // nextDualKAMA,
 } from "./indicators";
-import { InstrumentsState, KlineAlert, OHLCT, TripleKAMAState } from "./types";
+import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
 
 const { INDICATORS: { BB, EMA, ER, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 
 export const coinsMap = new Map<string, InstrumentsState[]>();
 
-export const klineAlerts = new Map<string, KlineAlert>();
 
 // Global container for all KAMA states (per instrument, per timeframe, etc.)
 // export const KAMA_STORE = new Map<string, DualKAMAState>();

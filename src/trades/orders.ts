@@ -37,16 +37,16 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
 
 export default {
   placeMarketOrder: async function (params: { key: string, qty: number }) {
+    const symbol = getSymbol(params.key)
+    const { qty } = prepareOrder(symbol, 0, params.qty,)
     try {
-      const symbol = getSymbol(params.key)
-      const { qty } = prepareOrder(symbol, 0, params.qty,)
       const order = await new RestClientV5(WsOptions).submitOrder({
         category: "spot",
         orderType: 'Market',
         symbol,
         side: "Buy",
         qty: qty.toString(),
-        orderLinkId: `${params.key}.buy.${(Date.now() / 5_000).toFixed(0)}`,
+        orderLinkId: `${params.key}.buy.${(Date.now() / 1_000).toFixed(0)}`,
         // triggerDirection: 1,
         timeInForce: "IOC",
         // price: params.closePrice.toString()
@@ -61,7 +61,12 @@ export default {
     } catch (error) {
       console.error("🚀 ~ placeMarketOrder:", error)
       traderBoy().send(`error placeMarketOrder: ${error.retMsg.toString()}`)
-      trade(params.key).Kill({ exitReason: `error place Order ${error.retMsg.toString()}` })
+      trade(params.key).Kill({
+        exitReason: `
+        error place Order ${error.retMsg.toString()}
+        ${params.key}
+        ${params.qty}
+        ` })
       return null
       // process.exit(1)
     }
@@ -139,6 +144,7 @@ export default {
   //   }
   // },
   cancelOrder: async function (params: { key: string, sellOrderLinkId: string }) {
+    if (!params.sellOrderLinkId) return null
     try {
       const symbol = getSymbol(params.key)
       const order = await new RestClientV5(WsOptions).cancelOrder({
@@ -167,7 +173,7 @@ export default {
         symbol: symbol,
         side: "Sell",
         orderType: "Market",
-        orderLinkId: `${params.key}.sell.${(Date.now() / 5_000).toFixed(0)}`,
+        orderLinkId: `${params.key}.sell.${(Date.now() / 1_000).toFixed(0)}`,
         // timeInForce:"IOC",
         qty: qty.toString(),
       })

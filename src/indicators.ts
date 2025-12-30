@@ -5,7 +5,7 @@
 
 // import { KAMA_STORE } from 'candles_Process';
 import { tripleKAMAMap } from 'candles_Process';
-import { BollingerBand, DualKAMAState, OHLC, OHLCT, SingleKAMAState, TripleKAMAState } from './types';
+import { BollingerBand, OHLC, OHLCT, SingleKAMAState, TripleKAMAState } from './types';
 
 
 

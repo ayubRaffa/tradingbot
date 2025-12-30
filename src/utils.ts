@@ -128,7 +128,7 @@ export function addDeleteAfter(list: string[], value: string, deleteAfter: numbe
   }
 }
 
-export function getKey(symbol: string, interval: string, tag?: string) { return `${interval}.${symbol}${tag ? "." + tag : ""}` }
+export function getKey(symbol: string, interval: string, tag?: string) { return `${interval}.${symbol}${tag ? `.${tag}` : ""}` }
 export function getSymbol(key: string) { return key.split(".")[1] }
 export function getInterval(key: string) { return key.split(".")[0] }
 

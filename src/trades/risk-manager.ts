@@ -4,7 +4,7 @@ import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
 import { addObjectToFile, getInterval, getSymbol } from "utils";
 import { default_Conf, WsOptions } from "./config";
-import { coinsMap } from "candles_Process";
+import { assetStore } from "candles_Process";
 import { subscribeToKlines, unsubscribeFromKlines } from "api";
 
 
@@ -53,7 +53,7 @@ export const trade = (key: string) => {
           return
         }
 
-        const coin = coinsMap.get(key)
+        const coin = assetStore.get(key)
         if (!coin) {
           traderBoy().send(`coin not found ${key}: ${coin}`);
           return

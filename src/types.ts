@@ -12,7 +12,7 @@ export interface OHLC {
   l: number;
   c: number;// Whether the candle is closed
 }
-export interface OHLCT extends OHLC { t: number }
+export interface OHLCT extends OHLC { t: number,v:number }
 
 
 

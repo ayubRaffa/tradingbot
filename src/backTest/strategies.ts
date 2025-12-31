@@ -1,5 +1,5 @@
 import { GetKlineHistory } from "api"
-import { coinsMap } from "candles_Process"
+import { assetStore } from "candles_Process"
 import { BOT_CONFIG, intervals } from "config"
 import { detectBreakout, findSwings, generateChannel, isValidPattern } from "indicators"
 import { Strategies } from "trades/types"
@@ -22,7 +22,7 @@ async function HigherFrames(name: string, symbol: string, lastHistory: Instrumen
     omitIndicators: true,
     end: lastHistory.k.t,
   })
-  const MediumFrameState = coinsMap.get(getKey(symbol, intervals[BACK_TEST_INTERVAL].medium))
+  const MediumFrameState = assetStore.get(getKey(symbol, intervals[BACK_TEST_INTERVAL].medium))
   const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
 
   // if (lastHistory.k.t - lastMediumFrameCandle.k.t < 1000 * 60 * 20 * +BOT_CONFIG.BACK_TEST_INTERVAL) {
@@ -48,7 +48,7 @@ async function HigherFrames(name: string, symbol: string, lastHistory: Instrumen
       omitIndicators: true,
       end: lastHistory.k.t
     })
-    const HighFrameState = coinsMap.get(getKey(symbol, intervals[BACK_TEST_INTERVAL].high))
+    const HighFrameState = assetStore.get(getKey(symbol, intervals[BACK_TEST_INTERVAL].high))
     const [prevHighFrameCandle, lastHighFrameCandle] = HighFrameState.slice(-2)
 
 
@@ -66,7 +66,7 @@ async function HigherFrames(name: string, symbol: string, lastHistory: Instrumen
       //   omitIndicators: true,
       //   end: lastHistory.k.t,
       // })
-      // const lowFrameState = coinsMap.get(getKey(symbol, intervals[BACK_TEST_INTERVAL].low))
+      // const lowFrameState = assetStore.get(getKey(symbol, intervals[BACK_TEST_INTERVAL].low))
       // const [prevlowFrameCandle, lastLowFrameCandle] = lowFrameState.slice(-2)
 
 

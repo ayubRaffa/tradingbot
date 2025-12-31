@@ -9,7 +9,7 @@ import { updateHistory } from './candles_Process';
 import { getKey, limitConcurrency, ReadJsonFile } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
-import { handleKlineUpdate } from './Handlers';
+import { onClosed1mCandle } from 'Handlers';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
@@ -24,14 +24,22 @@ export const restClient = new RestClientV5({ testnet: false });
 /**
  * WebSocket event handlers
  */
-// const processTicker = true
+// let processTicker = true
 export const wsEventHandlers = {
     update: async (res) => {
         if (!res.topic) { console.error('no topic'); return };
         if (res.topic.startsWith("kline")) {
+            // if (processTicker) {
+            //     processTicker = false
             await handleTickers(res)
+            // processTicker = true
+            // }
             if ((/\.1\./).test(res.topic))
-                handleKlineUpdate(res);
+                onClosed1mCandle(res);
+            else {
+                traderBoy().send(`non 1m candle`)
+                process.exit(1)
+            }
         }
     },
 
@@ -162,7 +170,7 @@ export async function GetKlineHistory(
         // const run = limitConcurrency(options?.maxC || 2);
         for (let i = 0; i < S.length; i++) {
             const symbol = S[i];
-           await processSymbol(symbol)
+            await processSymbol(symbol)
         }
         async function processSymbol(symbol: string) {
 
@@ -203,7 +211,7 @@ export async function GetKlineHistory(
                         h: parseFloat(k[2]),
                         l: parseFloat(k[3]),
                         c: parseFloat(k[4]),
-                        // v: parseFloat(k[5]),
+                        v: parseFloat(k[5]),
                         // turnover: parseFloat(k[6]),
                     })).reverse()
 
@@ -258,8 +266,8 @@ export async function GetKlineHistoryForTest(interval: Intervals,
             try {
 
 
-                // if (coinsMap.has(getKey(symbol, interval))) {
-                //     console.error("🚀 ~ f ~ coinsMap: ", symbol)
+                // if (assetStore.has(getKey(symbol, interval))) {
+                //     console.error("🚀 ~ f ~ assetStore: ", symbol)
                 //     return
                 // }
 

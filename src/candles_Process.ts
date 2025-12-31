@@ -14,12 +14,12 @@ import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
 
 const { INDICATORS: { BB, EMA, ER, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 
-export const coinsMap = new Map<string, InstrumentsState[]>();
+export const assetStore = new Map<string, InstrumentsState[]>();
 
 
 // Global container for all KAMA states (per instrument, per timeframe, etc.)
 // export const KAMA_STORE = new Map<string, DualKAMAState>();
-export const tripleKAMAMap = new Map<string, TripleKAMAState>()
+export const tripleKamaStore = new Map<string, TripleKAMAState>()
 
 
 export function updateHistory(
@@ -32,14 +32,14 @@ export function updateHistory(
   }
 
 ) {
-  if (!coinsMap.has(key)) {
-    coinsMap.set(key, []);
+  if (!assetStore.has(key)) {
+    assetStore.set(key, []);
   }
 
-  const history = coinsMap.get(key);
+  const history = assetStore.get(key);
 
-  if (!tripleKAMAMap.has(key) && !options?.omitIndicators)
-    tripleKAMAMap.set(key, createTripleKAMAState({
+  if (!tripleKamaStore.has(key) && !options?.omitIndicators)
+    tripleKamaStore.set(key, createTripleKAMAState({
       p1: {
         er: KAMA.SHORT.LENGTH,
         fast: KAMA.SHORT.FAST,
@@ -98,8 +98,8 @@ export function updateHistory(
   }
 
   if (!options?.backTest) {
-    coinsMap.set(key, history.slice(-INDICATORS_MAX_LOOkUP - INDICATORS_AVAILABLE_AT));
+    assetStore.set(key, history.slice(-INDICATORS_MAX_LOOkUP - INDICATORS_AVAILABLE_AT));
   } else if (history.length > options?.limit) {
-    coinsMap.set(key, history.slice(1));
+    assetStore.set(key, history.slice(1));
   }
 }

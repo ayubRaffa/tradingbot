@@ -1,5 +1,5 @@
 import { GetKlineHistory } from "api"
-import { coinsMap } from "candles_Process"
+import { assetStore } from "candles_Process"
 import { intervals } from "config"
 import { InstrumentsState } from "types"
 import { getKey, getKeySects } from "utils"
@@ -22,10 +22,10 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
     tag: "temp",
     // debug: true
   })
-  const [lastMediumFrameCandle] = coinsMap
+  const [lastMediumFrameCandle] = assetStore
     .get(getKey(symbol, medium, "temp"))
     .slice(-1)
-  coinsMap.delete(getKey(symbol, medium, "temp"))
+  assetStore.delete(getKey(symbol, medium, "temp"))
 
   // if (lastHistory.k.t - lastMediumFrameCandle.k.t < 1000 * 60 * 10 * +interval) {
   //   lastMediumFrameCandle.k.c = Math.max(prevMediumFrameCandle.k.c, lastMediumFrameCandle.k.c)
@@ -47,10 +47,10 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
       omitIndicators: true,
       tag: "temp"
     })
-    const [lastHighFrameCandle] = coinsMap
+    const [lastHighFrameCandle] = assetStore
       .get(getKey(symbol, high, "temp"))
       .slice(-1)
-    coinsMap.delete(getKey(symbol, high, "temp"))
+    assetStore.delete(getKey(symbol, high, "temp"))
 
     if (
       lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&

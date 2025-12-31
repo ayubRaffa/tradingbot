@@ -4,7 +4,7 @@
 
 
 // import { KAMA_STORE } from 'candles_Process';
-import { tripleKAMAMap } from 'candles_Process';
+import { tripleKamaStore } from 'candles_Process';
 import { BollingerBand, OHLC, OHLCT, SingleKAMAState, TripleKAMAState } from './types';
 
 
@@ -264,7 +264,7 @@ export function createTripleKAMAState({
 }
 
 export function nextTripleKAMA(key: string, price: number) {
-  const state = tripleKAMAMap.get(key)
+  const state = tripleKamaStore.get(key)
   if (!state) return null
 
   return {

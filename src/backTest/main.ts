@@ -1,5 +1,5 @@
 import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "api";
-import { coinsMap } from "candles_Process";
+import { assetStore } from "candles_Process";
 import { BOT_CONFIG } from "config";
 import { Strategies } from "trades/types";
 import { InstrumentsState, Intervals } from "types";
@@ -87,7 +87,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
         (["1", "3", "5", "15", "30", "60", "120", "W", "720", "D", "240"] as Intervals[]).filter(e => e !== BACK_TEST_INTERVAL).forEach(i => {
-            coinsMap.delete(getKey(symbol, i))
+            assetStore.delete(getKey(symbol, i))
         })
 
 
@@ -206,7 +206,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
             let data = (await ReadJsonFile(key))
             if (!data) {
                 await fetchHistory(p, true)
-                await addObjectToFile(key, Array.from(coinsMap.entries()))
+                await addObjectToFile(key, Array.from(assetStore.entries()))
                 data = (await ReadJsonFile(key))
             }
             entries = data[0] as [string, InstrumentsState[]][]

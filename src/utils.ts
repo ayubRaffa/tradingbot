@@ -363,3 +363,7 @@ export function combineValues(obj: unknown): string {
   return result;
 }
 
+export function isTimeFrameClosed(ts: number, tf: number) {
+  const minute = Math.floor(ts / 60000);
+  return minute % tf === 0;
+}

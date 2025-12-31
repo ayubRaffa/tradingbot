@@ -36,10 +36,6 @@ export const wsEventHandlers = {
             // }
             if ((/\.1\./).test(res.topic))
                 onClosed1mCandle(res);
-            else {
-                traderBoy().send(`non 1m candle`)
-                process.exit(1)
-            }
         }
     },
 
@@ -127,24 +123,30 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean): Prom
 
 
 export async function loadCoinsInstruments() {
-    const res = await restClient.getInstrumentsInfo({ category: "spot" });
-    console.log("🚀 ~ loadCoinsInstruments ~ res:", res.result.list.length)
-    const map: typeof instruments = {};
-    for (const instrument of res.result.list) {
-        const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
+    try {
+        const res = await restClient.getInstrumentsInfo({ category: "spot" });
+        console.log("🚀 ~ loadCoinsInstruments ~ res:", res.result.list.length)
+        const map: typeof instruments = {};
+        for (const instrument of res.result.list) {
+            const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
 
-        map[instrument.symbol] = {
-            minOrderAmt: +minOrderAmt,
-            maxOrderAmt: +maxOrderAmt,
-            maxOrderQty: +maxOrderQty,
-            minOrderQty: +minOrderQty,
-            basePrecision: +basePrecision,
-            tickSize: +tickSize,
-            quotePrecision: +quotePrecision
+            map[instrument.symbol] = {
+                minOrderAmt: +minOrderAmt,
+                maxOrderAmt: +maxOrderAmt,
+                maxOrderQty: +maxOrderQty,
+                minOrderQty: +minOrderQty,
+                basePrecision: +basePrecision,
+                tickSize: +tickSize,
+                quotePrecision: +quotePrecision
+            }
         }
+        instruments = map;
+        return !!map
+    } catch (error) {
+        console.log("🚀 ~ loadCoinsInstruments ~ error:", error)
+        await traderBoy().send(`error at loadCoinsInstruments ${error}`)
+        process.exit(1)
     }
-    instruments = map;
-    return !!map
 }
 
 

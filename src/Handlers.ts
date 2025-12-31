@@ -51,7 +51,7 @@ export function processKlineRawData(res): { symbol: string, klineData: OHLCT } |
 
 function aggregate(candles: OHLCT[]): OHLCT {
   return {
-    t: candles[0].t,
+    t: candles[candles.length - 1].t,
     o: candles[0].o,
     h: Math.max(...candles.map(c => c.h)),
     l: Math.min(...candles.map(c => c.l)),
@@ -73,9 +73,9 @@ export function onClosed1mCandle(candle1mRes) {
     // drive higher timeFrames
     for (const tf of BOT_CONFIG.KLINE_INTERVALS) {
       if (tf === "1") continue;
-      const Store1m = assetStore.get(getKey(candle1m.symbol, tf))
-      if (Store1m.length < +tf) continue;
       if (!isTimeFrameClosed(candle1m.klineData.t, +tf)) continue;
+      const Store1m = assetStore.get(getKey(candle1m.symbol, "1"))
+      if (Store1m.length < +tf) continue;
 
       const slice = Store1m.slice(-tf).map((e) => e.k);
       const tfCandle = aggregate(slice);

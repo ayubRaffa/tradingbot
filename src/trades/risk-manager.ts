@@ -144,7 +144,7 @@ export const trade = (key: string) => {
       }
     }
   } catch (error) {
-    traderBoy().send(`error: ${JSON.stringify(error)}`);
+    traderBoy().send(`trade error: ${JSON.stringify(error)}`);
 
   }
 }

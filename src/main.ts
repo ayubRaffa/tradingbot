@@ -31,6 +31,7 @@ async function startMonitoring(): Promise<void> {
     // Get initial symbols
     await getSymbols();
 
+    console.log("🚀 ~ startMonitoring ~ initial:", monitoredSymbols.length)
 
     if (monitoredSymbols.length === 0) {
       throw new Error('No symbols to monitor');
@@ -85,8 +86,7 @@ async function startMonitoring(): Promise<void> {
     process.on("uncaughtException", console.error);
   } catch (error) {
     console.error('❌ Failed to start monitoring:', error);
-    await traderBoy().send(`error: ${JSON.stringify(error)}`)
-    process.exit(1);
+    await traderBoy().send(`startMonitoring error: ${JSON.stringify(error)}`)
   }
 }
 

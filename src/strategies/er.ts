@@ -1,5 +1,5 @@
 import { traderBoy } from "alerts/telegram"
-import { Strategies } from "trades/types"
+import { Strategies } from "bybit/trades/types"
 import { InstrumentsState } from "types"
 import { HTFConfirm } from "./base"
 

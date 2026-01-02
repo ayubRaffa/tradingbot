@@ -1,11 +1,12 @@
-import { RestClientV5 } from "bybit-api";
+import { WebsocketClient, MainClient } from 'binance';
+
 import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getInterval, getSymbol } from "utils";
+import { getInterval, getSymbol } from "utils";
 import { default_Conf, WsOptions } from "./config";
 import { assetStore } from "candles_Process";
-import { subscribeToKlines, unsubscribeFromKlines } from "api";
+import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "binance/api";
 
 
 
@@ -75,7 +76,7 @@ export const trade = (key: string) => {
 
 
         if (interval !== "1")
-          subscribeToKlines([symbol], interval)
+          subscribeToKlinesBinance([symbol], interval)
 
         setTimeout(() => {
           //if order did not execute after a period of time => cancel
@@ -107,7 +108,7 @@ export const trade = (key: string) => {
         }
 
         if (interval !== "1")
-          unsubscribeFromKlines([symbol], interval)
+          unsubscribeFromKlinesBinance([symbol], interval)
 
 
         orders.cancelOrder({
@@ -154,8 +155,8 @@ export const trade = (key: string) => {
 export const getBalance = async (b?: number) => {
   if (b) return { AvailableBalance: b };
   try {
-    const res = await new RestClientV5(WsOptions).getWalletBalance({
-      accountType: "UNIFIED",
+    const res = await new MainClient(WsOptions).getWalletBalances({
+      quoteAsset: "USDT"
     });
     if (res.retCode !== 0) throw res.retMsg
     return {
@@ -221,10 +222,10 @@ export function sizeDivider(s: number): number {
   if (s >= 60) {
     return 100;
   } else if (s <= 1) {
-    return 15;
+    return 25;
   } else {
     // Calculate the percentage increase based on x
-    const percentage = 15 + (s - 1) * 2.25;
+    const percentage = 25 + (s - 1) * 2.25;
     return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
   }
 }
@@ -246,3 +247,29 @@ export function MaxTp(i: number) {
       break;
   }
 }
+
+// export function aez(i: number) {
+//   switch (i) {
+//     case 1:
+//       return {
+//         min: 0.01, max: 0.05, MaxTp: 0.015
+//       }
+//     case 3:
+//       return {
+//         min: 0.01, max: 0.05, MaxTp: 0.025
+//       }
+//     case 5:
+//       return {
+//         min: 0.01, max: 0.06, MaxTp: 0.03
+//       }
+//     case 15:
+//       return {
+//         min: 0.01, max: 0.08, MaxTp: 0.05
+//       }
+//     default:
+//       return {
+//         min: 0.01, max: 0.05, MaxTp: 0.05
+//       }
+//       break;
+//   }
+// }

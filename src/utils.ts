@@ -1,6 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { BOT_CONFIG, intervals } from './config';
+import { Intervals } from './types'
+import { KlineInterval } from 'binance';
+
+
+
 // import { plot, green, blue, red, } from "asciichart";
 
 /**
@@ -130,7 +134,7 @@ export function addDeleteAfter(list: string[], value: string, deleteAfter: numbe
 
 export function getKey(symbol: string, interval: string, tag?: string) { return `${interval}.${symbol}${tag ? `.${tag}` : ""}` }
 export function getSymbol(key: string) { return key.split(".")[1] }
-export function getInterval(key: string) { return key.split(".")[0] }
+export function getInterval(key: string): Intervals { return key.split(".")[0] as Intervals }
 
 export function getKeySects(key: string) {
   const [interval, symbol, tag] = key.split(".")
@@ -366,4 +370,29 @@ export function combineValues(obj: unknown): string {
 export function isTimeFrameClosed(ts: number, tf: number) {
   const minute = Math.floor(ts / 60000);
   return minute % tf === 0;
+}
+
+
+const I: Record<Intervals, KlineInterval> = {
+  "1": "1m",
+  "3": "3m",
+  "5": "5m",
+  "15": "15m",
+  "30": "30m",
+  "60": "1h",
+  "120": "2h",
+  "240": "4h",
+  "720": "12h",
+  "360": "6h",
+  "D": "1d",
+  "W": "1w"
+}
+export function BInterval<T extends boolean | undefined>(
+  i: T extends true ? KlineInterval : Intervals,
+  invert?: T
+): T extends true ? Intervals : KlineInterval {
+  return (!invert
+    ? I[i as Intervals]
+    : Object.keys(I).find(k => I[k as Intervals] === i)
+  ) as never;
 }

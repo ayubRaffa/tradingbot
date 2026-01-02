@@ -1,4 +1,4 @@
-import { GetKlineHistory } from "api"
+import { GetKlineHistory } from "bybit/api"
 import { assetStore } from "candles_Process"
 import { intervals } from "config"
 import { InstrumentsState } from "types"

@@ -1,6 +1,6 @@
-import { traderBoy } from "./alerts/telegram";
-import { calculateSMA } from "./indicators";
-import { OHLC } from "./types";
+import { traderBoy } from "../alerts/telegram";
+import { calculateSMA } from "../indicators";
+import { OHLC } from "../types";
 
 
 

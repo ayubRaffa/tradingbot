@@ -1,7 +1,7 @@
 import { traderBoy } from "alerts/telegram";
 import { HTFConfirm } from "./base";
 import { InstrumentsState } from "types";
-import { Strategies } from "trades/types";
+import { Strategies } from "bybit/trades/types";
 
 export async function maSlopStrategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
 

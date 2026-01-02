@@ -16,7 +16,7 @@ COPY . .
 #   && chown -R appuser:appuser /app
 # USER appuser
 
-ENTRYPOINT [ "bun", "start" ]
+ENTRYPOINT [ "bun", "bybit" ]
 
 
 # # Build stage

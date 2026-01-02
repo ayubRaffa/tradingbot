@@ -7,12 +7,12 @@ import {
   trade,
   tradesState,
 } from "./risk-manager";
-import { getKey, getKeySects, getMinutes } from "../utils";
+import { getKey, getKeySects, getMinutes } from "../../utils";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
-import { assetStore } from "candles_Process";
 import { WsOptions } from "./config";
-import { handleOrderBook } from "Handlers";
+import { handleBybitOrderBook } from "Handlers";
+import { assetStore } from "candles_Process";
 
 
 
@@ -94,7 +94,7 @@ export async function handleTickers(res: tickersTopic) {
     const [{ inds, k }] = assetStore.get(key).slice(-1);
     //* liquidity checks
     traderBoy().send(`unfilled state ${key}`)
-    const { accumulatedSizes } = await handleOrderBook(
+    const { accumulatedSizes } = await handleBybitOrderBook(
       symbol,
       lastPrice,
       (inds.atr / k.c) * 200,
@@ -268,7 +268,7 @@ export async function killAllTrades() {
   // }
   // )
 }
-export async function ExecuteTrade(
+export async function TradeAtBybit(
   key: string,
   strategy: Strategies["name"],
 ) {

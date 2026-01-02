@@ -10,7 +10,7 @@ import {
   // createDualKAMAState,
   // nextDualKAMA,
 } from "./indicators";
-import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
+import { InstrumentsState, OHLCT, TripleKAMAState } from "../types";
 
 const { INDICATORS: { BB, EMA, ER, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 

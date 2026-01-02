@@ -1,7 +1,7 @@
-import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "api";
-import { assetStore } from "candles_Process";
-import { BOT_CONFIG } from "config";
-import { Strategies } from "trades/types";
+import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "bybit/api";
+import { assetStore } from "bybit/candles_Process";
+import { BOT_CONFIG } from "bybit/config";
+import { Strategies } from "bybit/trades/types";
 import { InstrumentsState, Intervals } from "types";
 import { addObjectToFile, combineValues, getKey, getSymbol, ReadJsonFile } from "utils";
 import { movingAverageStrategy } from "./strategies";

@@ -2,12 +2,12 @@
 * Main application file for Kline-based breakout detection
 */
 
-import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, } from './api';
+import { BOT_CONFIG } from '../config';
+import { closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, subscribeToKlinesBinance, } from './api';
+import { traderBoy } from '../alerts/telegram';
+import { initializePrivateWebSocket, killAllTrades } from 'bybit/trades/trading';
+import { BInterval, sleep } from 'utils';
 import { getSymbols } from './api';
-import { traderBoy } from './alerts/telegram';
-import { initializePrivateWebSocket, killAllTrades } from 'trades/trading';
-import { sleep } from 'utils';
 // import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
 // import { assetStore, tripleKamaStore } from 'candles_Process';
 // import { tradesState } from 'trades/risk-manager';
@@ -55,7 +55,7 @@ async function startMonitoring(): Promise<void> {
       // await sleep(500)
 
       await GetKlineHistory({
-        interval: i,
+        interval: BInterval(i, false),
         debug: true,
         maxC: ENV_NODE === "dev" ? 5 : 1
       })
@@ -63,7 +63,7 @@ async function startMonitoring(): Promise<void> {
       // Subscribe to streams
     }
 
-    subscribeToKlines(monitoredSymbols, "1");
+    subscribeToKlinesBinance(monitoredSymbols, "1");
 
 
 

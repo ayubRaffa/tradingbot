@@ -1,8 +1,8 @@
-import { GetKlineHistory } from "api"
-import { assetStore } from "candles_Process"
-import { BOT_CONFIG, intervals } from "config"
+import { GetKlineHistory } from "bybit/api"
+import { assetStore } from "bybit/candles_Process"
+import { BOT_CONFIG, intervals } from "bybit/config"
 import { detectBreakout, findSwings, generateChannel, isValidPattern } from "indicators"
-import { Strategies } from "trades/types"
+import { Strategies } from "bybit/trades/types"
 import { InstrumentsState } from "types"
 import { getKey } from "utils"
 

@@ -4,7 +4,7 @@ import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { WsOptions } from "./config";
 import { floorToStep, getSymbol } from "utils";
-import { instruments } from "api";
+import { instruments } from "bybit/api";
 import { trade } from "./risk-manager";
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {

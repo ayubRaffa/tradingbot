@@ -1,17 +1,48 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { AnalyzeKline } from "./kline_processor";
 import { getKey, isTimeFrameClosed, resetTimeout } from "./utils";
-import { restClient } from "./api";
+import { restClient as bybitRestClient } from "./bybit/api";
+import { restClient as BinanceRestClient } from "./binance/api";
 import { traderBoy } from "./alerts/telegram";
-import { BOT_CONFIG } from "config";
-import { OHLCT } from "types";
+import { OHLCT, exchanges } from "types";
 import { assetStore, updateHistory } from "candles_Process";
+import { BOT_CONFIG } from "config";
 
 
 
 const is = []
 
-export function processKlineRawData(res): { symbol: string, klineData: OHLCT } | null {
+export function processBinanceRawKline(res): { symbol: string, klineData: OHLCT } | null {
+  if (!res.k.x) return null
+
+  try {
+    const symbol = res.s;
+    // const interval = topicParts[1];
+
+    const { k } = res;
+
+    if (!k.c) {
+      traderBoy().send(`k missing,${symbol} ${k?.toString()}`)
+      return null
+    }
+
+    const klineData: OHLCT = {
+      t: k.T,
+      o: k.o,
+      h: k.h,
+      l: k.l,
+      c: k.c,
+      v: k.v,
+    };
+
+    return { symbol, klineData }
+
+  } catch (error) {
+    console.error('Error processing Kline data:', error);
+    return null;
+  }
+}
+function processBybitRawKline(res): { symbol: string, klineData: OHLCT } | null {
   if (!res.data[0].confirm) return null
 
   try {
@@ -59,15 +90,17 @@ function aggregate(candles: OHLCT[]): OHLCT {
     v: candles.reduce((s, c) => s + c.v, 0),
   };
 }
-export function onClosed1mCandle(candle1mRes) {
-  if (!candle1mRes.data[0].confirm) return;
+export function onClosed1mCandle(candle1mRes, exchange: exchanges) {
 
   try {
-    const candle1m = processKlineRawData(candle1mRes);
+    const candle1m = exchange === "bybit"
+      ? processBybitRawKline(candle1mRes)
+      : processBinanceRawKline(candle1mRes)
+
     if (!candle1m) return;
 
     // 1m candle itself
-    processCandle(candle1m.symbol, "1", candle1m.klineData)
+    processCandle(candle1m.symbol, "1", candle1m.klineData, exchange)
 
 
     // drive higher timeFrames
@@ -80,7 +113,7 @@ export function onClosed1mCandle(candle1mRes) {
       const slice = Store1m.slice(-tf).map((e) => e.k);
       const tfCandle = aggregate(slice);
 
-      processCandle(candle1m.symbol, tf, tfCandle)
+      processCandle(candle1m.symbol, tf, tfCandle, exchange)
 
     }
 
@@ -90,7 +123,7 @@ export function onClosed1mCandle(candle1mRes) {
   }
 }
 
-export async function processCandle(symbol: string, closedInterval: string, kline: OHLCT) {
+export async function processCandle(symbol: string, closedInterval: string, kline: OHLCT, exchange: exchanges) {
   // const closedInterval = processKlineRawData(res)
   // if (!closedInterval) return;
   updateHistory(getKey(symbol, closedInterval), kline)
@@ -99,21 +132,21 @@ export async function processCandle(symbol: string, closedInterval: string, klin
 
 
   resetTimeout((1_000), () => {
-    AnalyzeKline(is)
+    AnalyzeKline(is, exchange)
     is.length = 0
   })
 
 }
 
 
-export async function handleOrderBook(symbol: string,
+export async function handleBybitOrderBook(symbol: string,
   lastPrice: number,
   windowPct: number,
   side: "toBuy" | "toSell",
 ) {
 
   try {
-    const { result } = await restClient.getOrderbook({ symbol, category: "spot", limit: 200 })
+    const { result } = await bybitRestClient.getOrderbook({ symbol, category: "spot", limit: 200 })
 
     if (result && result.a && result.b) {
       // convert strings to numbers and store
@@ -156,6 +189,55 @@ export async function handleOrderBook(symbol: string,
     await traderBoy().send(`getMaxPositionSize: ${error?.message ?? error}`);
   }
 }
+export async function handleBinanceOrderBook(symbol: string,
+  lastPrice: number,
+  windowPct: number,
+  side: "toBuy" | "toSell",
+) {
 
+  try {
+    const result = await BinanceRestClient.getOrderBook({ symbol, limit: 100 })
+
+    if (result && result.asks && result.bids) {
+      // convert strings to numbers and store
+      const asks = (result.asks as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+      const bids = (result.bids as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
+
+      //
+      const orderbook = { bids, asks };
+      const midPrice = lastPrice;
+      // const candles = assetStore.get(getKey(result.s)).map(e => e.kline)
+      // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
+
+      const upLimit = midPrice * (1 + windowPct / 100);
+      const downLimit = midPrice * (1 - windowPct / 100);
+
+      let inWindow: [number, number][]
+
+      if (side === "toBuy") inWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      else if (side === "toSell") inWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+
+      const accumulatedSizes = inWindow.reduce((a, c) => a + c[1], 0)
+
+      //* ----------
+
+      // upLimit = midPrice * (1 + higherWindowPct / 100);
+      // downLimit = midPrice * (1 - higherWindowPct / 100);
+
+      // const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      // const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+
+      // const askWeighted = asksInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+      // const bidWeighted = bidsInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+
+      // const weightedImbalance = askWeighted + bidWeighted === 0 ? 0 : (bidWeighted - askWeighted) / (askWeighted + bidWeighted);
+
+      return { accumulatedSizes, upLimit, downLimit }
+
+    }
+  } catch (error) {
+    await traderBoy().send(`getMaxPositionSize: ${error?.message ?? error}`);
+  }
+}
 
 

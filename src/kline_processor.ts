@@ -1,17 +1,19 @@
-import { assetStore } from './candles_Process';
 import { getInterval } from './utils';
-import { ExecuteTrade } from './trades/trading';
+import {  TradeAtBybit } from './bybit/trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { Strategies } from 'trades/types';
+import { Strategies } from 'bybit/trades/types';
+import { exchanges } from './types';
 import { movingAverageX_Strategy } from 'strategies/ma';
 import { Er_Strategy } from 'strategies/er';
 import { maSlopStrategy } from 'strategies/maSlop';
 import { Bb_Strategy } from 'strategies/bb';
+import { assetStore } from 'candles_Process';
+import { TradeAtBinance } from 'binance/trades/trading';
 
 
 const Candidates: { str: Strategies["name"], key: string }[] = []
 
-export async function AnalyzeKline(intervals: string[]) {
+export async function AnalyzeKline(intervals: string[], exchange: exchanges) {
   console.log("🚀 ~ AnalyzeKline ~ intervals:", intervals)
   try {
 
@@ -47,7 +49,8 @@ export async function AnalyzeKline(intervals: string[]) {
     if (Candidates.length)
       for (let i = 0; i < Candidates.length; i++) {
         const c = Candidates[i]
-        await ExecuteTrade(c.key, c.str)
+        if (exchange === "bybit") await TradeAtBybit(c.key, c.str)
+        else await TradeAtBinance(c.key, c.str)
       }
 
     Candidates.length = 0

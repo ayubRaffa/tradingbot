@@ -98,7 +98,7 @@ export function onBinanceClosed1mCandle(candle1mRes) {
     if (!candle1m) return;
 
     // 1m candle itself
-    processCandle(candle1m.symbol, "1m", candle1m.klineData, "Binance")
+    processCandle(candle1m.symbol, "1m", candle1m.klineData)
 
 
     // drive higher timeFrames
@@ -112,7 +112,7 @@ export function onBinanceClosed1mCandle(candle1mRes) {
       const slice = Store1m.slice(-tf).map((e) => e.k);
       const tfCandle = aggregate(slice);
 
-      processCandle(candle1m.symbol, tf, tfCandle, "Binance")
+      processCandle(candle1m.symbol, tf, tfCandle)
 
     }
 
@@ -129,7 +129,7 @@ export function onBybitClosed1mCandle(candle1mRes) {
     if (!candle1m) return;
 
     // 1m candle itself
-    processCandle(candle1m.symbol, "1", candle1m.klineData, "bybit")
+    processCandle(candle1m.symbol, "1", candle1m.klineData)
 
 
     // drive higher timeFrames
@@ -142,7 +142,7 @@ export function onBybitClosed1mCandle(candle1mRes) {
       const slice = Store1m.slice(-tf).map((e) => e.k);
       const tfCandle = aggregate(slice);
 
-      processCandle(candle1m.symbol, tf, tfCandle, "bybit")
+      processCandle(candle1m.symbol, tf, tfCandle)
 
     }
 
@@ -152,7 +152,7 @@ export function onBybitClosed1mCandle(candle1mRes) {
   }
 }
 
-export async function processCandle(symbol: string, closedInterval: string, kline: OHLCT, exchange: exchanges) {
+export async function processCandle(symbol: string, closedInterval: string, kline: OHLCT) {
   // const closedInterval = processKlineRawData(res)
   // if (!closedInterval) return;
   updateHistory(getKey(symbol, closedInterval), kline)
@@ -161,7 +161,7 @@ export async function processCandle(symbol: string, closedInterval: string, klin
 
 
   resetTimeout((1_000), () => {
-    AnalyzeKline(is, exchange)
+    AnalyzeKline(is)
     is.length = 0
   })
 

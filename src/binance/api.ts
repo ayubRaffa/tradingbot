@@ -18,8 +18,9 @@ export let monitoredSymbols: string[] = [];
 // export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 
 let wsClient: WebsocketClient = null
+let wsClient2: WebsocketClient = null
 
-export const restClient = new MainClient({ testnet: false });
+export const restClient = new MainClient();
 
 /**
  * WebSocket event handlers
@@ -65,11 +66,14 @@ export const wsEventHandlers = {
  * Initializes WebSocket connection for Kline data
  */
 export function initializeWebSocket(eventHandlers: { [key: string]: (...args: unknown[]) => void }): WebsocketClient {
-    wsClient = new WebsocketClient({ testnet: false });
+    wsClient = new WebsocketClient();
+    wsClient2 = new WebsocketClient();
     // Set up event handlers
     Object.entries(eventHandlers).forEach(([event, handler]) => {
         //@ts-expect-error event type not defined
         wsClient?.on(event, handler);
+        //@ts-expect-error event type not defined
+        wsClient2?.on(event, handler);
     });
 
     return wsClient;
@@ -241,11 +245,12 @@ export async function GetBinanceKlineHistory(
 export function subscribeToKlinesBinance(symbols: string[], interval: string): boolean {
     if (!wsClient || !symbols.length) return false;
 
-
     try {
         const topics = (symbols as string[]).map(symbol => `${symbol.toLowerCase()}@kline_${interval}`);
         console.log("🚀 ~ subscribeToKlinesBinance ~ topics:", topics)
-        wsClient.subscribe(topics, "main");
+        wsClient.subscribe(topics.slice(0, 200), "main");
+        if (topics.length > 200)
+            wsClient2.subscribe(topics.slice(200), "main");
         // for (let i = 0; i < symbols.length; i++) {
         //     const s = symbols[i];
         // }

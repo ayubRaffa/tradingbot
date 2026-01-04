@@ -1,4 +1,4 @@
-import { getInterval } from './utils';
+import { getInterval, getSymbol } from './utils';
 import { TradeAtBybit } from './bybit/trades/trading';
 import { traderBoy } from './alerts/telegram';
 import { Strategies } from 'bybit/trades/types';
@@ -9,11 +9,12 @@ import { maSlopStrategy } from 'strategies/maSlop';
 import { Bb_Strategy } from 'strategies/bb';
 import { assetStore } from 'candles_Process';
 import { TradeAtBinance } from 'binance/trades/trading';
+import { BINANCE_INTERVALS } from 'config';
 
 
 const Candidates: { str: Strategies["name"], key: string }[] = []
 
-export async function AnalyzeKline(intervals: string[], exchange: exchanges) {
+export async function AnalyzeKline(intervals: string[]) {
   console.log("🚀 ~ AnalyzeKline ~ intervals:", intervals)
   try {
 
@@ -49,8 +50,9 @@ export async function AnalyzeKline(intervals: string[], exchange: exchanges) {
     if (Candidates.length)
       for (let i = 0; i < Candidates.length; i++) {
         const c = Candidates[i]
-        if (exchange === "bybit") await TradeAtBybit(c.key, c.str)
-        else await TradeAtBinance(c.key, c.str)
+        if (BINANCE_INTERVALS.includes(getInterval(c.key)))
+          await TradeAtBinance(c.key, c.str)
+        else await TradeAtBybit(c.key, c.str)
       }
 
     Candidates.length = 0

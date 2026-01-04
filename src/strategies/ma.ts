@@ -7,6 +7,8 @@ export async function movingAverageX_Strategy(key: string, candlesHistory: Instr
 
     let match: string = null
 
+    // return 'klsdfjlk'
+
     try {
 
         const [lastHistory, secondHistory] = candlesHistory.slice(-2).reverse()

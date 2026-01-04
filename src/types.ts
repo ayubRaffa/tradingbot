@@ -4,7 +4,7 @@
 export type exchanges = "bybit" | "Binance"
 
 export type Intervals = "1" | "3" | "5" | "15" | "30" | "60" | "120" | "360" | "240" | "720" | "D" | "W"
-export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h"
+export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" | "4h" | "6h" | "12h" | "1d" | "1w"
 
 
 export interface OHLC {

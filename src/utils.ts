@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { Intervals } from './types'
+import { Intervals, IntervalsBinance } from './types'
 import { KlineInterval } from 'binance';
 
 
@@ -134,7 +134,7 @@ export function addDeleteAfter(list: string[], value: string, deleteAfter: numbe
 
 export function getKey(symbol: string, interval: string, tag?: string) { return `${interval}.${symbol}${tag ? `.${tag}` : ""}` }
 export function getSymbol(key: string) { return key.split(".")[1] }
-export function getInterval(key: string): Intervals { return key.split(".")[0] as Intervals }
+export function getInterval(key: string): Intervals | IntervalsBinance { return key.split(".")[0] as Intervals }
 
 export function getKeySects(key: string) {
   const [interval, symbol, tag] = key.split(".")
@@ -387,6 +387,34 @@ const I: Record<Intervals, KlineInterval> = {
   "D": "1d",
   "W": "1w"
 }
+const IBybit: Record<Intervals, number> = {
+  "1": 1,
+  "3": 3,
+  "5": 5,
+  "15": 15,
+  "30": 30,
+  "60": 60,
+  "120": 120,
+  "240": 240,
+  "360": 360,
+  "720": 720,
+  "D": 60 * 24,
+  "W": 60 * 24 * 7
+}
+const IBinance: Record<IntervalsBinance, number> = {
+  "1m": 1,
+  "3m": 3,
+  "5m": 5,
+  "15m": 15,
+  "30m": 30,
+  "1h": 60,
+  "2h": 120,
+  "4h": 240,
+  "6h": 360,
+  "12h": 720,
+  "1d": 60 * 24,
+  "1w": 60 * 24 * 7
+}
 export function BInterval<T extends boolean | undefined>(
   i: T extends true ? KlineInterval : Intervals,
   invert?: T
@@ -395,4 +423,8 @@ export function BInterval<T extends boolean | undefined>(
     ? I[i as Intervals]
     : Object.keys(I).find(k => I[k as Intervals] === i)
   ) as never;
+}
+
+export function IntervalMinutes(i: string): number {
+  return IBinance[i] ?? IBybit[i]
 }

@@ -6,7 +6,8 @@ import { WsOptions } from "./config";
 import { getSymbol } from "utils";
 import { instruments } from "binance/api";
 import { trade } from "./risk-manager";
-import { WebsocketClient, MainClient } from 'binance';
+// import { WebsocketClient, MainClient } from 'binance';
+import Binance from 'node-binance-api';
 
 function precisionFromStep(step: string): number {
   return step.indexOf('.') === -1
@@ -33,8 +34,12 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   const instrument = instruments[symbol];
 
   const { tickSize, stepSize } = instrument;
+  console.log("🚀 ~ prepareOrder ~ tickSize:", tickSize)
+  console.log("🚀 ~ prepareOrder ~ stepSize:", stepSize)
   const pricePrecision = precisionFromStep(tickSize.toString());
+  console.log("🚀 ~ prepareOrder ~ pricePrecision:", pricePrecision)
   const qtyPrecision = precisionFromStep(stepSize.toString());
+  console.log("🚀 ~ prepareOrder ~ qtyPrecision:", qtyPrecision)
 
   let price = rawPrice;
   if (rawPrice) {
@@ -45,7 +50,7 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
 
   // align qty
   let qty = rawQty;
-  qty = floorToStep(qty, qtyPrecision);
+  qty = floorToStep(qty, stepSize);
 
   //todo // enforce notional
   // const notional = price * qty;
@@ -56,43 +61,53 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
 
   return { price, qty };
 }
-
+// category: "spot",
+// orderType: 'Market',
+// symbol,
+// side: "Buy",
+// qty: qty.toString(),
+// orderLinkId: `${params.key}.buy.${(Date.now() / 1_000).toFixed(0)}`,
+// // triggerDirection: 1,
+// timeInForce: "IOC",
+// // price: params.closePrice.toString()
+// // orderFilter: "StopOrder",
+// // triggerPrice: price.toString()
+// side: "BUY",
+// symbol,
+// type: "MARKET",
+// quoteOrderQty: qty,
+// newClientOrderId: `${params.key}.buy.${(Date.now() / 1_000).toFixed(0)}`,
+// timeInForce: "IOC",
 export default {
   placeMarketOrder: async function (params: { key: string, qty: number }) {
     const symbol = getSymbol(params.key)
     const { qty } = prepareOrder(symbol, 0, params.qty,)
+    console.log("🚀 ~ qty:", qty)
     try {
-      const order = await new MainClient(WsOptions).submitNewOrder({
-        // category: "spot",
-        // orderType: 'Market',
-        // symbol,
-        // side: "Buy",
-        // qty: qty.toString(),
-        // orderLinkId: `${params.key}.buy.${(Date.now() / 1_000).toFixed(0)}`,
-        // // triggerDirection: 1,
-        // timeInForce: "IOC",
-        // // price: params.closePrice.toString()
-        // // orderFilter: "StopOrder",
-        // // triggerPrice: price.toString()
-        side: "BUY",
+      const order = await new Binance(WsOptions).order(
+        "MARKET",
+        "BUY",
         symbol,
-        type: "MARKET",
-        quoteOrderQty: qty,
-        newClientOrderId: `${params.key}.buy.${(Date.now() / 1_000).toFixed(0)}`,
-        timeInForce: "IOC",
-
-      })
+        undefined,
+        undefined,
+        {
+          quoteOrderQty: qty,
+          newClientOrderId: `${params.key}.buy.${(Date.now() / 1_000).toFixed(0)}`.replace(
+            /\./g, "_"),
+          // timeInForce: "IOC",
+        }
+      )
       console.log("🚀 ~ placeOrder ~ order:", order)
-      if (!order.orderId)
+      if (!order.orderId || order.status !== "FILLED")
         throw order
 
-      return order.orderId
+      return order
     } catch (error) {
       console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy().send(`error placeMarketOrder: ${error.retMsg.toString()}`)
+      traderBoy().send(`error placeMarketOrder: ${error}`)
       trade(params.key).Kill({
         exitReason: `
-        error place Order ${error.retMsg.toString()}
+        error place Order ${JSON.stringify(error)}
         ${params.key}
         ${params.qty}
         ` })
@@ -105,16 +120,21 @@ export default {
       const symbol = getSymbol(params.key)
 
       const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
+      console.log("🚀 ~ params.quantity:", params.quantity)
+      console.log("🚀 ~ qty:", qty)
 
-      const order = await new MainClient(WsOptions).submitNewOrder({
+      const order = await new Binance(WsOptions).order(
+        "TAKE_PROFIT",
+        "SELL",
         symbol,
-        type: "TAKE_PROFIT",
-        side: "SELL",
-        stopPrice: price,
-        quantity: qty,
-        newClientOrderId: params.orderLinkId,
-        // timeInForce: "GTC"
-      })
+        qty,
+        undefined,
+        {
+          stopPrice: price,
+          newClientOrderId: params.orderLinkId.replace(
+            /\./g, "_"),
+        }
+      )
       console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
       if (!order?.orderId) throw order
       return order.orderId
@@ -129,14 +149,19 @@ export default {
       const symbol = getSymbol(params.key)
       const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
 
-      const order = await new MainClient(WsOptions).submitNewOrder({
+      const order = await new Binance(WsOptions).order(
+        //@ts-expect-error nothing matters
+        "STOP_LOSS",
+        "SELL",
         symbol,
-        type: "STOP_LOSS",
-        side: "SELL",
-        stopPrice: price,
-        quantity: qty,
-        newClientOrderId: params.orderLinkId,
-      })
+        qty,
+        undefined,
+        {
+          stopPrice: price,
+          newClientOrderId: params.orderLinkId.replace(
+            /\./g, "_"),
+        }
+      )
       console.info(`place sl order: ${JSON.stringify(order)}`);
       if (!order?.orderId) throw order
       return order.orderId
@@ -169,10 +194,14 @@ export default {
     if (!params.sellOrderLinkId) return null
     try {
       const symbol = getSymbol(params.key)
-      const order = await new MainClient(WsOptions).cancelOrder({
+      const order = await new Binance(WsOptions).cancel(
         symbol,
-        origClientOrderId: params.sellOrderLinkId,
-      })
+        undefined,
+        {
+          origClientOrderId: params.sellOrderLinkId.replace(
+            /\./g, "_"),
+        }
+      )
       console.info(`cancel order: ${JSON.stringify(order)}`);
       if (!order?.orderId) throw order
       return order.orderId
@@ -188,14 +217,17 @@ export default {
     try {
       const { qty } = prepareOrder(symbol, 0, params.qty)
 
-      const order = await new MainClient(WsOptions).submitNewOrder({
-        side: "SELL",
+      const order = await new Binance(WsOptions).order(
+        "MARKET",
+        "SELL",
         symbol,
-        type: "MARKET",
-        quantity: qty,
-        newClientOrderId: `${params.key}.Sell.${(Date.now() / 1_000).toFixed(0)}`,
-        // timeInForce: "IOC",
-      })
+        qty,
+        undefined,
+        {
+          newClientOrderId: `${params.key}.sell.${(Date.now() / 1_000).toFixed(0)}`.replace(
+            /\./g, "_"),
+          // timeInForce: "IOC",
+        })
       console.info(`exit order: ${JSON.stringify(order)}`);
       if (!order?.orderId) throw order
 

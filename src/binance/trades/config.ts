@@ -2,21 +2,21 @@ const api =
     process.env.TRADING_MODE === "LIVE"
         ? {
             demoTrading: false,
-            api_key: process.env.BYBIT_LIVE_KEY,
-            api_secret: process.env.BYBIT_LIVE_SECRET,
+            api_key: process.env.BINANCE_LIVE_KEY,
+            api_secret: process.env.BINANCE_LIVE_SECRET,
         }
         : {
             demoTrading: true,
-            api_key: process.env.BYBIT_DEMO_KEY,
-            api_secret: process.env.BYBIT_DEMO_SECRET,
+            api_key: process.env.BINANCE_DEMO_KEY,
+            api_secret: process.env.BINANCE_DEMO_SECRET,
         };
 
 export const WsOptions = {
-    api_key: api.api_key,
-    api_secret: api.api_secret,
-    demoTrading: api.demoTrading,
-    // enable_time_sync: false,
-};
+    APIKEY: api.api_key,
+    APISECRET: api.api_secret,
+    demo: api.demoTrading
+}
+
 
 export const default_Conf = {
     RISK_CAPITAL: 0.025, // Slightly reduced risk for better drawdown control

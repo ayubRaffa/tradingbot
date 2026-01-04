@@ -1,15 +1,14 @@
 /**
- * API client for Bybit Kline data
+ * API client for binance Kline data
  */
 
-import { BInterval, getKey, ReadJsonFile } from '../utils';
+import { getKey, IntervalMinutes, ReadJsonFile } from '../utils';
 import { traderBoy } from '../alerts/telegram';
-import { onClosed1mCandle } from 'Handlers';
+import { onBinanceClosed1mCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
 import { BOT_CONFIG } from 'config';
-import { Intervals, IntervalsBinance } from '../types'
 import { updateHistory } from 'candles_Process';
-import { handleBinanceTickers, PrivateWsClient } from './trades/trading';
+import { handleBinanceTickers } from './trades/trading';
 export let instruments: Record<string, {
     tickSize: number;
     stepSize: number;
@@ -28,23 +27,21 @@ export const restClient = new MainClient({ testnet: false });
 // let processTicker = true
 export const wsEventHandlers = {
     update: async (res) => {
-        console.log("🚀 ~ res:", res)
-        if (res.topic.startsWith("kline")) {
+        console.log("🚀 ~ res update:", res)
+    },
+    message: async (res) => {
+        if (res.e === "kline") {
             // if (processTicker) {
             //     processTicker = false
             await handleBinanceTickers(res)
             // processTicker = true
             // }
-            if ((/1m/).test(res.topic))
-                onClosed1mCandle(res, "Binance");
+            if (res.k.i === "1m")
+                onBinanceClosed1mCandle(res);
         }
     },
-
-    message: (message) => {
-        console.log("🚀 ~ message:", message)
-    },
     open: () => {
-        console.info('✅ WebSocket connected to Bybit Kline stream');
+        console.info('✅ WebSocket connected to binance Kline stream');
     },
     response: (data) => {
         if (data.op === 'subscribe') {
@@ -90,7 +87,7 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean) {
         console.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
 
-        const response = await restClient.get24hrChangeStatistics({});
+        const response = await restClient.get24hrChangeStatistics({ symbols: monitoredSymbols });
 
         // if (response.retCode !== 0) {
         //     throw new Error(`API Error: ${response.retMsg}`);
@@ -98,6 +95,7 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean) {
         const stableCoins = ["RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
         // Filter and process symbols based on criterias
+        // console.log("🚀 ~ getSymbols ~ response:", response)
         const symbolData = response
             .filter(ticker => {
                 const volume = parseFloat(ticker.quoteVolume || '0');
@@ -112,6 +110,7 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean) {
             }))
             .sort((a, b) => b.quoteVolume - a.quoteVolume) // Sort by volume descending
             .slice(0, limit);
+        console.log("🚀 ~ getSymbols ~ symbolData:", symbolData)
 
         monitoredSymbols = symbolData.map(e => e.symbol)
         console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols.length)
@@ -127,6 +126,13 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean) {
 export async function loadCoinsInstruments() {
     try {
         const { symbols } = await restClient.getExchangeInfo()
+        monitoredSymbols = symbols
+            .filter((s) => s.status === "TRADING" && s.quoteAsset === "USDT")
+            .map((s) => s.symbol);
+        console.log("🚀 ~ loadCoinsInstruments ~ monitoredSymbols:", monitoredSymbols)
+
+
+
         instruments = {}
         symbols.map((e) => {
             instruments[e.symbol] = {
@@ -158,241 +164,88 @@ export async function GetKlineHistory(
 
 
 
-    try {
-        const S = options?.symbols || monitoredSymbols
+    const S = options?.symbols || monitoredSymbols
+    const millisecondsInterval = IntervalMinutes(options.interval) * 1000 * 60
 
-        // const run = limitConcurrency(options?.maxC || 2);
-        for (let i = 0; i < S.length; i++) {
-            const symbol = S[i];
-            await processSymbol(symbol)
-        }
-        async function processSymbol(symbol: string) {
+    for (let i = 0; i < S.length; i++) {
+        const symbol = S[i];
+        await processSymbol(symbol)
+    }
+    async function processSymbol(symbol: string) {
+        try {
+            // console.log("🚀 ~ processSymbol ~ BInterval(options.interval, false):", BInterval(options.interval, false))
+            const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
 
-            try {
+            const response = await restClient.getKlines({
+                symbol,
+                limit,
+                interval: options.interval,
+            })
 
-                const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
+            // console.log(response[response.length - 1][0] + intervalNumber < Date.now())
+            // console.log(new Date(response[response.length - 1][0]))
 
-                const response = await restClient.getKlines({
-                    symbol,
-                    limit,
-                    interval: options.interval,
-                    // ...(options?.end && { end: options?.end }),
+            if (
+                response.length < limit - 2
+                || response[response.length - 1][0] + (2 * millisecondsInterval) < Date.now()
+            ) {
+                monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
+            } else {
+
+                // console.log(response.slice(-3).map((e) => new Date(e[6])))
+
+                if (!options?.UnConfirmed) response?.pop()
+
+                const key = getKey(symbol, options.interval, options?.tag)
+
+                if (options?.debug)
+                    console.log("🚀 ~ f ~ response:", response?.length, key)
+
+
+                const klines = response.map(k => ({
+                    t: k[6],
+                    o: +k[1],
+                    h: +k[2],
+                    l: +k[3],
+                    c: +k[4],
+                    v: +k[5]
+                }))
+                // .reverse()
+
+
+
+                klines.forEach(kline => {
+                    updateHistory(key, kline, { limit, omitIndicators: options?.omitIndicators })
                 })
 
-
-
-                if (
-                    response.length < limit - 2
-                ) {
-                    monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
-                } else {
-
-                    // console.log(response.slice(-3).map((e) => new Date(e[6])))
-
-                    if (!options?.UnConfirmed) response?.pop()
-
-                    const key = getKey(symbol, options.interval, options?.tag)
-
-                    if (options?.debug)
-                        console.log("🚀 ~ f ~ response:", response?.length, key)
-
-
-                    const klines = response.map(k => ({
-                        t: k[6],
-                        o: +k[1],
-                        h: +k[2],
-                        l: +k[3],
-                        c: +k[4],
-                        v: +k[5]
-                    }))
-                    // .reverse()
-
-
-
-                    klines.forEach(kline => {
-                        updateHistory(key, kline, { limit, omitIndicators: options?.omitIndicators })
-                    })
-
-                }
-
-
-
-            } catch (error) {
-                console.log("🚀 ~ f ~ error: 2", error)
-
             }
-            return
+
+
+
+        } catch (error) {
+            console.log("🚀 ~ f ~ error: 2", error)
+
         }
-
-
-        // Process each slice sequentially, but limit concurrency *inside* each slice
-
-        // await Promise.allSettled(
-        //     S.map(symbol => run(() => processSymbol(symbol)))
-        // );
-
-
-    } catch (error) {
-        console.error("🚀 ~ getVolumeFromClient ~ error:", error?.message)
-        await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
+        return
     }
+
+
+    // Process each slice sequentially, but limit concurrency *inside* each slice
+
+    // await Promise.allSettled(
+    //     S.map(symbol => run(() => processSymbol(symbol)))
+    // );
+
 }
 
-// export async function GetKlineHistoryForTest(interval: Intervals,
-//     options?: {
-//         symbols?: string[],
-//         start?: number,
-//         end?: number,
-//     }) {
 
-
-
-//     try {
-//         const S = options?.symbols || monitoredSymbols
-//         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
-
-//         const run = limitConcurrency(8);
-//         // await f(S)
-//         async function processSymbol(symbol: string) {
-
-//             try {
-
-
-//                 // if (assetStore.has(getKey(symbol, interval))) {
-//                 //     console.error("🚀 ~ f ~ assetStore: ", symbol)
-//                 //     return
-//                 // }
-
-
-
-//                 const [newer, older, oldest] = await Promise.all([
-//                     restClient.getKline({
-//                         symbol,
-//                         category: "spot",
-//                         limit: 1000,
-//                         interval,
-//                         ...(options?.end && { end: options?.end }),
-//                     }),
-//                     restClient.getKline({
-//                         symbol,
-//                         category: "spot",
-//                         limit: 1000,
-//                         interval,
-//                         ...(options?.end && { end: options?.end - +interval * 60 * 1000 * 1000 }),
-//                     }),
-//                     restClient.getKline({
-//                         symbol,
-//                         category: "spot",
-//                         limit: 1000,
-//                         interval,
-//                         ...(options?.end && { end: options?.end - +interval * 60 * 1000 * 1000 * 2 }),
-//                     }),
-//                 ])
-
-//                 const responseOldest = oldest.result.list.reverse()
-//                 const responseOlder = older.result.list.reverse()
-//                 const responseNewer = newer.result.list.reverse()
-
-
-//                 if (responseNewer.length)//@ts-expect-error nothing matters
-//                     if (!responseOlder.length) responseOlder[0] = [(+responseNewer[0]?.[0] - +interval * 60 * 1000).toString()]
-//                 if (responseOlder.length)//@ts-expect-error nothing matters
-//                     if (!responseOldest.length) responseOldest[0] = [(+responseOlder[0]?.[0] - +interval * 60 * 1000).toString()]
-
-//                 if (
-//                     newer.retCode !== 0
-//                     || older.retCode !== 0
-//                     || oldest.retCode !== 0
-//                     || !(+responseOlder[responseOlder.length - 1]?.[0] + +interval * 60 * 1000 === +responseNewer[0]?.[0])
-//                     || !(+responseOldest[responseOldest.length - 1]?.[0] + +interval * 60 * 1000 === +responseOlder[0]?.[0])
-//                 ) {
-//                     console.log(symbol, responseOldest.length, responseOlder.length, responseNewer.length)
-//                 } else {
-
-//                     const candlesList = responseOldest.concat(responseOlder.concat(responseNewer))
-
-//                     const key = getKey(symbol, interval)
-
-
-//                     const klines = candlesList.map(k => ({
-//                         t: parseFloat(k[0]),
-//                         o: parseFloat(k[1]),
-//                         h: parseFloat(k[2]),
-//                         l: parseFloat(k[3]),
-//                         c: parseFloat(k[4]),
-//                         v: parseFloat(k[5]),
-//                         // turnover: parseFloat(k[6]),
-//                     })).filter((e) => e.c)
-
-//                     klines.forEach(kline => {
-//                         updateHistory(key, kline, { limit: 3000, backTest: true })
-//                     })
-
-
-//                 }
-
-
-
-//             } catch (error) {
-//                 console.log("🚀 ~ f ~ error: 2", error?.message)
-
-//             }
-//             return
-//         }
-
-
-//         // Process each slice sequentially, but limit concurrency *inside* each slice
-
-//         await Promise.allSettled(
-//             S.map(symbol => run(() => processSymbol(symbol)))
-//         );
-
-
-//     } catch (error) {
-//         console.error("🚀 ~ getVolumeFromClient ~ error:", error?.message)
-//         await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
-//     }
-// }
-
-
-
-// export async function subscribeToTickers(symbols: string[]) {
-//     console.log("🚀 ~ subscribeToTickers ~ symbols:", symbols)
-//     if (!wsClient || !symbols.length) return false;
-
-//     try {
-//         const topics = symbols.map(symbol => `tickers.${symbol}`);
-//         wsClient.subscribeV5(topics, 'spot');
-//         console.log(`Subscribed to tickers ${symbols.length} symbols`);
-//         return true;
-//     } catch (error) {
-//         await traderBoy().send(`subscribeToTickers error: ${(error as Error).message}`);
-//         return false;
-//     }
-// }
-
-// export async function unsubscribeFromTickers(symbols: string[]) {
-//     if (!wsClient || !symbols.length) return false;
-
-//     try {
-//         const topics = symbols.map(symbol => `tickers.${symbol}`);
-//         await wsClient.unsubscribeV5(topics, 'spot')[0]
-//         console.log(`unSubscribed from ${symbols.length} tickers`);
-//         return true;
-//     } catch (error) {
-//         console.error('Subscription error:', (error as Error).message);
-//         return false;
-//     }
-// }
-/**
- * Subscribes to Kline updates for symbols
- */
-export function subscribeToKlinesBinance(symbols: string[], interval: Intervals): boolean {
+export function subscribeToKlinesBinance(symbols: string[], interval: string): boolean {
     if (!wsClient || !symbols.length) return false;
 
 
     try {
-        const topics = (symbols as string[]).map(symbol => `${symbol}@kline_${BInterval(interval)}`);
+        const topics = (symbols as string[]).map(symbol => `${symbol.toLowerCase()}@kline_${interval}`);
+        console.log("🚀 ~ subscribeToKlinesBinance ~ topics:", topics)
         wsClient.subscribe(topics, "main");
         // for (let i = 0; i < symbols.length; i++) {
         //     const s = symbols[i];
@@ -404,12 +257,12 @@ export function subscribeToKlinesBinance(symbols: string[], interval: Intervals)
         return false;
     }
 }
-export function unsubscribeFromKlinesBinance(symbols: string[], interval: Intervals): boolean {
+export function unsubscribeFromKlinesBinance(symbols: string[], interval: string): boolean {
     if (!wsClient || !symbols.length) return false;
 
 
     try {
-        const topics = (symbols as string[]).map(symbol => `${symbol}@kline_${BInterval(interval)}`);
+        const topics = (symbols as string[]).map(symbol => `${symbol}@kline_${interval}`);
         wsClient.unsubscribe(topics, "main");
         console.info(`Subscribed to ${symbols.length} Kline streams`);
         return true;
@@ -449,9 +302,9 @@ export function closeWebSocket(): void {
         wsClient.closeAll();
         wsClient = null;
     }
-    if (PrivateWsClient) {
-        PrivateWsClient.closeAll();
-    }
+    // if (PrivateWsClient) {
+    //     PrivateWsClient.closeAll();
+    // }
     console.info('WebSocket connection closed');
 }
 

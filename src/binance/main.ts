@@ -5,9 +5,9 @@
 import { BOT_CONFIG } from '../config';
 import { closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, subscribeToKlinesBinance, } from './api';
 import { traderBoy } from '../alerts/telegram';
-import { initializePrivateWebSocket, killAllTrades } from 'bybit/trades/trading';
 import { BInterval, sleep } from 'utils';
 import { getSymbols } from './api';
+import { initializePrivateWebSocket, killAllTrades } from './trades/trading';
 // import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
 // import { assetStore, tripleKamaStore } from 'candles_Process';
 // import { tradesState } from 'trades/risk-manager';
@@ -28,6 +28,10 @@ async function startMonitoring(): Promise<void> {
   try {
     console.info('🚀 Starting Kline  Monitor...\n');
 
+
+    await loadCoinsInstruments();
+
+
     // Get initial symbols
     await getSymbols();
 
@@ -37,7 +41,6 @@ async function startMonitoring(): Promise<void> {
       throw new Error('No symbols to monitor');
     }
 
-    await loadCoinsInstruments();
 
     // await sleepUntilNOneMinuteBefore([0, 15, 30, 45], 2)
 
@@ -47,15 +50,15 @@ async function startMonitoring(): Promise<void> {
     initializePrivateWebSocket()
 
 
-    for (let index = BOT_CONFIG.KLINE_INTERVALS.length - 1; index >= 0; index--) {
-      const i = BOT_CONFIG.KLINE_INTERVALS[index];
+    for (let index = BOT_CONFIG.BINANCE_INTERVALS.length - 1; index >= 0; index--) {
+      const i = BOT_CONFIG.BINANCE_INTERVALS[index];
 
       console.log("🚀 ~ startMonitoring ~ i:", i)
       // fetch history candles
       // await sleep(500)
 
       await GetKlineHistory({
-        interval: BInterval(i, false),
+        interval: i,
         debug: true,
         maxC: ENV_NODE === "dev" ? 5 : 1
       })
@@ -63,7 +66,7 @@ async function startMonitoring(): Promise<void> {
       // Subscribe to streams
     }
 
-    subscribeToKlinesBinance(monitoredSymbols, "1");
+    subscribeToKlinesBinance(monitoredSymbols, "1m");
 
 
 

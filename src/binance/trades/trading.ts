@@ -1,5 +1,5 @@
 import { WebsocketClient } from "binance";
-import {  Strategies } from "./types";
+import { Strategies } from "./types";
 import {
   CalculateSL_TP,
   MaxTp,
@@ -7,74 +7,126 @@ import {
   trade,
   tradesState,
 } from "./risk-manager";
-import { BInterval, getKey, getMinutes } from "../../utils";
+import { BInterval, getKey, getKeySects, getMinutes, IntervalMinutes } from "../../utils";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
 import { WsOptions } from "./config";
 import { handleBinanceOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
+import Binance from 'node-binance-api';
 
 
-
-
-export let PrivateWsClient: WebsocketClient = null
+// export let PrivateWsClient: WebsocketClient = null
 
 export const initializePrivateWebSocket = () => {
-  if (PrivateWsClient) return
-  PrivateWsClient = new WebsocketClient(WsOptions)
-  PrivateWsClient.on("formattedMessage", async (res) => {
-    console.log("🚀 ~ initializePrivateWebSocket ~ res:", res)
-    // if (res.topic === "wallet")
-    //   AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
+  // if (PrivateWsClient) return
+  // PrivateWsClient = new WebsocketClient(WsOptions)
+  // PrivateWsClient.on("formattedMessage", async (res) => {
+  //   console.log("🚀 ~ initializePrivateWebSocket ~ res:", res)
+  // if (res.topic === "wallet")
+  //   AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
 
-    // if (res.topic === "execution") {
-    //   const { side, execPrice, execFee, execQty, orderLinkId } = (
-    //     res as executionTopic
-    //   ).data[0];
-    //   if (side === "Buy") {
-    //     const k = getKeySects(orderLinkId)
-    //     traderBoy().send(`executed, ${orderLinkId}`)
-    //     trade(getKey(k.symbol, k.interval))
-    //       .update({
-    //         triggerPrice: +execPrice,
-    //         orderStatus: "Filled",
-    //         // usdtValue: +execValue,
-    //         sellingQty: +execQty - +execFee, //todo
-    //       });
-    //   }
-    // }
-    // if (res.topic === "order") {
-    //   const { orderStatus, side, cumExecValue, avgPrice, orderLinkId } = (res as orderTopic).data[0];
-    //   if (side === "Sell") {
-    //     const k = getKeySects(orderLinkId)
-    //     const key = getKey(k.symbol, k.interval)
-    //     if (orderStatus === "Filled")
-    //       trade(key)
-    //         .Kill({
-    //           sellValue: +cumExecValue,
-    //           price: +avgPrice,
-    //           ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
-    //         });
-    //     else if (orderStatus === "Rejected")
-    //       traderBoy().send(`order rejected:
-    //                         ${key}
-    //                         data: ${JSON.stringify(res[0])}`)
+  // if (res.topic === "execution") {
+  //   const { side, execPrice, execFee, execQty, orderLinkId } = (
+  //     res as executionTopic
+  //   ).data[0];
+  //   if (side === "Buy") {
+  //     const k = getKeySects(orderLinkId)
+  //     traderBoy().send(`executed, ${orderLinkId}`)
+  //     trade(getKey(k.symbol, k.interval))
+  //       .update({
+  //         triggerPrice: +execPrice,
+  //         orderStatus: "Filled",
+  //         // usdtValue: +execValue,
+  //         sellingQty: +execQty - +execFee, //todo
+  //       });
+  //   }
+  // }
+  // if (res.topic === "order") {
+  //   const { orderStatus, side, cumExecValue, avgPrice, orderLinkId } = (res as orderTopic).data[0];
+  //   if (side === "Sell") {
+  //     const k = getKeySects(orderLinkId)
+  //     const key = getKey(k.symbol, k.interval)
+  //     if (orderStatus === "Filled")
+  //       trade(key)
+  //         .Kill({
+  //           sellValue: +cumExecValue,
+  //           price: +avgPrice,
+  //           ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
+  //         });
+  //     else if (orderStatus === "Rejected")
+  //       traderBoy().send(`order rejected:
+  //                         ${key}
+  //                         data: ${JSON.stringify(res[0])}`)
 
-    //   }
-    // }
-  })
-    .subscribe(["!userData"], "main");
+  //   }
+  // }
+  // })
+  //   .subscribe(["!userData"], "main");
+  try {
+    new Binance(WsOptions)
+      .websockets
+      .userData(
+        () => { },
+        () => { },
+        (e) => {
+          console.log("execution Callback", e)
 
+        },
+        (e) => {
+          // if (e.S==="BUY") {
+          //   const ke = getKeySects(e.c.replace(/_/g, "."))
+          //   traderBoy().send(`executed, ${order.clientOrderId}`)
+
+          //   const fee = order.fills.reduce(
+          //     (sum, f) => sum + Number(f.commission),
+          //     0
+          //   )
+          //   console.log("🚀 ~ handleBinanceTickers ~ fee:", fee)
+          //   console.log("🚀 ~ handleBinanceTickers ~ order.executedQty:", order.executedQty)
+          //   // todo const sellingQty = order.fills[0].commissionAsset ==="BNB"
+          //   trade(getKey(ke.symbol, ke.interval))
+          //     .update({
+          //       triggerPrice: Number(order.cummulativeQuoteQty) / Number(order.executedQty),
+          //       orderStatus: "Filled",
+          //       // usdtValue: +execValue,
+          //       sellingQty: Number(order.executedQty) - fee, //todo
+          //     });
+          // }
+          if (e.S === "SELL") {
+            console.log("subscribed Callback", e)
+
+            const k = getKeySects(e.c)
+            const key = getKey(k.symbol, k.interval)
+            if (e.X === "Filled")
+              trade(key)
+                .Kill({
+                  // sellValue: +cumExecValue,
+                  // price: +avgPrice,
+                  ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
+                });
+            else
+              traderBoy().send(`order rejected:
+                                    ${key}
+                                    data: ${JSON.stringify(e)}`)
+          }
+        },
+        (e) => console.log("list status Callback", e)
+      )
+
+  } catch (error) {
+    console.log("🚀 ~ initializePrivateWebSocket ~ error:", error)
+
+  }
 }
-
-
+// initializePrivateWebSocket()
 
 export async function handleBinanceTickers(res) {
-  if (!tradesState.has(getKey(res.s, BInterval(res.k.i, true)))) return;
+  if (!tradesState.has(getKey(res.s, res.k.i))) return;
 
 
-  const symbol = res.k.i;
-  const interval = BInterval(res.k.i, true);
+  const interval = res.k.i;
+  const symbol = res.s;
   const key = getKey(symbol, interval)
 
 
@@ -84,7 +136,6 @@ export async function handleBinanceTickers(res) {
 
 
   const state = tradesState.get(key);
-
 
   if (!state.orderStatus) return;
 
@@ -100,6 +151,7 @@ export async function handleBinanceTickers(res) {
       (inds.atr / k.c) * 200,
       "toBuy",
     )
+    console.log("🚀 ~ handleBinanceTickers ~ accumulatedSizes:", accumulatedSizes)
 
     const qty = Math.min(accumulatedSizes * lastPrice, state.size);
 
@@ -115,10 +167,30 @@ export async function handleBinanceTickers(res) {
       orderStatus: "Waiting",
       size: qty
     });
-    orders.placeMarketOrder({
+    const order = await orders.placeMarketOrder({
       key,
       qty,
     });
+
+    if (!order) return
+    const ke = getKeySects(order.clientOrderId.replace(/_/g, "."))
+    traderBoy().send(`executed, ${order.clientOrderId}`)
+
+    const fee = order.fills.reduce(
+      (sum, f) => sum + Number(f.commission),
+      0
+    )
+    console.log("🚀 ~ handleBinanceTickers ~ fee:", fee)
+    console.log("🚀 ~ handleBinanceTickers ~ order.executedQty:", order.executedQty)
+    // todo const sellingQty = order.fills[0].commissionAsset ==="BNB"
+    trade(getKey(ke.symbol, ke.interval))
+      .update({
+        triggerPrice: Number(order.cummulativeQuoteQty) / Number(order.executedQty),
+        orderStatus: "Filled",
+        // usdtValue: +execValue,
+        sellingQty: Number(order.executedQty) - fee, //todo
+      });
+
 
 
   }
@@ -139,18 +211,19 @@ export async function handleBinanceTickers(res) {
     const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
     const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
 
-    orders.placeStopLoss({
-      key,
-      quantity: state.sellingQty,
-      triggerPrice: SL,
-      orderLinkId: orderLinkId_sl
-    })
     orders.placeTakeProfit({
       key,
       quantity: state.sellingQty,
       triggerPrice: TP,
       orderLinkId: orderLinkId_tp
     })
+    orders.placeStopLoss({
+      key,
+      quantity: state.sellingQty,
+      triggerPrice: SL,
+      orderLinkId: orderLinkId_sl
+    })
+
 
     trade(key).update({
       orderStatus: "Untriggered",
@@ -167,14 +240,14 @@ export async function handleBinanceTickers(res) {
     // const { inds, k } = history[history.length - 1];
 
 
-    if ((lastPrice - state.triggerPrice) / state.triggerPrice >= MaxTp(+interval)) {
+    if ((lastPrice - state.triggerPrice) / state.triggerPrice >= MaxTp(IntervalMinutes(interval))) {
       orders.exit({
         key,
         qty: state.sellingQty
       })
       trade(key).update({
         orderStatus: "idle",
-        exitReason: `profit > MaxTp , ${MaxTp(+interval)}: ${key}`
+        exitReason: `profit > MaxTp , ${MaxTp(IntervalMinutes(interval))}: ${key}`
       })
     }
     // //* exit on breakout candle

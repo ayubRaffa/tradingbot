@@ -3,10 +3,11 @@ import { WebsocketClient, MainClient } from 'binance';
 import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { getInterval, getSymbol } from "utils";
+import { getInterval, getSymbol, IntervalMinutes } from "utils";
 import { default_Conf, WsOptions } from "./config";
 import { assetStore } from "candles_Process";
 import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "binance/api";
+import Binance from 'node-binance-api';
 
 
 
@@ -60,7 +61,7 @@ export const trade = (key: string) => {
           return
         }
 
-        const size = await decideSize(+interval);
+        const size = await decideSize(IntervalMinutes(interval) * 1000 * 60);
         if (!size) return;
 
         const createTime = Date.now();
@@ -75,7 +76,7 @@ export const trade = (key: string) => {
         })
 
 
-        if (interval !== "1")
+        if (interval !== "1m")
           subscribeToKlinesBinance([symbol], interval)
 
         setTimeout(() => {
@@ -107,7 +108,7 @@ export const trade = (key: string) => {
           return
         }
 
-        if (interval !== "1")
+        if (interval !== "1m")
           unsubscribeFromKlinesBinance([symbol], interval)
 
 
@@ -152,17 +153,22 @@ export const trade = (key: string) => {
 
 
 
+// const res = await new Binance(WsOptions).balance({ omitZeroBalances: true })
+// console.log(res)
+// const totalEquity = Object.values(res).reduce((s, a) => s + +a.available, 0)
+// console.log("🚀 ~ totalEquity:", totalEquity)
+
+
 export const getBalance = async (b?: number) => {
   if (b) return { AvailableBalance: b };
   try {
-    const res = await new MainClient(WsOptions).getWalletBalances({
-      quoteAsset: "USDT"
-    });
-    if (res.retCode !== 0) throw res.retMsg
-    return {
-      AvailableBalance: +res.result.list[0].totalAvailableBalance,
-      totalEquity: +res.result.list[0].totalEquity
-    };
+    console.log("🚀 ~ getBalance ~ WsOptions:", WsOptions)
+    const res = await new Binance(WsOptions).balance({ omitZeroBalances: true }) as Record<string, { available: string }>
+    const totalEquity = Object.values(res).reduce((s, a) => s + +a.available, 0)
+    console.log("🚀 ~ getBalance ~ totalEquity:", totalEquity)
+    return { totalEquity, AvailableBalance: +res.USDT.available }
+    console.log("🚀 ~ getBalance ~ res:", res)
+
   } catch (error) {
     console.error("🚀 ~ AvailableBalance ~ error:", error);
     await traderBoy().send(`error available balance .retMsg: ${error}`);
@@ -203,8 +209,8 @@ export function CalculateSL_TP(
 
   const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, X_DIVIDER, ATR_MULTIPLIER } = strategy_conf;
 
-
-  let X = Math.max(atr * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT)
+  const atrPrt = atr / triggerPrice
+  let X = Math.max(atrPrt * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT)
   X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
   const TP = triggerPrice * (1 + (X / X_DIVIDER))
   const SL = triggerPrice * (1 - X)
@@ -232,8 +238,8 @@ export function sizeDivider(s: number): number {
 
 
 
-export function MaxTp(i: number) {
-  switch (i) {
+export function MaxTp(minutes: number) {
+  switch (minutes) {
     case 1:
       return 0.015
     case 3:

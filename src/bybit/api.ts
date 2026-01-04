@@ -7,9 +7,9 @@ import { Intervals, TickerData } from '../types';
 import { getKey, limitConcurrency, ReadJsonFile } from '../utils';
 import { traderBoy } from '../alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
-import { onClosed1mCandle } from 'Handlers';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
+import { onBybitClosed1mCandle } from 'Handlers';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
@@ -35,7 +35,7 @@ export const wsEventHandlers = {
             // processTicker = true
             // }
             if ((/\.1\./).test(res.topic))
-                onClosed1mCandle(res,"bybit");
+                onBybitClosed1mCandle(res);
         }
     },
 

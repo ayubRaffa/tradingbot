@@ -1,6 +1,6 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { AnalyzeKline } from "./kline_processor";
-import { getKey, isTimeFrameClosed, resetTimeout } from "./utils";
+import { BInterval, getKey, IntervalMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
 import { restClient as bybitRestClient } from "./bybit/api";
 import { restClient as BinanceRestClient } from "./binance/api";
 import { traderBoy } from "./alerts/telegram";
@@ -28,11 +28,11 @@ export function processBinanceRawKline(res): { symbol: string, klineData: OHLCT 
 
     const klineData: OHLCT = {
       t: k.T,
-      o: k.o,
-      h: k.h,
-      l: k.l,
-      c: k.c,
-      v: k.v,
+      o: +k.o,
+      h: +k.h,
+      l: +k.l,
+      c: +k.c,
+      v: +k.v,
     };
 
     return { symbol, klineData }
@@ -90,21 +90,50 @@ function aggregate(candles: OHLCT[]): OHLCT {
     v: candles.reduce((s, c) => s + c.v, 0),
   };
 }
-export function onClosed1mCandle(candle1mRes, exchange: exchanges) {
+export function onBinanceClosed1mCandle(candle1mRes) {
 
   try {
-    const candle1m = exchange === "bybit"
-      ? processBybitRawKline(candle1mRes)
-      : processBinanceRawKline(candle1mRes)
+    const candle1m = processBinanceRawKline(candle1mRes)
 
     if (!candle1m) return;
 
     // 1m candle itself
-    processCandle(candle1m.symbol, "1", candle1m.klineData, exchange)
+    processCandle(candle1m.symbol, "1m", candle1m.klineData, "Binance")
 
 
     // drive higher timeFrames
-    for (const tf of BOT_CONFIG.KLINE_INTERVALS) {
+    for (const tf of BOT_CONFIG.BINANCE_INTERVALS) {
+      if (tf === "1m") continue;
+      const minutes = IntervalMinutes(tf)
+      if (!isTimeFrameClosed(candle1m.klineData.t, minutes)) continue;
+      const Store1m = assetStore.get(getKey(candle1m.symbol, "1m"))
+      if (Store1m.length < +tf) continue;
+
+      const slice = Store1m.slice(-tf).map((e) => e.k);
+      const tfCandle = aggregate(slice);
+
+      processCandle(candle1m.symbol, tf, tfCandle, "Binance")
+
+    }
+
+
+  } catch (error) {
+    console.log("error at onClosed1mCandle", error)
+  }
+}
+export function onBybitClosed1mCandle(candle1mRes) {
+
+  try {
+    const candle1m = processBybitRawKline(candle1mRes)
+
+    if (!candle1m) return;
+
+    // 1m candle itself
+    processCandle(candle1m.symbol, "1", candle1m.klineData, "bybit")
+
+
+    // drive higher timeFrames
+    for (const tf of BOT_CONFIG.BYBIT_INTERVALS) {
       if (tf === "1") continue;
       if (!isTimeFrameClosed(candle1m.klineData.t, +tf)) continue;
       const Store1m = assetStore.get(getKey(candle1m.symbol, "1"))
@@ -113,7 +142,7 @@ export function onClosed1mCandle(candle1mRes, exchange: exchanges) {
       const slice = Store1m.slice(-tf).map((e) => e.k);
       const tfCandle = aggregate(slice);
 
-      processCandle(candle1m.symbol, tf, tfCandle, exchange)
+      processCandle(candle1m.symbol, tf, tfCandle, "bybit")
 
     }
 

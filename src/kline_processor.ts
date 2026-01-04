@@ -1,5 +1,5 @@
 import { getInterval } from './utils';
-import {  TradeAtBybit } from './bybit/trades/trading';
+import { TradeAtBybit } from './bybit/trades/trading';
 import { traderBoy } from './alerts/telegram';
 import { Strategies } from 'bybit/trades/types';
 import { exchanges } from './types';
@@ -26,7 +26,7 @@ export async function AnalyzeKline(intervals: string[], exchange: exchanges) {
         if (!c[c.length - 1].inds.atr)
           return false
         const priceChangePct = (c[c.length - 1].inds.atr / c[c.length - 1].k.c) * 100
-        return priceChangePct > 0.05
+        return priceChangePct > 0.0001
       })
 
 

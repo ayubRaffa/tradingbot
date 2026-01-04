@@ -2,17 +2,16 @@ import { WebsocketClient } from "bybit-api";
 import { executionTopic, orderTopic, Strategies, tickersTopic } from "./types";
 import {
   CalculateSL_TP,
-  MaxTp,
   strategy_conf,
   trade,
   tradesState,
 } from "./risk-manager";
-import { getKey, getKeySects, getMinutes } from "../../utils";
+import { getKey, getKeySects, getMinutes, MaxTp } from "../../utils";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
-import { WsOptions } from "./config";
 import { handleBybitOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
+import { BybitWsOptions } from "config";
 
 
 
@@ -21,7 +20,7 @@ export let PrivateWsClient: WebsocketClient = null
 
 export const initializePrivateWebSocket = () => {
   if (PrivateWsClient) return
-  PrivateWsClient = new WebsocketClient(WsOptions)
+  PrivateWsClient = new WebsocketClient(BybitWsOptions)
   PrivateWsClient.on("update", async (res) => {
     // if (res.topic === "wallet")
     //   AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
@@ -255,19 +254,11 @@ export async function handleTickers(res: tickersTopic) {
 }
 
 
-export async function killAllTrades() {
-  //todo sell all assets
-  traderBoy().send('killing all trades ...')
-  // Array.from(tradesState.entries()).forEach(([k, c]) => {
-  //   if (c.orderStatus === "Untriggered") {
-  //     orders.exit({
-  //       symbol: getSymbol(k),
-  //       qty: c.sellingQty
-  //     })
-  //   }
-  // }
-  // )
-}
+// export async function killAllTrades() {
+//   //todo sell all assets
+//   traderBoy().send('killing all trades ...')
+
+// }
 export async function TradeAtBybit(
   key: string,
   strategy: Strategies["name"],

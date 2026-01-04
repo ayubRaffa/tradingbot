@@ -1,13 +1,10 @@
-
-
-import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
-import { WsOptions } from "./config";
 import { getSymbol } from "utils";
 import { instruments } from "binance/api";
 import { trade } from "./risk-manager";
 // import { WebsocketClient, MainClient } from 'binance';
 import Binance from 'node-binance-api';
+import { BinanceWsOptions } from "config";
 
 function precisionFromStep(step: string): number {
   return step.indexOf('.') === -1
@@ -16,7 +13,7 @@ function precisionFromStep(step: string): number {
 }
 
 
-export function floorToStep(value: number, step: number): number {
+function floorToStep(value: number, step: number): number {
   if (step === 0) return value;
 
   const stepped = Math.floor(value / step) * step;
@@ -84,7 +81,7 @@ export default {
     const { qty } = prepareOrder(symbol, 0, params.qty,)
     console.log("🚀 ~ qty:", qty)
     try {
-      const order = await new Binance(WsOptions).order(
+      const order = await new Binance(BinanceWsOptions).order(
         "MARKET",
         "BUY",
         symbol,
@@ -123,7 +120,7 @@ export default {
       console.log("🚀 ~ params.quantity:", params.quantity)
       console.log("🚀 ~ qty:", qty)
 
-      const order = await new Binance(WsOptions).order(
+      const order = await new Binance(BinanceWsOptions).order(
         "TAKE_PROFIT",
         "SELL",
         symbol,
@@ -144,12 +141,53 @@ export default {
       await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
     }
   },
+  placeOCO: async function (params: { key: string, orderLinkId_Tp: string, orderLinkId_Sl: string, quantity: number, triggerPrice: number, tpPrice: number, slPrice: number }) {
+    try {
+      const symbol = getSymbol(params.key)
+
+      const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
+      const { price: tp } = prepareOrder(symbol, params.tpPrice, 0)
+      console.log("🚀 ~ tp:", tp)
+      const { price: sl } = prepareOrder(symbol, params.slPrice, 0)
+      console.log("🚀 ~ sl:", sl)
+      console.log("🚀 ~ params.quantity:", params.quantity)
+      console.log("🚀 ~ qty:", qty)
+
+      const order = await new Binance(BinanceWsOptions).order(
+        "OCO",
+        "SELL",
+        symbol,
+        qty,
+        undefined,
+        {
+          // TAKE PROFIT (limit)
+          aboveType: "TAKE_PROFIT",
+          aboveStopPrice: tp,
+          aboveClientOrderId: params.orderLinkId_Tp.replace(
+            /\./g, "_"),
+
+          // STOP LOSS (stop-limit)
+          belowType: "STOP_LOSS",
+          belowStopPrice: sl,
+          belowClientOrderId: params.orderLinkId_Sl.replace(
+            /\./g, "_"),
+        }
+      )
+      console.info("🚀 ~ submit sell Order oco ~ order:", order)
+      if (!order?.orderListId) throw order
+      return order.orderListId
+
+    } catch (error) {
+      console.error('Error placeTakeProfit:', error);
+      await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
+    }
+  },
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
     try {
       const symbol = getSymbol(params.key)
       const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
 
-      const order = await new Binance(WsOptions).order(
+      const order = await new Binance(BinanceWsOptions).order(
         //@ts-expect-error nothing matters
         "STOP_LOSS",
         "SELL",
@@ -175,7 +213,7 @@ export default {
   //   try {
   //     const symbol = getSymbol(params.key)
   //     const { price: newSL } = prepareOrder(symbol, params.nextSL, 0)
-  //     const order = await new RestClientV5(WsOptions).amendOrder({
+  //     const order = await new RestClientV5(BinanceWsOptions).amendOrder({
   //       category: "spot",
   //       symbol,
   //       orderLinkId: `${params.key}.sl`,
@@ -194,7 +232,7 @@ export default {
     if (!params.sellOrderLinkId) return null
     try {
       const symbol = getSymbol(params.key)
-      const order = await new Binance(WsOptions).cancel(
+      const order = await new Binance(BinanceWsOptions).cancel(
         symbol,
         undefined,
         {
@@ -217,7 +255,7 @@ export default {
     try {
       const { qty } = prepareOrder(symbol, 0, params.qty)
 
-      const order = await new Binance(WsOptions).order(
+      const order = await new Binance(BinanceWsOptions).order(
         "MARKET",
         "SELL",
         symbol,
@@ -228,13 +266,13 @@ export default {
             /\./g, "_"),
           // timeInForce: "IOC",
         })
-      console.info(`exit order: ${JSON.stringify(order)}`);
-      if (!order?.orderId) throw order
+      console.log("exit order:", order);
+      if (!order) throw order
 
-      return order.orderId
+      return order
 
     } catch (error) {
-      console.error(`exit error: ${error.retMsg}`);
+      console.error(`exit error: ${error}`);
       await traderBoy().send(`error exit: ${params.key} ${JSON.stringify(error)}`)
       return null
     }

@@ -2,17 +2,17 @@ import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getInterval, getSymbol } from "utils";
-import { default_Conf, WsOptions } from "./config";
+import { addObjectToFile, getInterval, getSymbol, sizeDivider } from "utils";
 import { subscribeToKlines, unsubscribeFromKlines } from "bybit/api";
 import { assetStore } from "candles_Process";
+import { BybitWsOptions, TRADE_CONF } from "config";
 
 
 
 
-export let strategy_conf: typeof default_Conf & {
+export let strategy_conf: typeof TRADE_CONF & {
   strategy: Strategies["name"];
-} = { ...default_Conf, strategy: "custom" };
+} = { ...TRADE_CONF, strategy: "custom" };
 
 //todo
 export function loadStrategyConfigurations(
@@ -21,13 +21,13 @@ export function loadStrategyConfigurations(
   switch (s) {
     case "movingAverageX_KAMA":
       strategy_conf = {
-        ...default_Conf,
+        ...TRADE_CONF,
         strategy: "movingAverageX_KAMA",
       };
       break;
     default:
       strategy_conf = {
-        ...default_Conf,
+        ...TRADE_CONF,
         strategy: s,
       };
       break;
@@ -154,7 +154,7 @@ export const trade = (key: string) => {
 export const getBalance = async (b?: number) => {
   if (b) return { AvailableBalance: b };
   try {
-    const res = await new RestClientV5(WsOptions).getWalletBalance({
+    const res = await new RestClientV5(BybitWsOptions).getWalletBalance({
       accountType: "UNIFIED",
     });
     if (res.retCode !== 0) throw res.retMsg
@@ -202,8 +202,8 @@ export function CalculateSL_TP(
 
   const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, X_DIVIDER, ATR_MULTIPLIER } = strategy_conf;
 
-
-  let X = Math.max(atr * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT)
+  const atrPrt = atr / triggerPrice
+  let X = Math.max(atrPrt * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT,)
   X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
   const TP = triggerPrice * (1 + (X / X_DIVIDER))
   const SL = triggerPrice * (1 - X)
@@ -216,33 +216,3 @@ export function CalculateSL_TP(
 }
 
 
-
-export function sizeDivider(s: number): number {
-  if (s >= 60) {
-    return 100;
-  } else if (s <= 1) {
-    return 15;
-  } else {
-    // Calculate the percentage increase based on x
-    const percentage = 15 + (s - 1) * 2.25;
-    return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
-  }
-}
-
-
-
-export function MaxTp(i: number) {
-  switch (i) {
-    case 1:
-      return 0.015
-    case 3:
-      return 0.025
-    case 5:
-      return 0.035
-    case 15:
-      return 0.06
-    default:
-      return 0.07
-      break;
-  }
-}

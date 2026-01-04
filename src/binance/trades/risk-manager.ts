@@ -1,20 +1,19 @@
-import { WebsocketClient, MainClient } from 'binance';
 
 import { traderBoy } from "alerts/telegram";
 import { Strategies, TradeValues } from "./types";
 import orders from "./orders";
-import { getInterval, getSymbol, IntervalMinutes } from "utils";
-import { default_Conf, WsOptions } from "./config";
+import { getInterval, getSymbol, IntervalMinutes, sizeDivider } from "utils";
 import { assetStore } from "candles_Process";
 import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "binance/api";
 import Binance from 'node-binance-api';
+import { BinanceWsOptions, TRADE_CONF } from 'config';
 
 
 
 
-export let strategy_conf: typeof default_Conf & {
+export let strategy_conf: typeof TRADE_CONF & {
   strategy: Strategies["name"];
-} = { ...default_Conf, strategy: "custom" };
+} = { ...TRADE_CONF, strategy: "custom" };
 
 //todo
 export function loadStrategyConfigurations(
@@ -23,13 +22,13 @@ export function loadStrategyConfigurations(
   switch (s) {
     case "movingAverageX_KAMA":
       strategy_conf = {
-        ...default_Conf,
+        ...TRADE_CONF,
         strategy: "movingAverageX_KAMA",
       };
       break;
     default:
       strategy_conf = {
-        ...default_Conf,
+        ...TRADE_CONF,
         strategy: s,
       };
       break;
@@ -112,14 +111,21 @@ export const trade = (key: string) => {
           unsubscribeFromKlinesBinance([symbol], interval)
 
 
-        orders.cancelOrder({
+        await Promise.all([
+          orders.cancelOrder({
+            key,
+            sellOrderLinkId: tradeState.orderLinkId_sl
+          }),
+          orders.cancelOrder({
+            key,
+            sellOrderLinkId: tradeState.orderLinkId_tp
+          })
+        ])
+
+        orders.exit({
           key,
-          sellOrderLinkId: tradeState.orderLinkId_sl
-        });
-        orders.cancelOrder({
-          key,
-          sellOrderLinkId: tradeState.orderLinkId_tp
-        });
+          qty: tradeState.sellingQty
+        })
 
 
         // addObjectToFile("trades", {
@@ -162,8 +168,7 @@ export const trade = (key: string) => {
 export const getBalance = async (b?: number) => {
   if (b) return { AvailableBalance: b };
   try {
-    console.log("🚀 ~ getBalance ~ WsOptions:", WsOptions)
-    const res = await new Binance(WsOptions).balance({ omitZeroBalances: true }) as Record<string, { available: string }>
+    const res = await new Binance(BinanceWsOptions).balance({ omitZeroBalances: true }) as Record<string, { available: string }>
     const totalEquity = Object.values(res).reduce((s, a) => s + +a.available, 0)
     console.log("🚀 ~ getBalance ~ totalEquity:", totalEquity)
     return { totalEquity, AvailableBalance: +res.USDT.available }
@@ -210,7 +215,7 @@ export function CalculateSL_TP(
   const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, X_DIVIDER, ATR_MULTIPLIER } = strategy_conf;
 
   const atrPrt = atr / triggerPrice
-  let X = Math.max(atrPrt * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT)
+  let X = Math.max(atrPrt * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT,)
   X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
   const TP = triggerPrice * (1 + (X / X_DIVIDER))
   const SL = triggerPrice * (1 - X)
@@ -222,60 +227,3 @@ export function CalculateSL_TP(
   };
 }
 
-
-
-export function sizeDivider(s: number): number {
-  if (s >= 60) {
-    return 100;
-  } else if (s <= 1) {
-    return 25;
-  } else {
-    // Calculate the percentage increase based on x
-    const percentage = 25 + (s - 1) * 2.25;
-    return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
-  }
-}
-
-
-
-export function MaxTp(minutes: number) {
-  switch (minutes) {
-    case 1:
-      return 0.015
-    case 3:
-      return 0.025
-    case 5:
-      return 0.035
-    case 15:
-      return 0.06
-    default:
-      return 0.07
-      break;
-  }
-}
-
-// export function aez(i: number) {
-//   switch (i) {
-//     case 1:
-//       return {
-//         min: 0.01, max: 0.05, MaxTp: 0.015
-//       }
-//     case 3:
-//       return {
-//         min: 0.01, max: 0.05, MaxTp: 0.025
-//       }
-//     case 5:
-//       return {
-//         min: 0.01, max: 0.06, MaxTp: 0.03
-//       }
-//     case 15:
-//       return {
-//         min: 0.01, max: 0.08, MaxTp: 0.05
-//       }
-//     default:
-//       return {
-//         min: 0.01, max: 0.05, MaxTp: 0.05
-//       }
-//       break;
-//   }
-// }

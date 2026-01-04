@@ -1,6 +1,6 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { AnalyzeKline } from "./kline_processor";
-import { BInterval, getKey, IntervalMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
+import { getKey, IntervalMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
 import { restClient as bybitRestClient } from "./bybit/api";
 import { restClient as BinanceRestClient } from "./binance/api";
 import { traderBoy } from "./alerts/telegram";
@@ -27,7 +27,7 @@ export function processBinanceRawKline(res): { symbol: string, klineData: OHLCT 
     }
 
     const klineData: OHLCT = {
-      t: k.T,
+      t: k.T + 1000,
       o: +k.o,
       h: +k.h,
       l: +k.l,

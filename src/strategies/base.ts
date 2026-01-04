@@ -1,6 +1,7 @@
-import { GetKlineHistory } from "bybit/api"
+import { GetBinanceKlineHistory } from "binance/api"
+import { GetBybitKlineHistory } from "bybit/api"
 import { assetStore } from "candles_Process"
-import { intervals } from "config"
+import { BINANCE_INTERVALS, intervals } from "config"
 import { InstrumentsState } from "types"
 import { getKey, getKeySects } from "utils"
 
@@ -8,12 +9,13 @@ import { getKey, getKeySects } from "utils"
 
 export async function HTFConfirm(name: string, key: string, lastHistory: InstrumentsState) {
 
-
   const { interval, symbol } = getKeySects(key)
 
+  const isBinance = BINANCE_INTERVALS.includes(interval)
 
   const { medium } = intervals[interval]
-  await GetKlineHistory({
+  console.log("🚀 ~ HTFConfirm ~ medium:", medium)
+  let options = {
     symbols: [symbol],
     interval: medium,
     UnConfirmed: true,
@@ -21,7 +23,10 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
     omitIndicators: true,
     tag: "temp",
     // debug: true
-  })
+  }
+  if (isBinance) await GetBinanceKlineHistory(options)
+  else await GetBybitKlineHistory(options)
+
   const [lastMediumFrameCandle] = assetStore
     .get(getKey(symbol, medium, "temp"))
     .slice(-1)
@@ -39,14 +44,19 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
 
 
     const { high } = intervals[interval]
-    await GetKlineHistory({
+    console.log("🚀 ~ HTFConfirm ~ high:", high)
+    options = {
       symbols: [symbol],
       interval: high,
       UnConfirmed: true,
       limit: 10,
       omitIndicators: true,
       tag: "temp"
-    })
+    }
+
+    if (isBinance) await GetBinanceKlineHistory(options)
+    else await GetBybitKlineHistory(options)
+
     const [lastHighFrameCandle] = assetStore
       .get(getKey(symbol, high, "temp"))
       .slice(-1)

@@ -1,7 +1,6 @@
 {
   "scripts": {
-    "bybit": "TRADING_MODE=demo bun src/bybit/main.ts ",
-    "binance": "TRADING_MODE=demo bun src/binance/main.ts ",
+    "start": "TRADING_MODE=demo bun src/main.ts ",
     "backtest": "TRADING_MODE=backtest bun src/backTest/main.ts "
   },
   "dependencies": {

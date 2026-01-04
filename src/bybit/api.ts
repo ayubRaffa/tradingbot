@@ -4,7 +4,7 @@
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { Intervals, TickerData } from '../types';
-import { getKey, limitConcurrency, ReadJsonFile } from '../utils';
+import { getKey, IntervalMinutes, limitConcurrency, ReadJsonFile } from '../utils';
 import { traderBoy } from '../alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
 import { BOT_CONFIG } from 'config';
@@ -122,7 +122,7 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean): Prom
 }
 
 
-export async function loadCoinsInstruments() {
+export async function loadBybitCoinsInstruments() {
     try {
         const res = await restClient.getInstrumentsInfo({ category: "spot" });
         console.log("🚀 ~ loadCoinsInstruments ~ res:", res.result.list.length)
@@ -150,7 +150,7 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(
+export async function GetBybitKlineHistory(
     options?: {
         interval: Intervals
         limit?: number,
@@ -177,6 +177,7 @@ export async function GetKlineHistory(
         async function processSymbol(symbol: string) {
 
             try {
+                const millisecondsInterval = IntervalMinutes(options.interval) * 1000 * 60
 
                 const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
 
@@ -195,6 +196,8 @@ export async function GetKlineHistory(
                     response.retCode !== 0
                     || !candlesList
                     || candlesList.length < limit - 2
+                    || +candlesList[0][0] + (2 * millisecondsInterval) < Date.now()
+
                 ) {
                     monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
                 } else {

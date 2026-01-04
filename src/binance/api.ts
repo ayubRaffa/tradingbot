@@ -74,7 +74,7 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 
     return wsClient;
 }
-export async function getSymbols(backTesting?: boolean, minimal?: boolean) {
+export async function filterBinanceSymbols(backTesting?: boolean, minimal?: boolean) {
     if (backTesting) {
         const symbols = await ReadJsonFile("symbols") as string[]
         monitoredSymbols = minimal ? symbols.slice(51, 100) : symbols
@@ -110,7 +110,6 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean) {
             }))
             .sort((a, b) => b.quoteVolume - a.quoteVolume) // Sort by volume descending
             .slice(0, limit);
-        console.log("🚀 ~ getSymbols ~ symbolData:", symbolData)
 
         monitoredSymbols = symbolData.map(e => e.symbol)
         console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols.length)
@@ -123,7 +122,7 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean) {
 }
 
 
-export async function loadCoinsInstruments() {
+export async function loadBinanceCoinsInstruments() {
     try {
         const { symbols } = await restClient.getExchangeInfo()
         monitoredSymbols = symbols
@@ -148,7 +147,7 @@ export async function loadCoinsInstruments() {
 }
 
 
-export async function GetKlineHistory(
+export async function GetBinanceKlineHistory(
     options?: {
         interval: KlineInterval
         limit?: number,
@@ -262,9 +261,9 @@ export function unsubscribeFromKlinesBinance(symbols: string[], interval: string
 
 
     try {
-        const topics = (symbols as string[]).map(symbol => `${symbol}@kline_${interval}`);
+        const topics = (symbols as string[]).map(symbol => `${symbol.toLowerCase()}@kline_${interval}`);
         wsClient.unsubscribe(topics, "main");
-        console.info(`Subscribed to ${symbols.length} Kline streams`);
+        console.info(`unSubscribed from ${symbols.length} Kline streams`);
         return true;
     } catch (error) {
         console.error('Kline subscription error:', (error as Error).message);

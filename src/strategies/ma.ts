@@ -44,7 +44,10 @@ export async function movingAverageX_Strategy(key: string, candlesHistory: Instr
         return match
 
     } catch (error) {
-        console.error('Error handling movingAverageXStrategy:', error.message);
+        console.error('Error handling movingAverageXStrategy:', error);
+        console.log(candlesHistory.length)
+        console.log(candlesHistory[candlesHistory.length - 1])
+        console.log(key)
         traderBoy().send(`
             ${key}
             error movingAverageXStrategy: ${error.toString()}

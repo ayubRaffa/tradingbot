@@ -2,10 +2,10 @@
 
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
-import { WsOptions } from "./config";
 import { floorToStep, getSymbol } from "utils";
 import { instruments } from "bybit/api";
 import { trade } from "./risk-manager";
+import { BybitWsOptions } from "config";
 
 export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   const instrument = instruments[symbol];
@@ -40,7 +40,7 @@ export default {
     const symbol = getSymbol(params.key)
     const { qty } = prepareOrder(symbol, 0, params.qty,)
     try {
-      const order = await new RestClientV5(WsOptions).submitOrder({
+      const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
         orderType: 'Market',
         symbol,
@@ -77,7 +77,7 @@ export default {
 
       const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
 
-      const order = await new RestClientV5(WsOptions).submitOrder({
+      const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
         symbol,
         orderType: 'Market',
@@ -103,7 +103,7 @@ export default {
       const symbol = getSymbol(params.key)
       const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
 
-      const order = await new RestClientV5(WsOptions).submitOrder({
+      const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
         symbol,
         orderType: 'Market',
@@ -128,7 +128,7 @@ export default {
   //   try {
   //     const symbol = getSymbol(params.key)
   //     const { price: newSL } = prepareOrder(symbol, params.nextSL, 0)
-  //     const order = await new RestClientV5(WsOptions).amendOrder({
+  //     const order = await new RestClientV5(BybitWsOptions).amendOrder({
   //       category: "spot",
   //       symbol,
   //       orderLinkId: `${params.key}.sl`,
@@ -147,7 +147,7 @@ export default {
     if (!params.sellOrderLinkId) return null
     try {
       const symbol = getSymbol(params.key)
-      const order = await new RestClientV5(WsOptions).cancelOrder({
+      const order = await new RestClientV5(BybitWsOptions).cancelOrder({
         category: "spot",
         symbol,
         orderLinkId: params.sellOrderLinkId,
@@ -168,7 +168,7 @@ export default {
     try {
       const { qty } = prepareOrder(symbol, 0, params.qty)
 
-      const order = await new RestClientV5(WsOptions).submitOrder({
+      const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
         symbol: symbol,
         side: "Sell",

@@ -372,6 +372,36 @@ export function isTimeFrameClosed(ts: number, tf: number) {
   return minute % tf === 0;
 }
 
+export function sizeDivider(s: number): number {
+  if (s >= 60) {
+    return 100;
+  } else if (s <= 1) {
+    return 15;
+  } else {
+    // Calculate the percentage increase based on x
+    const percentage = 15 + (s - 1) * 2.25;
+    return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
+  }
+}
+
+
+
+export function MaxTp(i: number) {
+  switch (i) {
+    case 1:
+      return 0.02
+    case 3:
+      return 0.025
+    case 5:
+      return 0.035
+    case 15:
+      return 0.06
+    default:
+      return 0.07
+      break;
+  }
+}
+
 
 const I: Record<Intervals, KlineInterval> = {
   "1": "1m",
@@ -415,15 +445,15 @@ const IBinance: Record<IntervalsBinance, number> = {
   "1d": 60 * 24,
   "1w": 60 * 24 * 7
 }
-export function BInterval<T extends boolean | undefined>(
-  i: T extends true ? KlineInterval : Intervals,
-  invert?: T
-): T extends true ? Intervals : KlineInterval {
-  return (!invert
-    ? I[i as Intervals]
-    : Object.keys(I).find(k => I[k as Intervals] === i)
-  ) as never;
-}
+// export function BInterval<T extends boolean | undefined>(
+//   i: T extends true ? KlineInterval : Intervals,
+//   invert?: T
+// ): T extends true ? Intervals : KlineInterval {
+//   return (!invert
+//     ? I[i as Intervals]
+//     : Object.keys(I).find(k => I[k as Intervals] === i)
+//   ) as never;
+// }
 
 export function IntervalMinutes(i: string): number {
   return IBinance[i] ?? IBybit[i]

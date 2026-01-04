@@ -11,6 +11,7 @@ export async function Er_Strategy(key: string, candlesHistory: InstrumentsState[
 
     const [lastHistory, secondHistory] = candlesHistory.slice(-2).reverse()
 
+    return 'lksfjlkdsfjldkfj'
 
     if (
       secondHistory.inds.er < 0.9 &&

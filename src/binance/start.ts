@@ -3,37 +3,27 @@
 */
 
 import { BOT_CONFIG } from '../config';
-import { closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, subscribeToKlinesBinance, } from './api';
+import { closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, subscribeToKlinesBinance, GetBinanceKlineHistory, loadBinanceCoinsInstruments, filterBinanceSymbols, } from './api';
 import { traderBoy } from '../alerts/telegram';
-import { BInterval, sleep } from 'utils';
-import { getSymbols } from './api';
 import { initializePrivateWebSocket, killAllTrades } from './trades/trading';
-// import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
-// import { assetStore, tripleKamaStore } from 'candles_Process';
-// import { tradesState } from 'trades/risk-manager';
-// import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 
 const ENV_NODE = process.env.ENV_NODE
 
-// setInterval(() => {
-//   console.log("KAMA states:", tripleKamaStore.size)
-//   console.log("assetStore states:", assetStore.size)
-//   console.log("tradesState states:", tradesState.size)
-// }, 60_000)
+
 
 /**
  * Starts the monitoring process
  */
-async function startMonitoring(): Promise<void> {
+export async function startMonitoringBinance(): Promise<void> {
   try {
     console.info('🚀 Starting Kline  Monitor...\n');
 
 
-    await loadCoinsInstruments();
+    await loadBinanceCoinsInstruments();
 
 
     // Get initial symbols
-    await getSymbols();
+    await filterBinanceSymbols();
 
     console.log("🚀 ~ startMonitoring ~ initial:", monitoredSymbols.length)
 
@@ -57,7 +47,7 @@ async function startMonitoring(): Promise<void> {
       // fetch history candles
       // await sleep(500)
 
-      await GetKlineHistory({
+      await GetBinanceKlineHistory({
         interval: i,
         debug: true,
         maxC: ENV_NODE === "dev" ? 5 : 1
@@ -92,10 +82,4 @@ async function startMonitoring(): Promise<void> {
     await traderBoy().send(`startMonitoring error: ${JSON.stringify(error)}`)
   }
 }
-
-// Start the application
-startMonitoring().catch(console.error);
-// initializeWebSocket(wsEventHandlers);
-
-// subscribeToPublicTrade("BTCUSDT")
 

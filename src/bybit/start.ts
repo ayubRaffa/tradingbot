@@ -2,12 +2,11 @@
 * Main application file for Kline-based breakout detection
 */
 
-import { BOT_CONFIG } from './config';
-import { subscribeToKlines, closeWebSocket, GetKlineHistory, loadCoinsInstruments, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, } from './api';
+import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, GetBybitKlineHistory, loadBybitCoinsInstruments, } from './api';
 import { getSymbols } from './api';
 import { traderBoy } from '../alerts/telegram';
-import { initializePrivateWebSocket, killAllTrades } from 'bybit/trades/trading';
-import { sleep } from 'utils';
+import { initializePrivateWebSocket } from 'bybit/trades/trading';
+import { BOT_CONFIG } from 'config';
 // import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
 // import { assetStore, tripleKamaStore } from 'candles_Process';
 // import { tradesState } from 'trades/risk-manager';
@@ -24,7 +23,7 @@ const ENV_NODE = process.env.ENV_NODE
 /**
  * Starts the monitoring process
  */
-async function startMonitoring(): Promise<void> {
+export async function startMonitoringBybit(): Promise<void> {
   try {
     console.info('🚀 Starting Kline  Monitor...\n');
 
@@ -37,7 +36,7 @@ async function startMonitoring(): Promise<void> {
       throw new Error('No symbols to monitor');
     }
 
-    await loadCoinsInstruments();
+    await loadBybitCoinsInstruments();
 
     // await sleepUntilNOneMinuteBefore([0, 15, 30, 45], 2)
 
@@ -47,14 +46,14 @@ async function startMonitoring(): Promise<void> {
     initializePrivateWebSocket()
 
 
-    for (let index = BOT_CONFIG.KLINE_INTERVALS.length - 1; index >= 0; index--) {
-      const i = BOT_CONFIG.KLINE_INTERVALS[index];
+    for (let index = BOT_CONFIG.BYBIT_INTERVALS.length - 1; index >= 0; index--) {
+      const i = BOT_CONFIG.BYBIT_INTERVALS[index];
 
       console.log("🚀 ~ startMonitoring ~ i:", i)
       // fetch history candles
       // await sleep(500)
 
-      await GetKlineHistory({
+      await GetBybitKlineHistory({
         interval: i,
         debug: true,
         maxC: ENV_NODE === "dev" ? 5 : 1
@@ -76,8 +75,8 @@ async function startMonitoring(): Promise<void> {
 
       // isMonitoring = false;
       closeWebSocket();
-
-      await killAllTrades()
+      //
+      // await killAllTrades()
 
       console.log('\n🛑 Monitoring stopped');
       process.exit(0);
@@ -90,9 +89,4 @@ async function startMonitoring(): Promise<void> {
   }
 }
 
-// Start the application
-startMonitoring().catch(console.error);
-// initializeWebSocket(wsEventHandlers);
-
-// subscribeToPublicTrade("BTCUSDT")
 

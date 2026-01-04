@@ -13,6 +13,6 @@ helm-charts
 .editorconfig
 .idea
 coverage*
-src/json
+src/backTest/json
 logs
 backTest

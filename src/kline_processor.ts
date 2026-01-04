@@ -26,7 +26,7 @@ export async function AnalyzeKline(intervals: string[], exchange: exchanges) {
         if (!c[c.length - 1].inds.atr)
           return false
         const priceChangePct = (c[c.length - 1].inds.atr / c[c.length - 1].k.c) * 100
-        return priceChangePct > 0.00005
+        return priceChangePct > 0.05
       })
 
 

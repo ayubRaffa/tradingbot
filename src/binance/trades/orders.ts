@@ -27,16 +27,11 @@ function floorToStep(value: number, step: number): number {
 }
 
 
-export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
+export function prepareOrder(symbol: string, rawPrice: number, rawQty?: number) {
   const instrument = instruments[symbol];
 
   const { tickSize, stepSize } = instrument;
-  console.log("🚀 ~ prepareOrder ~ tickSize:", tickSize)
-  console.log("🚀 ~ prepareOrder ~ stepSize:", stepSize)
   const pricePrecision = precisionFromStep(tickSize.toString());
-  console.log("🚀 ~ prepareOrder ~ pricePrecision:", pricePrecision)
-  const qtyPrecision = precisionFromStep(stepSize.toString());
-  console.log("🚀 ~ prepareOrder ~ qtyPrecision:", qtyPrecision)
 
   let price = rawPrice;
   if (rawPrice) {
@@ -141,14 +136,12 @@ export default {
       await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
     }
   },
-  placeOCO: async function (params: { key: string, orderLinkId_Tp: string, orderLinkId_Sl: string, quantity: number, triggerPrice: number, tpPrice: number, slPrice: number }) {
+  placeOCO: async function (params: { key: string, orderLinkId_Tp: string, orderLinkId_Sl: string, quantity: number,  tpPrice: number, slPrice: number }) {
     try {
       const symbol = getSymbol(params.key)
 
-      const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
-      const { price: tp } = prepareOrder(symbol, params.tpPrice, 0)
-      console.log("🚀 ~ tp:", tp)
-      const { price: sl } = prepareOrder(symbol, params.slPrice, 0)
+      const { price: tp, qty } = prepareOrder(symbol, params.tpPrice, params.quantity)
+      const { price: sl } = prepareOrder(symbol, params.slPrice)
       console.log("🚀 ~ sl:", sl)
       console.log("🚀 ~ params.quantity:", params.quantity)
       console.log("🚀 ~ qty:", qty)

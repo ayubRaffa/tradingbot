@@ -101,7 +101,7 @@ export const trade = (key: string) => {
           }
         });
       },
-      Kill: async (options: { sellValue?: number, price?: number, exitReason?: string }) => {
+      Kill: async (options: { exitTrade?: boolean, exitReason?: string }) => {
         if (!tradeState) {
           traderBoy().send(`no trade to kill for this key: ${key} `)
           return
@@ -121,11 +121,11 @@ export const trade = (key: string) => {
             sellOrderLinkId: tradeState.orderLinkId_tp
           })
         ])
-
-        orders.exit({
-          key,
-          qty: tradeState.sellingQty
-        })
+        if (options.exitTrade)
+          orders.exit({
+            key,
+            qty: tradeState.sellingQty
+          })
 
 
         // addObjectToFile("trades", {

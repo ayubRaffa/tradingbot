@@ -1,21 +1,11 @@
 version: "3.8"
 services:
 
-  botB:
-    container_name: bot_bybit
-    image: europe-southwest1-docker.pkg.dev/tradingbot-479522/bot-image/bot_bybit:${TAG_2}
-    restart: on-failure
+  bot:
+    container_name: trading_bot
+    image: europe-southwest1-docker.pkg.dev/tradingbot-479522/bot-image/bot1:${TAG}
     build:
       context: ./
-      dockerfile: bybit/Dockerfile
-    environment:
-      NODE_ENV: dev
-  botN:
-    container_name: bot_binance
-    image: europe-southwest1-docker.pkg.dev/tradingbot-479522/bot-image/bot_binance:${TAG_2}
-    restart: on-failure
-    build:
-      context: ./
-      dockerfile: binance/Dockerfile
+      dockerfile: dockerfile
     environment:
       NODE_ENV: dev

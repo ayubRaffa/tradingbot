@@ -17,9 +17,9 @@ export const TRADE_CONF = {
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 100_000,
-  MAX_MONITORED_SYMBOLS: 1,
-  BYBIT_INTERVALS: ['1', '3'/* , '5', '15', '30', '60'*/],
-  BINANCE_INTERVALS: ['1m' /*, '3m' , '5m', '15m', '30m', '1h' */],
+  MAX_MONITORED_SYMBOLS: 1000,
+  BYBIT_INTERVALS: ['1', '3', '5', '15', '30', '60'/* */],
+  BINANCE_INTERVALS: ['1m', '3m', '5m', '15m', '30m', '1h'/* */],
   BACK_TEST_INTERVAL: "1",
   LIMIT_HISTORY: 300,
   INDICATORS_AVAILABLE_AT: 60,

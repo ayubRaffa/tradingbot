@@ -14,7 +14,6 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
   const isBinance = BINANCE_INTERVALS.includes(interval)
 
   const { medium } = intervals[interval]
-  console.log("🚀 ~ HTFConfirm ~ medium:", medium)
   let options = {
     symbols: [symbol],
     interval: medium,
@@ -44,7 +43,6 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
 
 
     const { high } = intervals[interval]
-    console.log("🚀 ~ HTFConfirm ~ high:", high)
     options = {
       symbols: [symbol],
       interval: high,

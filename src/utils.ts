@@ -1,22 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Intervals, IntervalsBinance } from './types'
-import { KlineInterval } from 'binance';
 
 
-
-// import { plot, green, blue, red, } from "asciichart";
-
-/**
- * Utility functions for Kline-based trading bot
- */
-
-/**
- * Clears the console
- */
-export function clearConsole(): void {
-  process.stdout.write('\x1Bc');
-}
 
 /**
  * Formats a number with commas
@@ -33,17 +19,11 @@ export function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Calculates percentage change between two numbers
- */
-export function calculatePercentageChange(oldVal: number, newVal: number): number {
-  return ((newVal - oldVal) / oldVal) * 100;
-}
-
-/**
  * Generates a random ID
  */
-export function generateId(): string {
-  return Math.random().toString(36).substring(2) + Date.now().toString(36);
+export function generateClientId(key: string, tag: string): string {
+  return `${key}.${tag}.${(Date.now() / 1_000).toFixed(0)}`.replace(
+    /\./g, "_")
 }
 
 /**
@@ -118,20 +98,6 @@ export const addObjectToFile = async (key: string, newObject: object) => {
   }
 };
 
-
-
-
-export function addDeleteAfter(list: string[], value: string, deleteAfter: number) {
-  if (!list.includes(value)) {
-    list.push(value);
-    setTimeout(() => {
-      // Remove item from the array
-      list = list.filter(i => i !== value);
-      console.log(`Deleted: ${value}`);
-    }, deleteAfter);
-  }
-}
-
 export function getKey(symbol: string, interval: string, tag?: string) { return `${interval}.${symbol}${tag ? `.${tag}` : ""}` }
 export function getSymbol(key: string) { return key.split(".")[1] }
 export function getInterval(key: string): Intervals | IntervalsBinance { return key.split(".")[0] as Intervals }
@@ -188,24 +154,6 @@ export function groupConsecutive(arr: number[]): number[][] {
   return groups;
 }
 
-export function sliceIntoFour<T>(arr: T[]): T[][] {
-  const result: T[][] = [];
-  const chunkSize = Math.ceil(arr.length / 4);
-
-  for (let i = 0; i < arr.length; i += chunkSize) {
-    result.push(arr.slice(i, i + chunkSize));
-  }
-
-  // If array was perfectly divisible by 4, this will return 4 chunks
-  // If not, the last one might be smaller, or you might get < 4 chunks
-
-  // Ensure exactly 4 chunks (even if some are empty)
-  while (result.length < 4) {
-    result.push([]);
-  }
-
-  return result.slice(0, 4); // Trim extra if array was too small
-}
 export function sliceIntoChunks<T>(arr: T[], chunks: number): T[][] {
   const result: T[][] = [];
   const chunkSize = Math.ceil(arr.length / chunks);
@@ -222,34 +170,6 @@ export function sliceIntoChunks<T>(arr: T[], chunks: number): T[][] {
   // Trim if overshot
   return result.slice(0, chunks);
 }
-
-// export function drawChart(symbol: string, cvdSeries: number[], emaSeries: number[], longMa: number[]) {
-//   const cvdPlot = downsample(cvdSeries);
-//   const emaPlot = downsample(emaSeries);
-//   const longEmaPlot = downsample(longMa);
-//   const chart = plot([cvdPlot, emaPlot, longEmaPlot], {
-//     height: 30,
-//     colors: [green, blue, red],
-//     format: (x) => x.toFixed(2),
-//   });
-
-//   console.clear();
-//   console.log(chart);
-//   console.log("Green: CVD  |  Blue: EMA | Red: long EMA");
-//   console.log("symbol: ", symbol)
-
-//   // --- write to file ---
-//   // const time = new Date().toISOString();
-//   // const header = `\n=== ${time} ===\n`;
-
-//   // const logFile = `cvd_log_${symbol}_${getMinutes()}m.txt`;
-//   // fs.appendFileSync(logFile, header + chart + "\n");
-// }
-// function downsample(data: number[], maxPoints = 100) {
-//   if (data.length <= maxPoints) return data;
-//   const step = Math.floor(data.length / maxPoints);
-//   return data.filter((_, i) => i % step === 0);
-// }
 
 export function getMinutes() {
   const now = new Date();
@@ -316,35 +236,6 @@ export function findKeyInMap<K, V>(
   return undefined;
 }
 
-export function sleepUntilNOneMinuteBefore(targets: number[], n: number) {//[0, 15, 30, 45]true quarter-hour marks
-  const now = new Date();
-
-  const minute = now.getMinutes();
-  const second = now.getSeconds();
-  const ms = now.getMilliseconds();
-
-  // find the next quarter
-  let nextQuarter = targets.find(t => t > minute);
-  if (nextQuarter === undefined) {
-    // wrap to next hour at 00
-    nextQuarter = 60;
-  }
-
-  // final target minute = one minute before the quarter
-  const targetMinute = nextQuarter - n;
-
-  // compute delay
-  const minutesToWait = targetMinute - minute - 1;
-  const delay =
-    minutesToWait * 60_000 +
-    (60 - second) * 1000 -
-    ms;
-  console.log("🚀 ~ sleepUntilNOneMinuteBefore ~ delay:", delay)
-
-  return new Promise(resolve => setTimeout(resolve, delay));
-}
-
-
 export function combineValues(obj: unknown): string {
   let result = "";
 
@@ -385,77 +276,49 @@ export function sizeDivider(s: number): number {
   }
 }
 
-
-
 export function MaxTp(i: number) {
   switch (i) {
     case 1:
-      return 0.02
-    case 3:
       return 0.025
-    case 5:
+    case 3:
       return 0.035
+    case 5:
+      return 0.04
     case 15:
       return 0.06
     default:
-      return 0.07
+      return 0.08
       break;
   }
 }
 
 
-const I: Record<Intervals, KlineInterval> = {
-  "1": "1m",
-  "3": "3m",
-  "5": "5m",
-  "15": "15m",
-  "30": "30m",
-  "60": "1h",
-  "120": "2h",
-  "240": "4h",
-  "720": "12h",
-  "360": "6h",
-  "D": "1d",
-  "W": "1w"
-}
-const IBybit: Record<Intervals, number> = {
-  "1": 1,
-  "3": 3,
-  "5": 5,
-  "15": 15,
-  "30": 30,
-  "60": 60,
-  "120": 120,
-  "240": 240,
-  "360": 360,
-  "720": 720,
-  "D": 60 * 24,
-  "W": 60 * 24 * 7
-}
-const IBinance: Record<IntervalsBinance, number> = {
-  "1m": 1,
-  "3m": 3,
-  "5m": 5,
-  "15m": 15,
-  "30m": 30,
-  "1h": 60,
-  "2h": 120,
-  "4h": 240,
-  "6h": 360,
-  "12h": 720,
-  "1d": 60 * 24,
-  "1w": 60 * 24 * 7
-}
-// export function BInterval<T extends boolean | undefined>(
-//   i: T extends true ? KlineInterval : Intervals,
-//   invert?: T
-// ): T extends true ? Intervals : KlineInterval {
-//   return (!invert
-//     ? I[i as Intervals]
-//     : Object.keys(I).find(k => I[k as Intervals] === i)
-//   ) as never;
-// }
-
 export function IntervalMinutes(i: string): number {
-  return IBinance[i] ?? IBybit[i]
+  return {
+    "1m": 1,
+    "3m": 3,
+    "5m": 5,
+    "15m": 15,
+    "30m": 30,
+    "1h": 60,
+    "2h": 120,
+    "4h": 240,
+    "6h": 360,
+    "12h": 720,
+    "1d": 60 * 24,
+    "1w": 60 * 24 * 7
+  }[i] ?? {
+    "1": 1,
+    "3": 3,
+    "5": 5,
+    "15": 15,
+    "30": 30,
+    "60": 60,
+    "120": 120,
+    "240": 240,
+    "360": 360,
+    "720": 720,
+    "D": 60 * 24,
+    "W": 60 * 24 * 7
+  }[i]
 }

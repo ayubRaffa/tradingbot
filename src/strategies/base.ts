@@ -2,8 +2,10 @@ import { GetBinanceKlineHistory } from "binance/api"
 import { GetBybitKlineHistory } from "bybit/api"
 import { assetStore } from "candles_Process"
 import { BINANCE_INTERVALS, intervals } from "config"
-import { InstrumentsState } from "types"
+import { InstrumentsState, strategyReturn } from "types"
 import { getKey, getKeySects } from "utils"
+
+
 
 let FilterOnePassed = 0
 let FilterTwoPassed = 0
@@ -13,7 +15,7 @@ setInterval(() => {
   console.table([FilterOnePassed, FilterTwoPassed, FilterThreePassed])
 }, 1000 * 60 * 10);
 
-export async function HTFConfirm(name: string, key: string, lastHistory: InstrumentsState) {
+export async function HTFConfirm(name: string, key: string, lastHistory: InstrumentsState): Promise<strategyReturn> {
   FilterOnePassed++
   const { interval, symbol } = getKeySects(key)
 
@@ -71,7 +73,7 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
       lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
       lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 4) {
       FilterThreePassed++
-      return `${name}_H4`
+      return { s: `${name}_H4`, HTF_atr: lastHighFrameCandle.inds.atr }
     }
     // if (
     //   lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&

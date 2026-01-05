@@ -1,8 +1,7 @@
 import { WebsocketClient } from "bybit-api";
-import { executionTopic, orderTopic, Strategies, tickersTopic } from "./types";
+import { executionTopic, orderTopic, tickersTopic } from "./types";
 import {
   CalculateSL_TP,
-  strategy_conf,
   trade,
   tradesState,
 } from "./risk-manager";
@@ -11,7 +10,8 @@ import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
 import { handleBybitOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
-import { BybitWsOptions } from "config";
+import { BybitWsOptions, TRADE_CONF } from "config";
+import { Strategies } from "types";
 
 
 
@@ -102,7 +102,7 @@ export async function handleTickers(res: tickersTopic) {
 
     const qty = Math.min(accumulatedSizes * lastPrice, state.size);
 
-    if (qty < strategy_conf.MIN_SIZE)
+    if (qty < TRADE_CONF.MIN_SIZE)
       return trade(key).Kill({
         exitReason: `
           ${key}
@@ -124,7 +124,7 @@ export async function handleTickers(res: tickersTopic) {
 
   else if (state.orderStatus === "Filled") {
     const history = assetStore.get(key);
-    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, history[history.length - 1].inds.atr)
+    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, history[history.length - 1].inds.atr, state.HTF_atr)
 
 
     traderBoy().send(`
@@ -230,7 +230,7 @@ export async function handleTickers(res: tickersTopic) {
     //seize profit
     if (
       !state.timedOut &&
-      state.createTime + strategy_conf.MAX_POSITION_HOLD * +interval < Date.now()
+      state.createTime + TRADE_CONF.MAX_POSITION_HOLD * +interval < Date.now()
     ) {
 
       // const candlesHistory = assetStore.get(key).slice(-25, -1);
@@ -262,7 +262,8 @@ export async function handleTickers(res: tickersTopic) {
 export async function TradeAtBybit(
   key: string,
   strategy: Strategies["name"],
+  HTF_atr: number
 ) {
-  await trade(key).create(strategy)
+  await trade(key).create(strategy, HTF_atr)
 }
 

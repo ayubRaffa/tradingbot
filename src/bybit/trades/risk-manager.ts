@@ -1,40 +1,14 @@
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
-import { Strategies, TradeValues } from "./types";
+import {  TradeValues } from "./types";
 import orders from "./orders";
 import { addObjectToFile, getInterval, getSymbol, sizeDivider } from "utils";
 import { subscribeToKlines, unsubscribeFromKlines } from "bybit/api";
 import { assetStore } from "candles_Process";
 import { BybitWsOptions, TRADE_CONF } from "config";
+import { Strategies } from "types";
 
 
-
-
-export let strategy_conf: typeof TRADE_CONF & {
-  strategy: Strategies["name"];
-} = { ...TRADE_CONF, strategy: "custom" };
-
-//todo
-export function loadStrategyConfigurations(
-  s: (typeof strategy_conf)["strategy"]
-) {
-  switch (s) {
-    case "movingAverageX_KAMA":
-      strategy_conf = {
-        ...TRADE_CONF,
-        strategy: "movingAverageX_KAMA",
-      };
-      break;
-    default:
-      strategy_conf = {
-        ...TRADE_CONF,
-        strategy: s,
-      };
-      break;
-  }
-}
-
-//todo
 
 
 
@@ -50,7 +24,7 @@ export const trade = (key: string) => {
     const interval = getInterval(key)
     const symbol = getSymbol(key)
     return {
-      create: async (strategy: Strategies["name"]) => {
+      create: async (strategy: Strategies["name"], HTF_atr: number) => {
         if (tradeState) {
           console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
           return
@@ -66,14 +40,14 @@ export const trade = (key: string) => {
         if (!size) return;
 
         const createTime = Date.now();
-        loadStrategyConfigurations(strategy);
 
 
         tradesState.set(key, {
+          HTF_atr,
           orderStatus: "Unfilled",
           size,
           createTime,
-          strategy: strategy_conf.strategy,
+          strategy,
         })
 
 
@@ -86,7 +60,7 @@ export const trade = (key: string) => {
             trade(key).update({ exitReason: `trade canceled ${key}` })
             trade(key).Kill({});
           }
-        }, strategy_conf.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
+        }, TRADE_CONF.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
 
       },
       update: (values: TradeValues) => {
@@ -178,14 +152,14 @@ export async function decideSize(
   interval: number
 ) {
 
-  const { EXCHANGE_FEE, MIN_SIZE } = strategy_conf;
+  const { EXCHANGE_FEE, MIN_SIZE } = TRADE_CONF;
 
 
   const { AvailableBalance, totalEquity } = await getBalance()
 
   const multiplier = sizeDivider(interval) / 100
 
-  const maxSize = Math.min(totalEquity * multiplier, AvailableBalance, strategy_conf.MAX_SIZE)
+  const maxSize = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE)
 
 
   const size = maxSize * (1 - EXCHANGE_FEE)
@@ -201,15 +175,20 @@ export async function decideSize(
 export function CalculateSL_TP(
   triggerPrice: number,
   atr: number,
+  HTF_atr: number
 ) {
 
-  const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, X_DIVIDER, ATR_MULTIPLIER } = strategy_conf;
+  const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, X_DIVIDER, ATR_MULTIPLIER } = TRADE_CONF;
 
   const atrPrt = atr / triggerPrice
-  let X = Math.max(atrPrt * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT,)
+  const HTF_atrPrt = HTF_atr / triggerPrice
+  let X = Math.max(atrPrt * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT, HTF_atrPrt)
   X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
   const TP = triggerPrice * (1 + (X / X_DIVIDER))
   const SL = triggerPrice * (1 - X)
+
+  console.log("🚀 ~ CalculateSL_TP ~  X:", X)
+  console.log("🚀 ~ CalculateSL_TP ~ SL:", SL)
 
   return {
     TP,
@@ -217,5 +196,4 @@ export function CalculateSL_TP(
     X,
   };
 }
-
 

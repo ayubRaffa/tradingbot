@@ -1,8 +1,6 @@
 import { getInterval, getSymbol } from './utils';
 import { TradeAtBybit } from './bybit/trades/trading';
 import { traderBoy } from './alerts/telegram';
-import { Strategies } from 'bybit/trades/types';
-import { exchanges } from './types';
 import { movingAverageX_Strategy } from 'strategies/ma';
 import { Er_Strategy } from 'strategies/er';
 import { maSlopStrategy } from 'strategies/maSlop';
@@ -35,19 +33,19 @@ export async function AnalyzeKline(intervals: string[]) {
 
 
     for (const [key, c] of entries) {
-      const s = await movingAverageX_Strategy(key, c)
+      const r = await movingAverageX_Strategy(key, c)
         || await Er_Strategy(key, c)
         || await maSlopStrategy(key, c)
         || await Bb_Strategy(key, c)
 
-      if (s) {
+      if (r) {
         // Candidates.push({ str: s, key });
         const isBinance = BINANCE_INTERVALS.includes(getInterval(key))
-        traderBoy().send(`match ${s} , ${key} `)
-        console.log(s, key)
+        traderBoy().send(`match ${r.s} , ${key} `)
+        console.log(r.s, key)
 
-        if (isBinance) TradeAtBinance(key, s)
-        else TradeAtBybit(key, s)
+        if (isBinance) TradeAtBinance(key, r.s, r.HTF_atr)
+        else TradeAtBybit(key, r.s, r.HTF_atr)
       }
 
     }

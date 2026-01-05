@@ -13,52 +13,14 @@ function precisionFromStep(step: string): number {
 }
 
 
-function floorToStep(value: number, step: number): number {
-  if (step === 0) return value;
-
-  const stepped = Math.floor(value / step) * step;
-
-  // fix floating point noise
-  const decimals = step.toString().includes('.')
-    ? step.toString().split('.')[1].length
-    : 0;
-
-  return Number(stepped.toFixed(decimals));
-}
-
-export function adjustQuantity(
-  qty: number,
-  stepSize: number,
-  quantityPrecision: number,
-  mode: RoundMode = 'floor'
-): string {
-  const factor = qty / stepSize;
-
-  let adjustedFactor: number;
-  switch (mode) {
-    case 'ceil':
-      adjustedFactor = Math.ceil(factor);
-      break;
-    case 'round':
-      adjustedFactor = Math.round(factor);
-      break;
-    default:
-      adjustedFactor = Math.floor(factor);
-  }
-
-  const adjustedQty = adjustedFactor * stepSize;
-
-  return adjustedQty.toFixed(quantityPrecision);
-}
-
 type RoundMode = 'floor' | 'ceil' | 'round';
-export function adjustPrice(
+export function adjustValue(
   price: number,
-  tickSize: number,
-  pricePrecision: number,
+  tick: number,
+  Precision: number,
   mode: RoundMode = 'floor'
 ): string {
-  const factor = price / tickSize;
+  const factor = price / tick;
 
   let adjustedFactor: number;
   switch (mode) {
@@ -72,9 +34,9 @@ export function adjustPrice(
       adjustedFactor = Math.floor(factor);
   }
 
-  const adjustedPrice = adjustedFactor * tickSize;
+  const adjustedPrice = adjustedFactor * tick;
 
-  return adjustedPrice.toFixed(pricePrecision);
+  return adjustedPrice.toFixed(Precision);
 }
 
 export function prepareOrder(symbol: string, options: {
@@ -94,17 +56,17 @@ export function prepareOrder(symbol: string, options: {
   if (options.rawPrice) {
     // const pricePrecision = precisionFromStep(tickSize.toString());
     // console.log("🚀 ~ prepareOrder ~ quotePrecision:", quotePrecision)
-    price = +adjustPrice(options.rawPrice, tickSize, quotePrecision, options.RoundMode)
+    price = +adjustValue(options.rawPrice, tickSize, quotePrecision, options.RoundMode)
   }
   if (options.secondRawPrice) {
     // const pricePrecision = precisionFromStep(tickSize.toString());
-    secondPrice = +adjustPrice(options.secondRawPrice, tickSize, quotePrecision, options.RoundMode)
+    secondPrice = +adjustValue(options.secondRawPrice, tickSize, quotePrecision, options.RoundMode)
   }
 
   // console.log("🚀 ~ prepareOrder ~ options.rawQty:", options.rawQty)
   if (options.rawQty) {
     const qtyPrecision = precisionFromStep(stepSize.toString());
-    qty = +adjustPrice(options.rawQty, stepSize, qtyPrecision, "floor")
+    qty = +adjustValue(options.rawQty, stepSize, qtyPrecision, options.RoundMode)
 
     // qty = floorToStep(qty, stepSize);
     // console.log("🚀 ~ prepareOrder ~ qty:", qty)

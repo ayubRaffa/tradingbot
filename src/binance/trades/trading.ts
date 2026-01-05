@@ -1,7 +1,5 @@
-import { Strategies } from "./types";
 import {
   CalculateSL_TP,
-  strategy_conf,
   trade,
   tradesState,
 } from "./risk-manager";
@@ -11,7 +9,8 @@ import orders from "./orders";
 import { handleBinanceOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
 import Binance from 'node-binance-api';
-import { BinanceWsOptions } from "config";
+import { BinanceWsOptions, TRADE_CONF } from "config";
+import { Strategies } from "types";
 
 
 
@@ -90,7 +89,7 @@ export async function handleBinanceTickers(res) {
 
     const qty = Math.min(accumulatedSizes * lastPrice, state.size);
 
-    if (qty < strategy_conf.MIN_SIZE)
+    if (qty < TRADE_CONF.MIN_SIZE)
       return trade(key).Kill({
         exitReason: `
           ${key}
@@ -132,9 +131,9 @@ export async function handleBinanceTickers(res) {
 
   else if (state.orderStatus === "Filled") {
     console.count("filled")
-
+    const HTF_atr = state.HTF_atr
     const history = assetStore.get(key);
-    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, history[history.length - 1].inds.atr)
+    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, history[history.length - 1].inds.atr, HTF_atr)
 
 
     traderBoy().send(`
@@ -183,7 +182,7 @@ export async function handleBinanceTickers(res) {
 
     if (
       !state.timedOut &&
-      state.createTime + strategy_conf.MAX_POSITION_HOLD * +interval < Date.now()
+      state.createTime + TRADE_CONF.MAX_POSITION_HOLD * +interval < Date.now()
     ) {
       trade(key).Kill({
         exitTrade: true,
@@ -212,7 +211,8 @@ export async function killAllTrades() {
 export async function TradeAtBinance(
   key: string,
   strategy: Strategies["name"],
+  HTF_atr: number
 ) {
-  await trade(key).create(strategy)
+  await trade(key).create(strategy, HTF_atr)
 }
 

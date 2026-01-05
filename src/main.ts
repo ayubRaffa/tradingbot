@@ -1,8 +1,13 @@
+import { traderBoy } from "alerts/telegram";
 import { startMonitoringBinance } from "binance/start";
 import { startMonitoringBybit } from "bybit/start";
 
 
-; (function () {
-  startMonitoringBinance().catch(console.error)
-  startMonitoringBybit().catch(console.error)
-})()
+
+try {
+  startMonitoringBinance()
+  startMonitoringBybit()
+} catch (error) {
+  console.log("🚀 ~ error:", error)
+  traderBoy().send(`error at main ${error?.message}`)
+}

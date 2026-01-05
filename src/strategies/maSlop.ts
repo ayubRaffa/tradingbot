@@ -1,11 +1,10 @@
 import { traderBoy } from "alerts/telegram";
 import { HTFConfirm } from "./base";
-import { InstrumentsState } from "types";
-import { Strategies } from "bybit/trades/types";
+import { InstrumentsState, strategyReturn } from "types";
 
-export async function maSlopStrategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
+export async function maSlopStrategy(key: string, candlesHistory: InstrumentsState[]): Promise<strategyReturn> {
 
-  let match: string = null
+  let match: strategyReturn = null
 
   try {
 

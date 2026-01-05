@@ -1,11 +1,10 @@
 import { traderBoy } from "alerts/telegram"
-import { Strategies } from "bybit/trades/types"
-import { InstrumentsState } from "types"
+import { InstrumentsState, strategyReturn } from "types"
 import { HTFConfirm } from "./base"
 
-export async function movingAverageX_Strategy(key: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"]> {
+export async function movingAverageX_Strategy(key: string, candlesHistory: InstrumentsState[]): Promise<strategyReturn> {
 
-    let match: string = null
+    let match: strategyReturn = null
 
     // return 'klsdfjlk'
 

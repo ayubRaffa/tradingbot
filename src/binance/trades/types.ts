@@ -2,9 +2,9 @@
  * Type definitions for execution module
  */
 
-export interface Strategies {
-  name: string //"custom" | "movingAverageX_KAMA"
-}
+import { Strategies } from "types";
+
+
 
 export interface TradeValues {
   // symbol?: string;
@@ -21,6 +21,7 @@ export interface TradeValues {
   orderLinkId_tp?: string,
   orderLinkId_sl?: string,
   orderLinkId_oco?: string,
+  HTF_atr?: number
   size?: number;
   createTime?: number;
   xPercent?: number;

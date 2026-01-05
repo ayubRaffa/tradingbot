@@ -41,6 +41,10 @@ export function loadStrategyConfigurations(
 
 export const tradesState = new Map<string, TradeValues>()
 
+setInterval(() => {
+  traderBoy().send(`binance trades size ${tradesState.size}`)
+}, 1000 * 60 * 60);
+
 
 export const trade = (key: string) => {
   try {
@@ -60,8 +64,14 @@ export const trade = (key: string) => {
           return
         }
 
+        tradesState.set(key, {
+          orderStatus: "idle"
+        })
+
         const size = await decideSize(IntervalMinutes(interval) * 1000 * 60);
-        if (!size) return;
+        if (!size)
+          return tradesState.delete(key)
+
 
         const createTime = Date.now();
         loadStrategyConfigurations(strategy);
@@ -219,6 +229,8 @@ export function CalculateSL_TP(
   X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
   const TP = triggerPrice * (1 + (X / X_DIVIDER))
   const SL = triggerPrice * (1 - X)
+  console.log("🚀 ~ CalculateSL_TP ~  X:", X)
+  console.log("🚀 ~ CalculateSL_TP ~ SL:", SL)
 
   return {
     TP,

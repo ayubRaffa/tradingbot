@@ -12,16 +12,16 @@ export const TRADE_CONF = {
   MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
   TIMEOUT_CANDLE_COUNT: 3,
   MIN_SIZE: 2,//2 usdt
-  MAX_SIZE: 200,// usdt
+  MAX_SIZE: 20,// usdt
 };
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 250_000,
   MAX_MONITORED_SYMBOLS: 1000,
-  BYBIT_INTERVALS: ['1', '3', '5', '15', '30', '60'/* */],
-  BINANCE_INTERVALS: ['1m', '3m', '5m', '15m', '30m', '1h'/* */],
+  BYBIT_INTERVALS: ['1', '3', '5', '15', '30', '60'/**/],
+  BINANCE_INTERVALS: ['1m', '3m', '5m', '15m', '30m', '1h'/**/],
   BACK_TEST_INTERVAL: "1",
-  LIMIT_HISTORY: 300,
+  LIMIT_HISTORY: 100,
   INDICATORS_AVAILABLE_AT: 60,
   INDICATORS_MAX_LOOkUP: 2,
   INDICATORS: {

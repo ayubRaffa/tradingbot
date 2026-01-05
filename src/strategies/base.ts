@@ -5,10 +5,16 @@ import { BINANCE_INTERVALS, intervals } from "config"
 import { InstrumentsState } from "types"
 import { getKey, getKeySects } from "utils"
 
+let FilterOnePassed = 0
+let FilterTwoPassed = 0
+let FilterThreePassed = 0
 
+setInterval(() => {
+  console.table([FilterOnePassed, FilterTwoPassed, FilterThreePassed])
+}, 1000 * 60 * 10);
 
 export async function HTFConfirm(name: string, key: string, lastHistory: InstrumentsState) {
-
+  FilterOnePassed++
   const { interval, symbol } = getKeySects(key)
 
   const isBinance = BINANCE_INTERVALS.includes(interval)
@@ -41,6 +47,7 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
     lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
   ) {
 
+    FilterTwoPassed++
 
     const { high } = intervals[interval]
     options = {
@@ -62,8 +69,10 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
 
     if (
       lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
-      lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 4)
+      lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 4) {
+      FilterThreePassed++
       return `${name}_H4`
+    }
     // if (
     //   lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
     //   lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 5)

@@ -12,7 +12,7 @@ import { TradeAtBinance } from 'binance/trades/trading';
 import { BINANCE_INTERVALS } from 'config';
 
 
-const Candidates: { str: Strategies["name"], key: string }[] = []
+// const Candidates: { str: Strategies["name"], key: string }[] = []
 
 export async function AnalyzeKline(intervals: string[]) {
   console.log("🚀 ~ AnalyzeKline ~ intervals:", intervals)
@@ -41,21 +41,25 @@ export async function AnalyzeKline(intervals: string[]) {
         || await Bb_Strategy(key, c)
 
       if (s) {
-        Candidates.push({ str: s, key });
-        traderBoy().send(`${s} , ${key}`)
+        // Candidates.push({ str: s, key });
+        const isBinance = BINANCE_INTERVALS.includes(getInterval(key))
+        traderBoy().send(`match ${s} , ${key} `)
         console.log(s, key)
+
+        if (isBinance) TradeAtBinance(key, s)
+        else TradeAtBybit(key, s)
       }
 
     }
-    if (Candidates.length)
-      for (let i = 0; i < Candidates.length; i++) {
-        const c = Candidates[i]
-        if (BINANCE_INTERVALS.includes(getInterval(c.key)))
-          await TradeAtBinance(c.key, c.str)
-        else await TradeAtBybit(c.key, c.str)
-      }
+    // if (Candidates.length)
+    //   for (let i = 0; i < Candidates.length; i++) {
+    //     const c = Candidates[i]
+    //     if (BINANCE_INTERVALS.includes(getInterval(c.key)))
+    //       await TradeAtBinance(c.key, c.str)
+    //     else await TradeAtBybit(c.key, c.str)
+    //   }
 
-    Candidates.length = 0
+    // Candidates.length = 0
 
 
   } catch (error) {

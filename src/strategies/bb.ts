@@ -9,7 +9,7 @@ export async function Bb_Strategy(key: string, candlesHistory: InstrumentsState[
 
   try {
 
-    const [lastHistory, secondHistory] = candlesHistory.slice(-2).reverse()
+    const [lastHistory] = candlesHistory.slice(-1)
 
 
     if (lastHistory.inds.bb.lower > lastHistory.k.o

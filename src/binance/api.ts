@@ -2,7 +2,7 @@
  * API client for binance Kline data
  */
 
-import { getKey, IntervalMinutes, ReadJsonFile } from '../utils';
+import { getKey, IntervalMinutes, limitConcurrency } from '../utils';
 import { traderBoy } from '../alerts/telegram';
 import { onBinanceClosed1mCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
@@ -10,11 +10,12 @@ import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { handleBinanceTickers } from './trades/trading';
 export let instruments: Record<string, {
+    quotePrecision: number
     tickSize: number;
     stepSize: number;
 }>
 
-export let monitoredSymbols: string[] = [];
+export let monitoredBinanceSymbols: string[] = [];
 // export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 
 let wsClient: WebsocketClient = null
@@ -78,20 +79,15 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 
     return wsClient;
 }
-export async function filterBinanceSymbols(backTesting?: boolean, minimal?: boolean) {
-    if (backTesting) {
-        const symbols = await ReadJsonFile("symbols") as string[]
-        monitoredSymbols = minimal ? symbols.slice(51, 100) : symbols
-        console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols)
-        return
-    }
+export async function filterBinanceSymbols() {
+
     const minVolume = BOT_CONFIG.MINIMUM_VOLUME
     const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
     try {
         console.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
 
-        const response = await restClient.get24hrChangeStatistics({ symbols: monitoredSymbols });
+        const response = await restClient.get24hrChangeStatistics({ symbols: monitoredBinanceSymbols });
 
         // if (response.retCode !== 0) {
         //     throw new Error(`API Error: ${response.retMsg}`);
@@ -115,8 +111,8 @@ export async function filterBinanceSymbols(backTesting?: boolean, minimal?: bool
             .sort((a, b) => b.quoteVolume - a.quoteVolume) // Sort by volume descending
             .slice(0, limit);
 
-        monitoredSymbols = symbolData.map(e => e.symbol)
-        console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols.length)
+        monitoredBinanceSymbols = symbolData.map(e => e.symbol)
+        console.log("🚀 ~ getSymbols ~ monitoredBinanceSymbols:", monitoredBinanceSymbols.length)
 
 
     } catch (error) {
@@ -129,16 +125,14 @@ export async function filterBinanceSymbols(backTesting?: boolean, minimal?: bool
 export async function loadBinanceCoinsInstruments() {
     try {
         const { symbols } = await restClient.getExchangeInfo()
-        monitoredSymbols = symbols
+        monitoredBinanceSymbols = symbols
             .filter((s) => s.status === "TRADING" && s.quoteAsset === "USDT")
             .map((s) => s.symbol);
-        console.log("🚀 ~ loadCoinsInstruments ~ monitoredSymbols:", monitoredSymbols)
-
-
 
         instruments = {}
         symbols.map((e) => {
             instruments[e.symbol] = {
+                quotePrecision: e.quotePrecision,
                 stepSize: +e.filters.find((e) => e.filterType === "LOT_SIZE").stepSize,
                 tickSize: +e.filters.find((e) => e.filterType === "PRICE_FILTER").tickSize,
             }
@@ -167,16 +161,15 @@ export async function GetBinanceKlineHistory(
 
 
 
-    const S = options?.symbols || monitoredSymbols
+    const S = options?.symbols || monitoredBinanceSymbols
     const millisecondsInterval = IntervalMinutes(options.interval) * 1000 * 60
 
-    for (let i = 0; i < S.length; i++) {
-        const symbol = S[i];
-        await processSymbol(symbol)
-    }
+    // for (let i = 0; i < S.length; i++) {
+    //     const symbol = S[i];
+    //     await processSymbol(symbol)
+    // }
     async function processSymbol(symbol: string) {
         try {
-            // console.log("🚀 ~ processSymbol ~ BInterval(options.interval, false):", BInterval(options.interval, false))
             const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
 
             const response = await restClient.getKlines({
@@ -185,17 +178,13 @@ export async function GetBinanceKlineHistory(
                 interval: options.interval,
             })
 
-            // console.log(response[response.length - 1][0] + intervalNumber < Date.now())
-            // console.log(new Date(response[response.length - 1][0]))
-
             if (
                 response.length < limit - 2
                 || response[response.length - 1][0] + (2 * millisecondsInterval) < Date.now()
             ) {
-                monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
+                monitoredBinanceSymbols = monitoredBinanceSymbols.filter(s => s !== symbol)
             } else {
 
-                // console.log(response.slice(-3).map((e) => new Date(e[6])))
 
                 if (!options?.UnConfirmed) response?.pop()
 
@@ -233,11 +222,14 @@ export async function GetBinanceKlineHistory(
     }
 
 
+    const run = limitConcurrency(options.maxC || 2);
+
+
     // Process each slice sequentially, but limit concurrency *inside* each slice
 
-    // await Promise.allSettled(
-    //     S.map(symbol => run(() => processSymbol(symbol)))
-    // );
+    await Promise.allSettled(
+        S.map(symbol => run(() => processSymbol(symbol)))
+    );
 
 }
 
@@ -281,7 +273,7 @@ export function unsubscribeFromKlinesBinance(symbols: string[], interval: string
 // export function unsubscribeFromKlinesssss(symbols: string[] | "all", interval: string): boolean {
 //     if (!wsClient) return false;
 //     if (symbols === "all") {
-//         wsClient.unsubscribeV5(monitoredSymbols, 'spot');
+//         wsClient.unsubscribeV5(monitoredBinanceSymbols, 'spot');
 //         return true
 //     }
 

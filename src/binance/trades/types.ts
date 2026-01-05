@@ -20,6 +20,7 @@ export interface TradeValues {
   note?: string,
   orderLinkId_tp?: string,
   orderLinkId_sl?: string,
+  orderLinkId_oco?: string,
   size?: number;
   createTime?: number;
   xPercent?: number;

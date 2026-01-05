@@ -3,7 +3,7 @@
 */
 
 import { BOT_CONFIG } from '../config';
-import { closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, subscribeToKlinesBinance, GetBinanceKlineHistory, loadBinanceCoinsInstruments, filterBinanceSymbols, } from './api';
+import { closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBinanceSymbols, subscribeToKlinesBinance, GetBinanceKlineHistory, loadBinanceCoinsInstruments, filterBinanceSymbols, } from './api';
 import { traderBoy } from '../alerts/telegram';
 import { initializePrivateWebSocket, killAllTrades } from './trades/trading';
 
@@ -25,9 +25,9 @@ export async function startMonitoringBinance(): Promise<void> {
     // Get initial symbols
     await filterBinanceSymbols();
 
-    console.log("🚀 ~ startMonitoring ~ initial:", monitoredSymbols.length)
+    console.log("🚀 ~ startMonitoring ~ initial:", monitoredBinanceSymbols.length)
 
-    if (monitoredSymbols.length === 0) {
+    if (monitoredBinanceSymbols.length === 0) {
       throw new Error('No symbols to monitor');
     }
 
@@ -50,13 +50,13 @@ export async function startMonitoringBinance(): Promise<void> {
       await GetBinanceKlineHistory({
         interval: i,
         debug: true,
-        maxC: ENV_NODE === "dev" ? 5 : 1
+        maxC: ENV_NODE === "dev" ? 10 : 2
       })
-      traderBoy().send(`  interval:${i}  ${monitoredSymbols.length}    `)
+      traderBoy().send(`  interval:${i}  ${monitoredBinanceSymbols.length}    `)
       // Subscribe to streams
     }
 
-    subscribeToKlinesBinance(monitoredSymbols, "1m");
+    subscribeToKlinesBinance(monitoredBinanceSymbols, "1m");
 
 
 

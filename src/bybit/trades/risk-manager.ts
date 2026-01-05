@@ -40,6 +40,9 @@ export function loadStrategyConfigurations(
 
 export const tradesState = new Map<string, TradeValues>()
 
+setInterval(() => {
+  traderBoy().send(`bybit trades size ${tradesState.size}`)
+}, 1000 * 60 * 60);
 
 export const trade = (key: string) => {
   try {

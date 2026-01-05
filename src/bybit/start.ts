@@ -2,7 +2,7 @@
 * Main application file for Kline-based breakout detection
 */
 
-import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredSymbols, instruments, GetBybitKlineHistory, loadBybitCoinsInstruments, } from './api';
+import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments, } from './api';
 import { getSymbols } from './api';
 import { traderBoy } from '../alerts/telegram';
 import { initializePrivateWebSocket } from 'bybit/trades/trading';
@@ -30,9 +30,9 @@ export async function startMonitoringBybit(): Promise<void> {
     // Get initial symbols
     await getSymbols();
 
-    console.log("🚀 ~ startMonitoring ~ initial:", monitoredSymbols.length)
+    console.log("🚀 ~ startMonitoring ~ initial:", monitoredBybitSymbols.length)
 
-    if (monitoredSymbols.length === 0) {
+    if (monitoredBybitSymbols.length === 0) {
       throw new Error('No symbols to monitor');
     }
 
@@ -56,13 +56,13 @@ export async function startMonitoringBybit(): Promise<void> {
       await GetBybitKlineHistory({
         interval: i,
         debug: true,
-        maxC: ENV_NODE === "dev" ? 5 : 1
+        maxC: ENV_NODE === "dev" ? 10 : 2
       })
-      traderBoy().send(`  interval:${i}  ${monitoredSymbols.length}    `)
+      traderBoy().send(`  interval:${i}  ${monitoredBybitSymbols.length}    `)
       // Subscribe to streams
     }
 
-    subscribeToKlines(monitoredSymbols, "1");
+    subscribeToKlines(monitoredBybitSymbols, "1");
 
 
 

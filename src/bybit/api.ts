@@ -13,7 +13,7 @@ import { onBybitClosed1mCandle } from 'Handlers';
 
 export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
-export let monitoredSymbols: string[] = [];
+export let monitoredBybitSymbols: string[] = [];
 // export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 
 
@@ -73,8 +73,8 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 export async function getSymbols(backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
     if (backTesting) {
         const symbols = await ReadJsonFile("symbols") as string[]
-        monitoredSymbols = minimal ? symbols.slice(51, 100) : symbols
-        console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols)
+        monitoredBybitSymbols = minimal ? symbols.slice(51, 100) : symbols
+        console.log("🚀 ~ getSymbols ~ monitoredBybitSymbols:", monitoredBybitSymbols)
         return
     }
     const minVolume = BOT_CONFIG.MINIMUM_VOLUME
@@ -111,8 +111,8 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean): Prom
             .sort((a, b) => b.turnover24h - a.turnover24h) // Sort by volume descending
             .slice(0, limit);
 
-        monitoredSymbols = symbolData.map(e => e.symbol)
-        console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols.length)
+        monitoredBybitSymbols = symbolData.map(e => e.symbol)
+        console.log("🚀 ~ getSymbols ~ monitoredBybitSymbols:", monitoredBybitSymbols.length)
 
 
     } catch (error) {
@@ -167,13 +167,13 @@ export async function GetBybitKlineHistory(
 
 
     try {
-        const S = options?.symbols || monitoredSymbols
+        const S = options?.symbols || monitoredBybitSymbols
 
-        // const run = limitConcurrency(options?.maxC || 2);
-        for (let i = 0; i < S.length; i++) {
-            const symbol = S[i];
-            await processSymbol(symbol)
-        }
+        const run = limitConcurrency(options?.maxC || 2);
+        // for (let i = 0; i < S.length; i++) {
+        //     const symbol = S[i];
+        //     await processSymbol(symbol)
+        // }
         async function processSymbol(symbol: string) {
 
             try {
@@ -199,7 +199,7 @@ export async function GetBybitKlineHistory(
                     || +candlesList[0][0] + (2 * millisecondsInterval) < Date.now()
 
                 ) {
-                    monitoredSymbols = monitoredSymbols.filter(s => s !== symbol)
+                    monitoredBybitSymbols = monitoredBybitSymbols.filter(s => s !== symbol)
                 } else {
 
                     if (!options?.UnConfirmed) candlesList?.shift()
@@ -239,10 +239,9 @@ export async function GetBybitKlineHistory(
 
 
         // Process each slice sequentially, but limit concurrency *inside* each slice
-
-        // await Promise.allSettled(
-        //     S.map(symbol => run(() => processSymbol(symbol)))
-        // );
+        await Promise.allSettled(
+            S.map(symbol => run(() => processSymbol(symbol)))
+        );
 
 
     } catch (error) {
@@ -261,7 +260,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
 
     try {
-        const S = options?.symbols || monitoredSymbols
+        const S = options?.symbols || monitoredBybitSymbols
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
         const run = limitConcurrency(8);
@@ -421,7 +420,7 @@ export function subscribeToKlines(symbols: string[], interval: string): boolean 
 export function unsubscribeFromKlines(symbols: string[] | "all", interval: string): boolean {
     if (!wsClient) return false;
     if (symbols === "all") {
-        wsClient.unsubscribeV5(monitoredSymbols, 'spot');
+        wsClient.unsubscribeV5(monitoredBybitSymbols, 'spot');
         return true
     }
 

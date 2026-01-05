@@ -45,7 +45,9 @@ export const initializePrivateWebSocket = () => {
           console.log("🚀 ~ subscribed callback ~ e:", e)
 
         },
-        (e) => console.log("list status Callback", e)
+        (e) => {
+          // console.log("list status Callback", e)
+        }
       )
 
   } catch (error) {
@@ -81,7 +83,7 @@ export async function handleBinanceTickers(res) {
     const { accumulatedSizes } = await handleBinanceOrderBook(
       symbol,
       lastPrice,
-      (inds.atr / k.c) * 200,
+      (inds.atr / k.c) * 100 * 2,
       "toBuy",
     )
     console.log("🚀 ~ handleBinanceTickers ~ accumulatedSizes:", accumulatedSizes)
@@ -145,6 +147,7 @@ export async function handleBinanceTickers(res) {
 
     const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
     const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
+    const orderLinkId_oco = `${key}.oco.${(Date.now() / 1_000).toFixed(0)}`
 
     orders.placeOCO({
       key,
@@ -152,7 +155,8 @@ export async function handleBinanceTickers(res) {
       orderLinkId_Tp: orderLinkId_tp,
       orderLinkId_Sl: orderLinkId_sl,
       slPrice: SL,
-      tpPrice: TP
+      tpPrice: TP,
+      listClientOrderId: orderLinkId_oco
     })
 
     trade(key).update({
@@ -160,6 +164,7 @@ export async function handleBinanceTickers(res) {
       xPercent: X * 100,
       orderLinkId_sl,
       orderLinkId_tp,
+      orderLinkId_oco,
       TP,
       SL
     });

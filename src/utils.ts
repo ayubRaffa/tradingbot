@@ -163,7 +163,8 @@ export function resetTimeout(duration: number, onTimeout: () => void, callAtFirs
 // floor to step size
 export function floorToStep(value: number, step: number): number {
   const multiplier = 1 / step;
-  const precision = Math.round(Math.log10(multiplier));
+  //todo floor => ceil
+  const precision = Math.floor(Math.log10(multiplier));
   return Number(
     (Math.floor(value * multiplier) / multiplier).toFixed(precision)
   );

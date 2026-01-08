@@ -12,7 +12,7 @@ import {
 } from "./indicators";
 import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
 
-const { INDICATORS: { BB, EMA, ER, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
+const { INDICATORS: { BB, EMA, ERl, ERm, ERll, ERs, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 
 export const assetStore = new Map<string, InstrumentsState[]>();
 
@@ -38,41 +38,44 @@ export function updateHistory(
 
   const history = assetStore.get(key);
 
-  if (!tripleKamaStore.has(key) && !options?.omitIndicators)
-    tripleKamaStore.set(key, createTripleKAMAState({
-      p1: {
-        er: KAMA.SHORT.LENGTH,
-        fast: KAMA.SHORT.FAST,
-        slow: KAMA.SHORT.SLOW
-      },
-      p2: {
-        er: KAMA.MEDIUM.LENGTH,
-        fast: KAMA.MEDIUM.FAST,
-        slow: KAMA.MEDIUM.SLOW
-      },
-      p3: {
-        er: KAMA.LONG.LENGTH,
-        fast: KAMA.LONG.FAST,
-        slow: KAMA.LONG.SLOW
-      },
+  // if (!tripleKamaStore.has(key) && !options?.omitIndicators)
+  //   tripleKamaStore.set(key, createTripleKAMAState({
+  //     p1: {
+  //       er: KAMA.SHORT.LENGTH,
+  //       fast: KAMA.SHORT.FAST,
+  //       slow: KAMA.SHORT.SLOW
+  //     },
+  //     p2: {
+  //       er: KAMA.MEDIUM.LENGTH,
+  //       fast: KAMA.MEDIUM.FAST,
+  //       slow: KAMA.MEDIUM.SLOW
+  //     },
+  //     p3: {
+  //       er: KAMA.LONG.LENGTH,
+  //       fast: KAMA.LONG.FAST,
+  //       slow: KAMA.LONG.SLOW
+  //     },
 
-    }));
+  //   }));
 
 
 
   if (history.length >= INDICATORS_AVAILABLE_AT && !options?.omitIndicators) {
     const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
-    const { c, h, l, o } = kline
-    const { kama1, kama2, kama3 } = nextTripleKAMA(key, (c + h + l + o) / 4);
+    // const { c, h, l, o } = kline
+    // const { kama1, kama2, kama3 } = nextTripleKAMA(key, (c + h + l + o) / 4);
     const closes = klinesHistory.map((e) => e.c)
 
     history.push({
       k: kline,
       ha: toHeikenAshy(klinesHistory),
       inds: {
-        bb: computeBollingerBand(closes, BB.LENGTH, BB.STD),
-        er: calculateEfficiencyRatio(closes, ER),
+        // bb: computeBollingerBand(closes, BB.LENGTH, BB.STD),
+        // ers: calculateEfficiencyRatio(closes, ERs),
+        // erm: calculateEfficiencyRatio(closes, ERm),
+        // erl: calculateEfficiencyRatio(closes, ERl),
+        erll: calculateEfficiencyRatio(closes, ERll),
         atr: calculateATR_Wilders(klinesHistory),
         ma: {
           e: {
@@ -80,11 +83,11 @@ export function updateHistory(
             m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
             l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
           },
-          ka: {
-            l: kama3,
-            m: kama2,
-            s: kama1
-          },
+          // ka: {
+          //   l: kama3,
+          //   m: kama2,
+          //   s: kama1
+          // },
         },
       }
     });

@@ -1,10 +1,9 @@
-import { GetKlineHistoryForTest, getSymbols, monitoredSymbols } from "bybit/api";
-import { assetStore } from "bybit/candles_Process";
-import { BOT_CONFIG } from "bybit/config";
-import { Strategies } from "bybit/trades/types";
-import { InstrumentsState, Intervals } from "types";
+import { GetKlineHistoryForTest, getSymbols, monitoredBybitSymbols } from "bybit/api";
+import { InstrumentsState, Intervals, Strategies } from "types";
 import { addObjectToFile, combineValues, getKey, getSymbol, ReadJsonFile } from "utils";
 import { movingAverageStrategy } from "./strategies";
+import { BOT_CONFIG } from "config";
+import { assetStore } from "candles_Process";
 
 const { INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP, BACK_TEST_INTERVAL } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
@@ -38,7 +37,7 @@ async function fetchHistory(page: number, minimal: boolean): Promise<boolean> {
 
 
         console.log(`
-  ${monitoredSymbols.length}
+  ${monitoredBybitSymbols.length}
   `)
 
         return true
@@ -95,21 +94,45 @@ async function startBackTesting(nextMin: number, slice: string) {
 
     if (Candidates.length) {
         Candidates.map(c => {
+            // computeResults(c, subjectIndexStart, {
+            //     diff: 2,
+            //     xPercent: 5
+            // })
+            // computeResults(c, subjectIndexStart, {
+            //     diff: 0.5,
+            //     xPercent: 5
+            // })
+            // computeResults(c, subjectIndexStart, {
+            //     diff: 0.2,
+            //     xPercent: 5
+            // })
+            // computeResults(c, subjectIndexStart, {
+            //     diff: 1,
+            //     xPercent: 5
+            // })
             computeResults(c, subjectIndexStart, {
-                diff: 0.65,
+                diff: 8,
                 xPercent: 10
             })
             computeResults(c, subjectIndexStart, {
-                diff: 1,
+                diff: 4,
                 xPercent: 10
             })
             computeResults(c, subjectIndexStart, {
                 diff: 2,
-                xPercent: 10
+                xPercent: 5
+            })
+            computeResults(c, subjectIndexStart, {
+                diff: 4,
+                xPercent: 5
             })
             computeResults(c, subjectIndexStart, {
                 diff: 1,
-                xPercent: 15
+                xPercent: 1
+            })
+            computeResults(c, subjectIndexStart, {
+                diff: 1,
+                xPercent: 4
             })
         })
     }
@@ -195,7 +218,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
     ; (async function () {
-        const pages = 1
+        const pages = 10
 
 
         for (let p = pages; p >= 0; p--) {
@@ -203,7 +226,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
             const key = `${baseDate}_${p}_${combineValues(BOT_CONFIG)}`
 
             console.log("p", p)
-            let data = (await ReadJsonFile(key))
+            let data = await ReadJsonFile(key)
             if (!data) {
                 await fetchHistory(p, true)
                 await addObjectToFile(key, Array.from(assetStore.entries()))

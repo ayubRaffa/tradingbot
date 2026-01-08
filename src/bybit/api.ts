@@ -3,7 +3,7 @@
  */
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
-import { Intervals, TickerData } from '../types';
+import { InstrumentsState, Intervals, TickerData } from '../types';
 import { getKey, IntervalMinutes, limitConcurrency, ReadJsonFile } from '../utils';
 import { traderBoy } from '../alerts/telegram';
 import { handleTickers, PrivateWsClient } from './trades/trading';
@@ -73,7 +73,7 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 export async function getSymbols(backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
     if (backTesting) {
         const symbols = await ReadJsonFile("symbols") as string[]
-        monitoredBybitSymbols = minimal ? symbols.slice(51, 100) : symbols
+        monitoredBybitSymbols = minimal ? symbols.slice(0, 100) : symbols
         console.log("🚀 ~ getSymbols ~ monitoredBybitSymbols:", monitoredBybitSymbols)
         return
     }
@@ -158,9 +158,12 @@ export async function GetBybitKlineHistory(
         UnConfirmed?: boolean,
         omitIndicators?: boolean,
         debug?: boolean,
-        end?: number,
         maxC?: number,
-        tag?: string
+        tag?: string,
+        backTest?: {
+            end: number,
+            History: InstrumentsState[]
+        }
 
     }) {
 
@@ -175,9 +178,11 @@ export async function GetBybitKlineHistory(
         //     await processSymbol(symbol)
         // }
         async function processSymbol(symbol: string) {
+            // console.log("🚀 ~ processSymbol ~ symbol:", symbol)
 
             try {
                 const millisecondsInterval = IntervalMinutes(options.interval) * 1000 * 60
+                // console.log("🚀 ~ processSymbol ~ millisecondsInterval:", millisecondsInterval)
 
                 const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
 
@@ -186,9 +191,8 @@ export async function GetBybitKlineHistory(
                     category: "spot",
                     limit,
                     interval: options.interval,
-                    ...(options?.end && { end: options?.end }),
+                    ...(options?.backTest && { end: options?.backTest?.end }),
                 })
-
                 const candlesList = response?.result.list
 
 
@@ -196,37 +200,55 @@ export async function GetBybitKlineHistory(
                     response.retCode !== 0
                     || !candlesList
                     || candlesList.length < limit - 2
-                    || +candlesList[0][0] + (2 * millisecondsInterval) < Date.now()
+                    || +candlesList[0][0] + (2 * millisecondsInterval) < (+options?.backTest?.end || Date.now())
 
                 ) {
                     monitoredBybitSymbols = monitoredBybitSymbols.filter(s => s !== symbol)
-                } else {
-
-                    if (!options?.UnConfirmed) candlesList?.shift()
-
-                    const key = getKey(symbol, options.interval, options?.tag)
-
-                    if (options?.debug)
-                        console.log("🚀 ~ f ~ candlesList:", candlesList?.length, key)
+                    return
+                }
 
 
-                    const klines = candlesList.map(k => ({
-                        t: parseFloat(k[0]),
-                        o: parseFloat(k[1]),
-                        h: parseFloat(k[2]),
-                        l: parseFloat(k[3]),
-                        c: parseFloat(k[4]),
-                        v: parseFloat(k[5]),
-                        // turnover: parseFloat(k[6]),
-                    })).reverse()
+                if (!options?.UnConfirmed) candlesList?.shift()
+
+                const key = getKey(symbol, options.interval, options?.tag)
+
+                if (options?.debug)
+                    console.log("🚀 ~ f ~ candlesList:", candlesList?.length, key)
+
+
+                const klines = candlesList.map(k => ({
+                    t: parseFloat(k[0]),
+                    o: parseFloat(k[1]),
+                    h: parseFloat(k[2]),
+                    l: parseFloat(k[3]),
+                    c: parseFloat(k[4]),
+                    v: parseFloat(k[5]),
+                    // turnover: parseFloat(k[6]),
+                })).reverse()
 
 
 
-                    klines.forEach(kline => {
-                        updateHistory(key, kline, { limit, omitIndicators: options?.omitIndicators })
-                    })
+
+                if (options.backTest) {
+
+                    const lastHFHistory = klines[klines.length - 1]
+                    const LFHistory = options.backTest.History
+                    const numberOfCandles = (+options.backTest.end - +lastHFHistory.t) / (+BOT_CONFIG.BACK_TEST_INTERVAL * 1000 * 60)
+                    // console.log("🚀 ~ processSymbol ~ options.backTest.History:", options.backTest.History)
+
+                    klines[klines.length - 1].l = Math.min(...LFHistory.slice(-numberOfCandles).map(c => c.k.l))
+                    klines[klines.length - 1].h = Math.max(...LFHistory.slice(-numberOfCandles).map(c => c.k.h))
+                    klines[klines.length - 1].c = LFHistory[LFHistory.length - 1].k.c
+
 
                 }
+
+
+                klines.forEach(kline => {
+                    updateHistory(key, kline, { limit, omitIndicators: options?.omitIndicators })
+                })
+
+
 
 
 
@@ -346,7 +368,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
 
             } catch (error) {
-                console.log("🚀 ~ f ~ error: 2", error?.message)
+                console.log("🚀 ~ f ~ error: test", error?.message)
 
             }
             return

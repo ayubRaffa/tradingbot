@@ -189,6 +189,14 @@ export async function handleBinanceTickers(res) {
         exitReason: `${key} timedOut ${getMinutes()}`
       })
     }
+
+    // if (state.highestPrice > lastPrice * (1 + (state.xPercent / 100))) {
+    //   trade(key).Kill({
+    //     exitReason: `trailing stop exit: highestPrice ${state.highestPrice} lastPrice:${lastPrice} x:${state.xPercent}`,
+    //     exitTrade: true
+    //   })
+    // } else if (lastPrice > (state.highestPrice || 0)) trade(key).update({ highestPrice: lastPrice })
+
   }
   return;
 

@@ -213,18 +213,19 @@ export async function handleTickers(res: tickersTopic) {
     //   if (be)
     //     traderBoy().send(`brokeEven: ${key}`);
     // }
-    //*exit if price fall before break even
-    // if (highestPrice > lastPrice * (1 + (entryPosition.xPercent / 100))) { // xPercent if not broke even yet
+    // *exit if price fall before break even
+    // if (state.highestPrice > lastPrice * (1 + (state.xPercent / 100))) {
+
     //   orders.exit({
     //     key,
-    //     qty: sellingQty
+    //     qty: state.sellingQty,
     //   })
     //   trade(key).update({
     //     orderStatus: "idle",
-    //     exitReason: `trailing stop exit: highestPrice ${highestPrice} lastPrice:${lastPrice} x:${entryPosition.xPercent}`
+    //     exitReason: `trailing stop exit: highestPrice ${state.highestPrice} lastPrice:${lastPrice} x:${state.xPercent}`
     //   })
-    // } else if (k.c > (highestPrice || 0)) trade(key).update({ highestPrice: k.c })
-    // }
+    // } else if (lastPrice > (state.highestPrice || 0)) trade(key).update({ highestPrice: lastPrice })
+
 
 
     //seize profit

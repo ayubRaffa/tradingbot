@@ -8,6 +8,7 @@ import { Bb_Strategy } from 'strategies/bb';
 import { assetStore } from 'candles_Process';
 import { TradeAtBinance } from 'binance/trades/trading';
 import { BINANCE_INTERVALS } from 'config';
+import { erLl_Strategy } from 'strategies/erLong';
 
 
 // const Candidates: { str: Strategies["name"], key: string }[] = []
@@ -33,10 +34,11 @@ export async function AnalyzeKline(intervals: string[]) {
 
 
     for (const [key, c] of entries) {
-      const r = await movingAverageX_Strategy(key, c)
-        || await Er_Strategy(key, c)
-        || await maSlopStrategy(key, c)
-        || await Bb_Strategy(key, c)
+      const r = await erLl_Strategy(key, c)
+      // await movingAverageX_Strategy(key, c)
+      //   || await Er_Strategy(key, c)
+      //   || await maSlopStrategy(key, c)
+      //   || await Bb_Strategy(key, c)
 
       if (r) {
         // Candidates.push({ str: s, key });

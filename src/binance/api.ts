@@ -26,19 +26,21 @@ export const restClient = new MainClient();
 /**
  * WebSocket event handlers
  */
-// let processTicker = true
+let isProcessing = false
 export const wsEventHandlers = {
     update: async (res) => {
         console.log("🚀 ~ res update:", res)
     },
     message: async (res) => {
         if (res.e === "kline") {
-            // if (processTicker) {
-            //     processTicker = false
-            await handleBinanceTickers(res)
-            // processTicker = true
-            // }
-            if (res.k.i === "1m")
+            if (isProcessing) return;
+            isProcessing = true;
+            try {
+                await handleBinanceTickers(res);
+            } finally {
+                isProcessing = false;
+            }
+            if (res.k.i === BOT_CONFIG.INITIAL_INTERVAL.binance)
                 onBinanceClosed1mCandle(res);
         }
     },

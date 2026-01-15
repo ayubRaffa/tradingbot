@@ -7,12 +7,14 @@ import {
   nextTripleKAMA,
   calculateEfficiencyRatio,
   computeBollingerBand,
+  calculateATRPercentile,
+  rangeEfficiencyRatio,
   // createDualKAMAState,
   // nextDualKAMA,
 } from "./indicators";
 import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
 
-const { INDICATORS: { BB, EMA, ERl, ERm, ERll, ERs, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
+const { INDICATORS: { BB, EMA, ERl, erRange, ERsss, ERxs, ERxxs, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 
 export const assetStore = new Map<string, InstrumentsState[]>();
 
@@ -64,31 +66,41 @@ export function updateHistory(
     const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
     // const { c, h, l, o } = kline
-    // const { kama1, kama2, kama3 } = nextTripleKAMA(key, (c + h + l + o) / 4);
-    const closes = klinesHistory.map((e) => e.c)
+    // const { kama1, kama2, kama3 } = nextTripleKAMA(key, kline.c);
+    // const closes = klinesHistory.map((e) => e.c)
+    const atr = calculateATR_Wilders(klinesHistory)
+
+
 
     history.push({
       k: kline,
-      ha: toHeikenAshy(klinesHistory),
+      // ha: toHeikenAshy(klinesHistory),
       inds: {
         // bb: computeBollingerBand(closes, BB.LENGTH, BB.STD),
+        // atrPrct: calculateATRPercentile(history.map((e) => e?.inds?.atr).filter((e) => e).slice(-20, -1), atr),
+        // er: calculateEfficiencyRatio(closes, ER),
         // ers: calculateEfficiencyRatio(closes, ERs),
+        // erxs: calculateEfficiencyRatio(closes, ERxs),
+        // erxxs: calculateEfficiencyRatio(closes, ERxxs),
+        // ersss: calculateEfficiencyRatio(closes, ERsss),
+        // erss: calculateEfficiencyRatio(closes, ERss),
         // erm: calculateEfficiencyRatio(closes, ERm),
         // erl: calculateEfficiencyRatio(closes, ERl),
-        erll: calculateEfficiencyRatio(closes, ERll),
-        atr: calculateATR_Wilders(klinesHistory),
-        ma: {
-          e: {
-            s: getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s),
-            m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
-            l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
-          },
-          // ka: {
-          //   l: kama3,
-          //   m: kama2,
-          //   s: kama1
-          // },
-        },
+        // erll: calculateEfficiencyRatio(closes, ERll),
+        atr,
+        // aatr: calculateATR_Wilders(klinesHistory.filter((e) => e.h - e.l)) || atr,
+        // ma: {
+        //   e: {
+        //     s: getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s),
+        //     // m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
+        //     // l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
+        //   },
+        //   // ka: {
+        //   //   l: kama3,
+        //   //   m: kama2,
+        //   //   s: kama1
+        //   // },
+        // },
       }
     });
   } else {

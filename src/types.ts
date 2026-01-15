@@ -49,15 +49,21 @@ export interface BollingerBand {
 
 
 export interface indicators {
-  bb: BollingerBand,
+  // bb: BollingerBand,
   // er50: number,
+  erss: number,
+  erxs: number,
+  erxxs: number,
+  ersss: number,
   ers: number,
   erm: number,
-  erl: number,
-  erll: number,
+  er: number,
+  erRange: number
+  // erll: number,
   // er14: number,
   // adx: number,
   atr: number,
+  aatr: number,
   // fdi: number,
   // heikenAtr: number
   /* trend14: "long" | "short", */
@@ -72,6 +78,7 @@ export interface indicators {
   // sqzHist: number[],
   // er35: number,
   // er50: number,
+  atrPrct: number,
   ma: {
     // s: {
     //   medium: number,
@@ -84,8 +91,8 @@ export interface indicators {
       m: number
     }
     e: {
-      m: number,
-      l: number,
+      // m: number,
+      // l: number,
       s: number,
     },
     // sm: {
@@ -106,7 +113,9 @@ export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, 
 export interface InstrumentsState {
   k: OHLCT,
   inds?: indicators,
-  ha?: OHLC
+  ha?: OHLC,
+  match?: boolean
+  match1?: boolean
 }
 
 // export interface SingleKAMAState {

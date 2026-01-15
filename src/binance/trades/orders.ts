@@ -153,7 +153,7 @@ export default {
 
     } catch (error) {
       console.error('Error oco:', error);
-      await traderBoy().send(`error: oco:  ${params.key}, tp ${tp}, sl:${sl}, sty${qty}`)
+      await traderBoy().send(`error: oco:${JSON.stringify(error)}  ${params.key}, tp ${tp}, sl:${sl}, sty${qty}`)
     }
   },
   /*  placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {

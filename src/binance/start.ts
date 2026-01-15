@@ -56,7 +56,7 @@ export async function startMonitoringBinance(): Promise<void> {
       // Subscribe to streams
     }
 
-    subscribeToKlinesBinance(monitoredBinanceSymbols, "1m");
+    subscribeToKlinesBinance(monitoredBinanceSymbols, BOT_CONFIG.INITIAL_INTERVAL.binance);
 
 
 

@@ -1,6 +1,5 @@
 import { traderBoy } from "alerts/telegram"
 import { InstrumentsState, strategyReturn } from "types"
-import { HTFConfirm } from "./base"
 
 export async function erLl_Strategy(key: string, candlesHistory: InstrumentsState[]): Promise<strategyReturn> {
 
@@ -13,10 +12,21 @@ export async function erLl_Strategy(key: string, candlesHistory: InstrumentsStat
     const [lastHistory, secondHistory] = candlesHistory.slice(-2).reverse()
 
 
-    if (lastHistory.k.c < lastHistory.inds.ma.e.s
-      && lastHistory.inds.erll > 0.6
-    )
-      match = { HTF_atr: 0, s: 'erll_0.6' }
+    if (
+      lastHistory.inds.erxxs >= 1
+      // && secondHistory.inds.erxxs < 0.8
+    ) {
+      match = { HTF_atr: 0, s: 'erxxs' }
+    }
+    if (
+      lastHistory.inds.ersss >= 1
+      // && secondHistory.inds.erxxs < 0.8
+    ) {
+      match = { HTF_atr: 0, s: 'ersss' }
+    }
+
+
+
 
     return match
   } catch (error) {

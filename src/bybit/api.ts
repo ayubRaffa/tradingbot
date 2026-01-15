@@ -6,7 +6,7 @@ import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { InstrumentsState, Intervals, TickerData } from '../types';
 import { getKey, IntervalMinutes, limitConcurrency, ReadJsonFile } from '../utils';
 import { traderBoy } from '../alerts/telegram';
-import { handleTickers, PrivateWsClient } from './trades/trading';
+import { handleBybitTickers, PrivateWsClient } from './trades/trading';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { onBybitClosed1mCandle } from 'Handlers';
@@ -24,17 +24,21 @@ export const restClient = new RestClientV5({ testnet: false });
 /**
  * WebSocket event handlers
  */
-// let processTicker = true
+let isProcessing = false;
+
 export const wsEventHandlers = {
     update: async (res) => {
         if (!res.topic) { console.error('no topic'); return };
         if (res.topic.startsWith("kline")) {
-            // if (processTicker) {
-            //     processTicker = false
-            await handleTickers(res)
-            // processTicker = true
-            // }
-            if ((/\.1\./).test(res.topic))
+            if (isProcessing) return;
+            isProcessing = true;
+            try {
+                await handleBybitTickers(res);
+            } finally {
+                isProcessing = false;
+            }
+
+            if ((res.topic as string).includes(`.${BOT_CONFIG.INITIAL_INTERVAL.bybit}.`))
                 onBybitClosed1mCandle(res);
         }
     },
@@ -173,12 +177,8 @@ export async function GetBybitKlineHistory(
         const S = options?.symbols || monitoredBybitSymbols
 
         const run = limitConcurrency(options?.maxC || 2);
-        // for (let i = 0; i < S.length; i++) {
-        //     const symbol = S[i];
-        //     await processSymbol(symbol)
-        // }
+
         async function processSymbol(symbol: string) {
-            // console.log("🚀 ~ processSymbol ~ symbol:", symbol)
 
             try {
                 const millisecondsInterval = IntervalMinutes(options.interval) * 1000 * 60

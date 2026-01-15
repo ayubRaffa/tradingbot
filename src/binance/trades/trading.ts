@@ -9,7 +9,7 @@ import orders from "./orders";
 import { handleBinanceOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
 import Binance from 'node-binance-api';
-import { BinanceWsOptions, TRADE_CONF } from "config";
+import { BinanceWsOptions, BOT_CONFIG, TRADE_CONF } from "config";
 import { Strategies } from "types";
 
 
@@ -82,7 +82,7 @@ export async function handleBinanceTickers(res) {
     const { accumulatedSizes } = await handleBinanceOrderBook(
       symbol,
       lastPrice,
-      (inds.atr / k.c) * 100 * 2,
+      (inds.atr / k.c) * 200,
       "toBuy",
     )
     console.log("🚀 ~ handleBinanceTickers ~ accumulatedSizes:", accumulatedSizes)
@@ -130,18 +130,17 @@ export async function handleBinanceTickers(res) {
   }
 
   else if (state.orderStatus === "Filled") {
-    console.count("filled")
-    const HTF_atr = state.HTF_atr
     const history = assetStore.get(key);
-    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, history[history.length - 1].inds.atr, HTF_atr)
+    const { k } = history[history.length - 1]
+    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, k.c - k.o)
 
 
     traderBoy().send(`
       filled ${key} at ${state.triggerPrice}
-      xPercent ${X * 100}
       size ${state.size}
       sl:${SL}
       tp:${TP}
+      priceChange:${k.c - k.o}
       ${state.strategy}`)
 
     const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
@@ -160,7 +159,6 @@ export async function handleBinanceTickers(res) {
 
     trade(key).update({
       orderStatus: "Untriggered",
-      xPercent: X * 100,
       orderLinkId_sl,
       orderLinkId_tp,
       orderLinkId_oco,

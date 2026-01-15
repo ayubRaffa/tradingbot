@@ -92,7 +92,7 @@ export function getEMA(
 
 export function calculateATR_Wilders(kline: OHLCT[], period = 14): number {
   if (kline.length < period + 1) {
-    console.log("🚀 ~ calculateATR_Wilders ~ kline.length:", kline.length)
+    // console.log("🚀 ~ calculateATR_Wilders ~ kline.length:", kline.length)
     return null
     throw new Error("Not enough data to compute ATR");
   }
@@ -275,25 +275,78 @@ export function nextTripleKAMA(key: string, price: number) {
 }
 
 
-export function calculateEfficiencyRatio(closes: number[], period: number): number | null {
-  if (closes.length <= period) return null;
+/**
+ * Calculate ATR Percentile
+ * @param atrValues - historical ATR values (lookback window)
+ * @param currentATR - latest ATR value
+ * @returns percentile (0–100)
+ */
+export function calculateATRPercentile(
+  atrValues: number[],
+  currentATR: number
+): number | null {
+  if (!atrValues.length) return null;
 
-  // const closes = data.map(d => d.c);
+  let count = 0;
+
+  for (const atr of atrValues) {
+    if (atr < currentATR) count++;
+  }
+
+  return (count / atrValues.length) * 100;
+}
+
+export function rangeEfficiencyRatio(
+  k: OHLC[],
+  period: number
+): number | null {
+
+  const closes = k.map((e) => e.c)
+  const lows = k.map((e) => e.l)
+  const highs = k.map((e) => e.h)
+
+  if (
+    highs.length <= period ||
+    lows.length <= period ||
+    closes.length <= period
+  ) {
+    return null;
+  }
 
   const end = closes.length - 1;
   const start = end - period;
 
-  // Kaufman's direction
+  // Net direction
   const direction = Math.abs(closes[end] - closes[start]);
 
-  // Kaufman's volatility
+  // Intrabar noise
+  let noise = 0;
+  for (let i = start + 1; i <= end; i++) {
+    noise += highs[i] - lows[i];
+  }
+
+  if (noise === 0) return 0;
+
+  return direction / noise;
+}
+
+export function calculateEfficiencyRatio(
+  closes: number[],
+  period: number
+): number | null {
+  if (closes.length < period + 1) return null;
+
+  const end = closes.length - 1;
+  const start = end - period;
+
+  const direction = Math.abs(closes[end] - closes[start]);
+
   let volatility = 0;
   for (let i = start; i < end; i++) {
     volatility += Math.abs(closes[i + 1] - closes[i]);
   }
 
-  if (volatility === 0) return 0;
-  return +(direction / volatility).toFixed(2);
+  return volatility === 0 ? 0 : direction / volatility;
 }
 
 

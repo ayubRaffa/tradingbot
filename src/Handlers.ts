@@ -98,15 +98,15 @@ export function onBinanceClosed1mCandle(candle1mRes) {
     if (!candle1m) return;
 
     // 1m candle itself
-    processCandle(candle1m.symbol, "1m", candle1m.klineData)
+    processCandle(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.binance, candle1m.klineData)
 
 
     // drive higher timeFrames
     for (const tf of BOT_CONFIG.BINANCE_INTERVALS) {
-      if (tf === "1m") continue;
+      if (tf === BOT_CONFIG.INITIAL_INTERVAL.binance) continue;
       const minutes = IntervalMinutes(tf)
       if (!isTimeFrameClosed(candle1m.klineData.t, minutes)) continue;
-      const Store1m = assetStore.get(getKey(candle1m.symbol, "1m"))
+      const Store1m = assetStore.get(getKey(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.binance))
       if (Store1m.length < +tf) continue;
 
       const slice = Store1m.slice(-tf).map((e) => e.k);
@@ -129,14 +129,14 @@ export function onBybitClosed1mCandle(candle1mRes) {
     if (!candle1m) return;
 
     // 1m candle itself
-    processCandle(candle1m.symbol, "1", candle1m.klineData)
+    processCandle(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.bybit, candle1m.klineData)
 
 
     // drive higher timeFrames
     for (const tf of BOT_CONFIG.BYBIT_INTERVALS) {
-      if (tf === "1") continue;
+      if (tf === BOT_CONFIG.INITIAL_INTERVAL.bybit) continue;
       if (!isTimeFrameClosed(candle1m.klineData.t, +tf)) continue;
-      const Store1m = assetStore.get(getKey(candle1m.symbol, "1"))
+      const Store1m = assetStore.get(getKey(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.bybit))
       if (Store1m.length < +tf) continue;
 
       const slice = Store1m.slice(-tf).map((e) => e.k);

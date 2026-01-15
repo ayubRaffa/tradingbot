@@ -67,7 +67,7 @@ export const initializePrivateWebSocket = () => {
 
 
 
-export async function handleTickers(res: tickersTopic) {
+export async function handleBybitTickers(res: tickersTopic) {
   if (!tradesState.has(res.topic.slice(6))) return;
 
 
@@ -124,16 +124,18 @@ export async function handleTickers(res: tickersTopic) {
 
   else if (state.orderStatus === "Filled") {
     const history = assetStore.get(key);
-    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, history[history.length - 1].inds.atr, state.HTF_atr)
+    const { k } = history[history.length - 1]
+    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, k.c - k.o)
 
 
     traderBoy().send(`
       filled ${key} at ${state.triggerPrice}
-      xPercent ${X * 100}
       size ${state.size}
       sl:${SL}
       tp:${TP}
-      ${state.strategy}`)
+      priceChange:${k.c - k.o}
+      ${state.strategy}
+      `)
 
     const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
     const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
@@ -153,7 +155,6 @@ export async function handleTickers(res: tickersTopic) {
 
     trade(key).update({
       orderStatus: "Untriggered",
-      xPercent: X * 100,
       orderLinkId_sl,
       orderLinkId_tp,
       TP,
@@ -162,9 +163,6 @@ export async function handleTickers(res: tickersTopic) {
   }
 
   else if (state.orderStatus === "Untriggered") {
-    // const history = assetStore.get(key);
-    // const { inds, k } = history[history.length - 1];
-
 
     if ((lastPrice - state.triggerPrice) / state.triggerPrice >= MaxTp(+interval)) {
       orders.exit({
@@ -176,55 +174,6 @@ export async function handleTickers(res: tickersTopic) {
         exitReason: `profit > MaxTp , ${MaxTp(+interval)}: ${key}`
       })
     }
-    // //* exit on breakout candle
-    // if (lastPrice >= k.c * (1 + inds.atr / k.c * 10)) {
-    //   orders.exit({
-    //     key,
-    //     qty: state.sellingQty,
-    //   });
-    //   trade(key).update({
-    //     orderStatus: "idle",
-    //     exitReason: `exit do to spike surge higher than ${inds.atr / k.c * 7.5 * 100} %: ${key}, past price ${lastPrice}`
-    //   })
-    // }
-
-
-
-    // } else {
-    // //* check for breakeven conditions
-    // const { sl: nextSL, be } = computeSteppedSL(triggerPrice, lastPrice, entryPosition.xPercent)
-    // if (nextSL > entryPosition.LastSL) {
-    //   //todo await amendOrder
-    //   trade(key).update({
-    //     entryPosition: {
-    //       ...entryPosition,
-    //       LastSL: nextSL,
-    //     },
-    //     brokeEven: be,
-    //   })
-    //   orders.amendOrder({
-    //     key,
-    //     nextSL
-    //   })
-    //   // update(symbol, {
-    //   // brokeEven: true,
-    //   //   orderStatus,
-    //   // })
-    //   if (be)
-    //     traderBoy().send(`brokeEven: ${key}`);
-    // }
-    // *exit if price fall before break even
-    // if (state.highestPrice > lastPrice * (1 + (state.xPercent / 100))) {
-
-    //   orders.exit({
-    //     key,
-    //     qty: state.sellingQty,
-    //   })
-    //   trade(key).update({
-    //     orderStatus: "idle",
-    //     exitReason: `trailing stop exit: highestPrice ${state.highestPrice} lastPrice:${lastPrice} x:${state.xPercent}`
-    //   })
-    // } else if (lastPrice > (state.highestPrice || 0)) trade(key).update({ highestPrice: lastPrice })
 
 
 

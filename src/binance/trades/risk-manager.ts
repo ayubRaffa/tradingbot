@@ -6,7 +6,7 @@ import { getInterval, getSymbol, IntervalMinutes, sizeDivider } from "utils";
 import { assetStore } from "candles_Process";
 import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "binance/api";
 import Binance from 'node-binance-api';
-import { BinanceWsOptions, TRADE_CONF } from 'config';
+import { BinanceWsOptions, BOT_CONFIG, TRADE_CONF } from 'config';
 import { Strategies } from "types";
 
 
@@ -58,7 +58,7 @@ export const trade = (key: string) => {
         })
 
 
-        if (interval !== "1m")
+        if (interval !== BOT_CONFIG.INITIAL_INTERVAL.binance)
           subscribeToKlinesBinance([symbol], interval)
 
         setTimeout(() => {
@@ -90,7 +90,7 @@ export const trade = (key: string) => {
           return
         }
 
-        if (interval !== "1m")
+        if (interval !== BOT_CONFIG.INITIAL_INTERVAL.binance)
           unsubscribeFromKlinesBinance([symbol], interval)
 
 
@@ -113,7 +113,7 @@ export const trade = (key: string) => {
         const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
 
         tradesState.delete(key);
-        traderBoy().send(`exit: ${reason}`);
+        traderBoy().send(`exit: ${reason}, ${tradeState.strategy}`);
       }
     }
   } catch (error) {
@@ -168,22 +168,21 @@ export async function decideSize(
 export function CalculateSL_TP(
   triggerPrice: number,
   atr: number,
-  HTF_atr: number
 ) {
 
-  const { MIN_LOST_PER_TRADE_PCT, MAX_LOST_PER_TRADE_PCT, X_DIVIDER, ATR_MULTIPLIER } = TRADE_CONF;
+  const { SL_MULTIPLIER, TP_MULTIPLIER } = TRADE_CONF;
 
-  const atrPrt = atr / triggerPrice
-  const HTF_atrPrt = HTF_atr / triggerPrice
-  let X = Math.max(atrPrt * ATR_MULTIPLIER, MIN_LOST_PER_TRADE_PCT, HTF_atrPrt)
-  X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
-  const TP = triggerPrice * (1 + (X / X_DIVIDER))
-  const SL = triggerPrice * (1 - X)
+
+
+  // let X = Math.max(atrPrt * TP_MULTIPLIER, MIN_LOST_PER_TRADE_PCT, HTF_atrPrt)
+  // X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
+  const TP = triggerPrice + atr * TP_MULTIPLIER
+  const SL = triggerPrice + atr * SL_MULTIPLIER
 
   return {
     TP,
     SL,
-    X,
+    X: 0,
   };
 }
 

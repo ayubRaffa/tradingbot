@@ -279,7 +279,7 @@ export function sizeDivider(s: number): number {
 export function MaxTp(i: number) {
   switch (i) {
     case 1:
-      return 0.025
+      return 0.03
     case 3:
       return 0.035
     case 5:
@@ -295,6 +295,7 @@ export function MaxTp(i: number) {
 
 export function IntervalMinutes(i: string): number {
   return {
+    //binance
     "1m": 1,
     "3m": 3,
     "5m": 5,
@@ -306,8 +307,8 @@ export function IntervalMinutes(i: string): number {
     "6h": 360,
     "12h": 720,
     "1d": 60 * 24,
-    "1w": 60 * 24 * 7
-  }[i] ?? {
+    "1w": 60 * 24 * 7,
+    //bybit
     "1": 1,
     "3": 3,
     "5": 5,

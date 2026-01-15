@@ -1,6 +1,5 @@
-import { traderBoy } from "../alerts/telegram";
-import { calculateSMA } from "../indicators";
-import { OHLC } from "../types";
+import { traderBoy } from "alerts/telegram";
+import { OHLC } from "types";
 
 
 
@@ -198,8 +197,8 @@ function getColorFlipRate(candles: OHLC[], window: number): number {
   }
   return flips / (recent.length - 1);
 }
-export function ZeroTradesAvg(candles: OHLC[], window: number): number {
-  const recent = candles.slice(-window);
+export function ZeroTradesAvg(candles: OHLC[], window?: number): number {
+  const recent = window ? candles.slice(-window) : candles;
   const close0s = recent.filter(e => e.c - e.o === 0)
 
   return close0s.length / recent.length;

@@ -1,18 +1,18 @@
 import { GetKlineHistoryForTest, getSymbols, monitoredBybitSymbols } from "bybit/api";
 import { InstrumentsState, Intervals, Strategies } from "types";
 import { addObjectToFile, combineValues, getKey, getSymbol, ReadJsonFile } from "utils";
-import { movingAverageStrategy } from "./strategies";
+import { StrategiesV2 } from "./strategies";
 import { BOT_CONFIG } from "config";
 import { assetStore } from "candles_Process";
 
 const { INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP, BACK_TEST_INTERVAL } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1766242347120
+const baseDate = 1768043576870
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals, next: number = 0) => baseDate - historyLength * +interval * 60 * 1000 * next
 
 
-type r = Record<string, { s: string, BE?: number, SL?: number, none?: number, params: object }>
+type r = Record<string, { s: string, BE?: number, SL?: number, Both?: number, none?: number, params: { TP: number, xPercent: number } }>
 
 const ResultsState = new Map<string, r>()
 
@@ -58,7 +58,11 @@ async function startBackTesting(nextMin: number, slice: string) {
                 console.log("results : ")
                 Object.values(e[1]).forEach(value => {
                     console.log(value)
-                    console.log(value.BE / (value.BE + value.SL) * 100)
+                    const winRate = value.BE / (value.BE + value.SL) * 100
+                    console.log("winRate", +winRate.toFixed(2))
+                    const R = (value.params.TP / value.params.xPercent * winRate / 100) - (1 - (winRate / 100))
+                    console.log("R:", +(R).toFixed(2))
+
                 });
             })
         }
@@ -67,7 +71,9 @@ async function startBackTesting(nextMin: number, slice: string) {
     const subjectIndexStart = -lengthForTest + nextMin
 
     for (const [key, c] of entries) {
+
         const subject = c.slice(0, subjectIndexStart)
+        if (subject.length < 10) continue
         const symbol = getSymbol(key)
 
         if (!subject.length)
@@ -78,7 +84,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
 
-        const s = await movingAverageStrategy(symbol, subject)
+        const s = StrategiesV2(symbol, subject)
 
         if (s.length && s[0])
             s.forEach(e => { Candidates.push({ str: e, symbol }) });
@@ -94,45 +100,17 @@ async function startBackTesting(nextMin: number, slice: string) {
 
     if (Candidates.length) {
         Candidates.map(c => {
-            // computeResults(c, subjectIndexStart, {
-            //     diff: 2,
-            //     xPercent: 5
-            // })
-            // computeResults(c, subjectIndexStart, {
-            //     diff: 0.5,
-            //     xPercent: 5
-            // })
-            // computeResults(c, subjectIndexStart, {
-            //     diff: 0.2,
-            //     xPercent: 5
-            // })
-            // computeResults(c, subjectIndexStart, {
-            //     diff: 1,
-            //     xPercent: 5
-            // })
             computeResults(c, subjectIndexStart, {
-                diff: 8,
-                xPercent: 10
+                TP: .1,
+                xPercent: 2
             })
             computeResults(c, subjectIndexStart, {
-                diff: 4,
-                xPercent: 10
-            })
-            computeResults(c, subjectIndexStart, {
-                diff: 2,
-                xPercent: 5
-            })
-            computeResults(c, subjectIndexStart, {
-                diff: 4,
-                xPercent: 5
-            })
-            computeResults(c, subjectIndexStart, {
-                diff: 1,
+                TP: .1,
                 xPercent: 1
             })
             computeResults(c, subjectIndexStart, {
-                diff: 1,
-                xPercent: 4
+                TP: .1,
+                xPercent: 5
             })
         })
     }
@@ -147,10 +125,10 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart: number, params: {
     xPercent: number,
-    diff: number,
+    TP: number,
 
 }) => {
-    const key = BACK_TEST_INTERVAL + params.diff + params.xPercent
+    const key = BACK_TEST_INTERVAL + params.TP + params.xPercent
     if (!ResultsState.has(key)) ResultsState.set(key, {})
 
     const results = ResultsState.get(key)
@@ -160,20 +138,26 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
         BE: 0,
         SL: 0,
         none: 0,
+        Both: 0,
         params,
     }
 
     const history = entries.find(e => e[0] === getKey(candidate.symbol, BACK_TEST_INTERVAL))[1]
     const futureCandles = history.slice(subjectIndexStart + 1)
 
-    const { c: entry } = history[history.length + subjectIndexStart].k
-    const xPercent = (history[history.length + subjectIndexStart].inds.atr * params.xPercent)
+    const { c: entry, o } = history[history.length + subjectIndexStart].k
 
+    const atr = history[history.length + subjectIndexStart].inds.atr
+    const pch = entry - o
 
+    const xPercent = (pch * params.xPercent)
+    const xTp = (pch * params.TP)
 
-    const exitCandle = futureCandles.find((e) =>
-        e.k.l <= entry - (xPercent / params.diff)
-        || e.k.h >= entry + xPercent
+    // xPercent = Math.min(xPercent, LL)
+
+    const exitCandle = futureCandles.slice(0, 5).find((e) =>
+        (e.k.l <= Math.max(entry - xPercent, 0))
+        || (e.k.h >= entry + xTp)
     )
 
     if (!exitCandle) {
@@ -182,53 +166,40 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     }
 
 
+    if (exitCandle.k.h >= entry + xTp
+        && exitCandle.k.l <= Math.max(entry - xPercent, 0)) {
+        results[candidate.str].Both++
 
-    if (exitCandle.k.h >= entry + xPercent) {
+
+    } else
+        if (exitCandle.k.h >= entry + xTp) {
 
 
-        results[candidate.str].BE++
+            results[candidate.str].BE++
 
-        // console.log(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t))
-        // console.log(futureCandles
-        //     .slice(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
-        //     .find((e) => !e.indicators?.ma?.ka?.s))
+        } else {
 
-        // const crossBackClose = futureCandles
-        //     .slice(futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
-        //     .find((e) => e.inds.ma.e.s < e.inds.ma.ka.s)
-        //     ?.k.c
 
-        // if (!crossBackClose)
-        //     results[candidate.str].AboveNn++
-        // else if (crossBackClose > exitCandle.k.c)
-        //     results[candidate.str].Above++
-    } else {
+            results[candidate.str].SL++
 
-        // const candles = futureCandles.slice(0, futureCandles.findIndex((e) => e.k.t === exitCandle.k.t) + 1)
-        // const highest = candles.reduce((a, b) => Math.max(a, b.k.h), 0);
-        // const lowest = candles.reduce((a, b) => Math.min(a, b.k.l), 0);
-        // if (highest - lowest > xPercent)
-        //     results[candidate.str].TS++
-
-        results[candidate.str].SL++
-
-    }
+        }
 
 }
 
 
     ; (async function () {
-        const pages = 10
+        const pages = 5
+        const minimal = false
 
 
         for (let p = pages; p >= 0; p--) {
 
-            const key = `${baseDate}_${p}_${combineValues(BOT_CONFIG)}`
+            const key = `${baseDate}_${p}_${combineValues(BOT_CONFIG)}${minimal ? "_min" : ""}`
 
-            console.log("p", p)
+            console.log("<----------p--------->", p)
             let data = await ReadJsonFile(key)
             if (!data) {
-                await fetchHistory(p, true)
+                await fetchHistory(p, minimal)
                 await addObjectToFile(key, Array.from(assetStore.entries()))
                 data = (await ReadJsonFile(key))
             }
@@ -236,7 +207,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
             await startBackTesting(0, p.toString())
         }
-        await addObjectToFile(`results_${BACK_TEST_INTERVAL}`, Array.from(ResultsState.entries()))
+        await addObjectToFile(`results_${BACK_TEST_INTERVAL}_${baseDate}`, Array.from(ResultsState.entries()))
         process.exit()
 
     })()

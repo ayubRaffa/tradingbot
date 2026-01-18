@@ -1,5 +1,4 @@
 import {
-  CalculateSL_TP,
   trade,
   tradesState,
 } from "./risk-manager";
@@ -11,6 +10,7 @@ import { assetStore } from "candles_Process";
 import Binance from 'node-binance-api';
 import { BinanceWsOptions, BOT_CONFIG, TRADE_CONF } from "config";
 import { Strategies } from "types";
+import { CalculateSL_TP } from "trades/sl_tp";
 
 
 
@@ -132,7 +132,7 @@ export async function handleBinanceTickers(res) {
   else if (state.orderStatus === "Filled") {
     const history = assetStore.get(key);
     const { k } = history[history.length - 1]
-    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, k.c - k.o)
+    const { SL, TP } = CalculateSL_TP(symbol, "binance", state.triggerPrice, k.c, k.o)
 
 
     traderBoy().send(`
@@ -140,7 +140,7 @@ export async function handleBinanceTickers(res) {
       size ${state.size}
       sl:${SL}
       tp:${TP}
-      priceChange:${k.c - k.o}
+      priceChangePrct:${(k.c - k.o) / k.o}
       ${state.strategy}`)
 
     const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`

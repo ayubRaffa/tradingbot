@@ -1,4 +1,4 @@
-import { GetBybitKlineHistory } from "bybit/api"
+import { GetBybitKlineHistory } from "trades/bybit/api"
 import { assetStore } from "candles_Process"
 import { BOT_CONFIG, intervals } from "config"
 import { ZeroTradesAvg } from "regime"
@@ -178,25 +178,57 @@ export function StrategiesV2(symbol: string, candlesHistory: InstrumentsState[])
     }
 
 
+    // if (
+    //   lastHistory.k.c < secondHistory.k.o &&
+    //   lastHistory.inds.erRange10 > .7)
+    //   results.push("erRange10")
+    // // else results.push("---erRange10")
+
+    // if (
+    //   lastHistory.k.c < secondHistory.k.o &&
+    //   lastHistory.inds.erRange30 > .6)
+    //   results.push("erRange30")
+    // // else results.push("---erRange30")
+
+    // if (
+    //   lastHistory.k.c < secondHistory.k.o &&
+    //   lastHistory.inds.erRange50 > .5)
+    //   results.push("erRange50")
+    // if (
+    //   lastHistory.k.c < secondHistory.k.o &&
+    //   lastHistory.inds.erRange75 > .4)
+    //   results.push("erRange75")
+
+    // if (
+    //   lastHistory.k.c > secondHistory.k.o &&
+    //   !candlesHistory.slice(-25, -2).find((e) => e.inds?.erRange75 && e.inds?.erRange75 >= .3)
+    //   && lastHistory.inds.erRange75 > .3)
+    //   results.push("erRange75_find")
+    // else results.push("---erRange50")
 
 
+    if (Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.15)
+      results.push("co")
 
-    // if ((lastHistory.k.c - lastHistory.k.o) / lastHistory.k.c <= -0.15
-    //   && lastHistory.k.l === lastHistory.k.o)
-    //   results.push("-v==")
 
-    if (Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.25)
-        results.push("vo")
+    // if (Math.abs(lastHistory.k.h - lastHistory.k.o) / lastHistory.k.o >= 0.2)
+    //   results.push("ho")
 
-    // if ((lastHistory.k.c - lastHistory.k.o) / lastHistory.k.c <= -0.2)
-    //   results.push("-v")
+    // if (
+    //   Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.1 &&
+    //   Math.abs(lastHistory.k.c - lastHistory.k.o) > Math.abs(secondHistory.k.c - secondHistory.k.o) * 150
+    //   && Math.abs(secondHistory.k.c - secondHistory.k.o) > 0
+    //   // && (secondHistory.k.c - secondHistory.k.o) * 1.1 >= secondHistory.inds.atr
+    // )
+    //   results.push("-H100")
 
-    if (
-      Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.c >= 0.1 &&
-      Math.abs(lastHistory.k.c - lastHistory.k.o) > Math.abs(secondHistory.k.c - secondHistory.k.o) * 250
-      // && (secondHistory.k.c - secondHistory.k.o) * 1.1 >= secondHistory.inds.atr
-    )
-      results.push("-H")
+    // if (
+    //   Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.1 &&
+    //   Math.abs(lastHistory.k.c - lastHistory.k.o) > Math.abs(secondHistory.k.c - secondHistory.k.o) * 100
+    //   && Math.abs(secondHistory.k.c - secondHistory.k.o) > 0
+    //   // && (secondHistory.k.c - secondHistory.k.o) * 1.1 >= secondHistory.inds.atr
+    // )
+    //   results.push("-H100")
 
 
 

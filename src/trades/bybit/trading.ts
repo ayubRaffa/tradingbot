@@ -1,7 +1,6 @@
 import { WebsocketClient } from "bybit-api";
 import { executionTopic, orderTopic, tickersTopic } from "./types";
 import {
-  CalculateSL_TP,
   trade,
   tradesState,
 } from "./risk-manager";
@@ -12,6 +11,7 @@ import { handleBybitOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
 import { BybitWsOptions, TRADE_CONF } from "config";
 import { Strategies } from "types";
+import { CalculateSL_TP } from "trades/sl_tp";
 
 
 
@@ -125,7 +125,7 @@ export async function handleBybitTickers(res: tickersTopic) {
   else if (state.orderStatus === "Filled") {
     const history = assetStore.get(key);
     const { k } = history[history.length - 1]
-    const { SL, TP, X } = CalculateSL_TP(state.triggerPrice, k.c - k.o)
+    const { SL, TP } = CalculateSL_TP(symbol, "bybit", state.triggerPrice, k.c, k.o)
 
 
     traderBoy().send(`
@@ -133,9 +133,10 @@ export async function handleBybitTickers(res: tickersTopic) {
       size ${state.size}
       sl:${SL}
       tp:${TP}
-      priceChange:${k.c - k.o}
+      priceChange:${(k.c - k.o) / k.o}
       ${state.strategy}
       `)
+    console.log("🚀 ~ handleBybitTickers ~ SL:", SL)
 
     const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
     const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`

@@ -4,8 +4,8 @@
 
 import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments, } from './api';
 import { getSymbols } from './api';
-import { traderBoy } from '../alerts/telegram';
-import { initializePrivateWebSocket } from 'bybit/trades/trading';
+import { traderBoy } from '../../alerts/telegram';
+import { initializePrivateWebSocket } from 'trades/bybit/trading';
 import { BOT_CONFIG } from 'config';
 // import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
 // import { assetStore, tripleKamaStore } from 'candles_Process';

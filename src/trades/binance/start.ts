@@ -2,10 +2,10 @@
 * Main application file for Kline-based breakout detection
 */
 
-import { BOT_CONFIG } from '../config';
+import { BOT_CONFIG } from '../../config';
 import { closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBinanceSymbols, subscribeToKlinesBinance, GetBinanceKlineHistory, loadBinanceCoinsInstruments, filterBinanceSymbols, } from './api';
-import { traderBoy } from '../alerts/telegram';
-import { initializePrivateWebSocket, killAllTrades } from './trades/trading';
+import { traderBoy } from '../../alerts/telegram';
+import { initializePrivateWebSocket, killAllTrades } from './trading';
 
 const ENV_NODE = process.env.ENV_NODE
 

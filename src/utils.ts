@@ -225,7 +225,36 @@ export function limitConcurrency(maxConcurrent: number) {
   return run;
 }
 
+export function precisionFromStep(step: string): number {
+  return step.indexOf('.') === -1
+    ? 0
+    : step.replace(/0+$/, '').split('.')[1].length;
+}
 
+export function adjustValue(
+  price: number,
+  tick: number,
+  Precision: number,
+  mode: 'floor' | 'ceil' | 'round' = 'floor'
+): string {
+  const factor = price / tick;
+
+  let adjustedFactor: number;
+  switch (mode) {
+    case 'ceil':
+      adjustedFactor = Math.ceil(factor);
+      break;
+    case 'round':
+      adjustedFactor = Math.round(factor);
+      break;
+    default:
+      adjustedFactor = Math.floor(factor);
+  }
+
+  const adjustedPrice = adjustedFactor * tick;
+
+  return adjustedPrice.toFixed(Precision);
+}
 export function findKeyInMap<K, V>(
   map: Map<K, V>,
   predicate: (value: V, key: K) => boolean
@@ -287,7 +316,7 @@ export function MaxTp(i: number) {
     case 15:
       return 0.06
     default:
-      return 0.08
+      return 0.1
       break;
   }
 }

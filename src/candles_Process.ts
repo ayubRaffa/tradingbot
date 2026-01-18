@@ -88,6 +88,11 @@ export function updateHistory(
         // erl: calculateEfficiencyRatio(closes, ERl),
         // erll: calculateEfficiencyRatio(closes, ERll),
         atr,
+        // erRange30: rangeEfficiencyRatio(klinesHistory, 30),
+        // erRange20: rangeEfficiencyRatio(klinesHistory, 20),
+        // erRange10: rangeEfficiencyRatio(klinesHistory, 10),
+        // erRange50: rangeEfficiencyRatio(klinesHistory, 50),
+        // erRange75: rangeEfficiencyRatio(klinesHistory, 75),
         // aatr: calculateATR_Wilders(klinesHistory.filter((e) => e.h - e.l)) || atr,
         // ma: {
         //   e: {

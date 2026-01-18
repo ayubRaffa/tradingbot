@@ -1,78 +1,43 @@
 import { traderBoy } from "alerts/telegram";
-import { getSymbol } from "utils";
-import { instruments } from "binance/api";
+import { adjustValue, getSymbol, precisionFromStep } from "utils";
 import { trade } from "./risk-manager";
 // import { WebsocketClient, MainClient } from 'binance';
 import Binance from 'node-binance-api';
 import { BinanceWsOptions } from "config";
+import { BinanceInstruments } from "./api";
 
-function precisionFromStep(step: string): number {
-  return step.indexOf('.') === -1
-    ? 0
-    : step.replace(/0+$/, '').split('.')[1].length;
-}
-
-
-type RoundMode = 'floor' | 'ceil' | 'round';
-export function adjustValue(
-  price: number,
-  tick: number,
-  Precision: number,
-  mode: RoundMode = 'floor'
-): string {
-  const factor = price / tick;
-
-  let adjustedFactor: number;
-  switch (mode) {
-    case 'ceil':
-      adjustedFactor = Math.ceil(factor);
-      break;
-    case 'round':
-      adjustedFactor = Math.round(factor);
-      break;
-    default:
-      adjustedFactor = Math.floor(factor);
-  }
-
-  const adjustedPrice = adjustedFactor * tick;
-
-  return adjustedPrice.toFixed(Precision);
-}
 
 export function prepareOrder(symbol: string, options: {
   rawPrice?: number,
-  secondRawPrice?: number,
+  SlRawPrice?: number,
+  tpRawPrice?: number,
   rawQty?: number,
-  RoundMode?: RoundMode
 }) {
-  const instrument = instruments[symbol];
+  const instrument = BinanceInstruments[symbol];
 
   const { tickSize, stepSize, quotePrecision } = instrument;
-  // console.log("🚀 ~ prepareOrder ~ tickSize:", tickSize)
-  // console.log("🚀 ~ prepareOrder ~ stepSize:", stepSize)
   let price = 0
-  let secondPrice = 0
+  let slPrice = 0
+  let tpPrice = 0
   let qty = 0
+
   if (options.rawPrice) {
-    // const pricePrecision = precisionFromStep(tickSize.toString());
-    // console.log("🚀 ~ prepareOrder ~ quotePrecision:", quotePrecision)
-    price = +adjustValue(options.rawPrice, tickSize, quotePrecision, options.RoundMode)
+    price = +adjustValue(options.rawPrice, tickSize, quotePrecision)
   }
-  if (options.secondRawPrice) {
-    // const pricePrecision = precisionFromStep(tickSize.toString());
-    secondPrice = +adjustValue(options.secondRawPrice, tickSize, quotePrecision, options.RoundMode)
+  if (options.SlRawPrice) {
+    slPrice = +adjustValue(options.SlRawPrice, tickSize, quotePrecision, "ceil")
+  }
+  if (options.tpRawPrice) {
+    tpPrice = +adjustValue(options.tpRawPrice, tickSize, quotePrecision, "floor")
   }
 
-  // console.log("🚀 ~ prepareOrder ~ options.rawQty:", options.rawQty)
   if (options.rawQty) {
     const qtyPrecision = precisionFromStep(stepSize.toString());
-    qty = +adjustValue(options.rawQty, stepSize, qtyPrecision, options.RoundMode)
-
-    // qty = floorToStep(qty, stepSize);
-    // console.log("🚀 ~ prepareOrder ~ qty:", qty)
+    console.log("🚀 ~ prepareOrder ~ qtyPrecision:", qtyPrecision)
+    qty = +adjustValue(options.rawQty, stepSize, qtyPrecision)
   }
 
-  return { price, qty, secondPrice };
+  return { price, qty, tpPrice, slPrice };
 }
 
 export default {
@@ -114,15 +79,15 @@ export default {
   placeOCO: async function (params: { listClientOrderId: string, key: string, orderLinkId_Tp: string, orderLinkId_Sl: string, quantity: number, tpPrice: number, slPrice: number }) {
     const symbol = getSymbol(params.key)
 
-    const { price: sl, qty, secondPrice: tp } = prepareOrder(symbol, {
+    const { slPrice, qty, tpPrice } = prepareOrder(symbol, {
       rawPrice: params.slPrice,
-      rawQty: params.quantity,
-      secondRawPrice: params.tpPrice,
+      SlRawPrice: params.quantity,
+      tpRawPrice: params.tpPrice,
       // RoundMode: "ceil"
     })
-    // console.log("🚀 ~ qty:", qty)
-    // console.log("🚀 ~ tp:", tp)
-    // console.log("🚀 ~ sl:", sl)
+    console.log("🚀 ~ tpPrice:", tpPrice)
+    console.log("🚀 ~ slPrice:", slPrice)
+    console.log("🚀 ~ qty:", qty)
     try {
 
       const order = await new Binance(BinanceWsOptions).order(
@@ -134,13 +99,13 @@ export default {
         {
           // TAKE PROFIT (limit)
           aboveType: "TAKE_PROFIT",
-          aboveStopPrice: tp,
+          aboveStopPrice: tpPrice,
           aboveClientOrderId: params.orderLinkId_Tp.replace(
             /\./g, "_"),
 
           // STOP LOSS (stop-limit)
           belowType: "STOP_LOSS",
-          belowStopPrice: sl,
+          belowStopPrice: slPrice,
           belowClientOrderId: params.orderLinkId_Sl.replace(
             /\./g, "_"),
 
@@ -148,12 +113,11 @@ export default {
             /\./g, "_"),
         }
       )
-      if (!order?.orderListId) throw order
       return order.orderListId
 
     } catch (error) {
       console.error('Error oco:', error);
-      await traderBoy().send(`error: oco:${JSON.stringify(error)}  ${params.key}, tp ${tp}, sl:${sl}, sty${qty}`)
+      await traderBoy().send(`error: oco:${error?.message}  ${params.key}, tp ${tpPrice}, sl:${slPrice}, qty${qty}`)
     }
   },
   /*  placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {

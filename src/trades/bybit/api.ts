@@ -3,15 +3,15 @@
  */
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
-import { InstrumentsState, Intervals, TickerData } from '../types';
-import { getKey, IntervalMinutes, limitConcurrency, ReadJsonFile } from '../utils';
-import { traderBoy } from '../alerts/telegram';
-import { handleBybitTickers, PrivateWsClient } from './trades/trading';
+import { InstrumentsState, Intervals, TickerData } from '../../types';
+import { getKey, IntervalMinutes, limitConcurrency, ReadJsonFile } from '../../utils';
+import { traderBoy } from '../../alerts/telegram';
+import { handleBybitTickers, PrivateWsClient } from './trading';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { onBybitClosed1mCandle } from 'Handlers';
 
-export let instruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
+export let BybitInstruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 export let monitoredBybitSymbols: string[] = [];
 // export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
@@ -129,8 +129,7 @@ export async function getSymbols(backTesting?: boolean, minimal?: boolean): Prom
 export async function loadBybitCoinsInstruments() {
     try {
         const res = await restClient.getInstrumentsInfo({ category: "spot" });
-        console.log("🚀 ~ loadCoinsInstruments ~ res:", res.result.list.length)
-        const map: typeof instruments = {};
+        const map: typeof BybitInstruments = {};
         for (const instrument of res.result.list) {
             const { lotSizeFilter: { basePrecision, maxOrderQty, minOrderQty, minOrderAmt, maxOrderAmt, quotePrecision }, priceFilter: { tickSize }, } = instrument
 
@@ -144,7 +143,7 @@ export async function loadBybitCoinsInstruments() {
                 quotePrecision: +quotePrecision
             }
         }
-        instruments = map;
+        BybitInstruments = map;
         return !!map
     } catch (error) {
         console.log("🚀 ~ loadCoinsInstruments ~ error:", error)

@@ -1,12 +1,12 @@
 import { getInterval, getSymbol, IntervalMinutes } from './utils';
-import { TradeAtBybit } from './bybit/trades/trading';
+import { TradeAtBybit } from './trades/bybit/trading';
 import { traderBoy } from './alerts/telegram';
 import { assetStore } from 'candles_Process';
-import { TradeAtBinance } from 'binance/trades/trading';
 import { BINANCE_INTERVALS } from 'config';
 import { erLl_Strategy } from 'strategies/erLong';
 import { ZeroTradesAvg } from 'regime';
 import { HighATR_Strategy } from 'strategies/highAtr';
+import { TradeAtBinance } from 'trades/binance/trading';
 
 
 // const Candidates: { str: Strategies["name"], key: string }[] = []
@@ -20,8 +20,8 @@ export async function AnalyzeKline(intervals: string[]) {
         const i = getInterval(key)
         if (!intervals.includes(i))
           return false
-        if (ZeroTradesAvg(c.slice(-20).map(e => e.k)) >= 0.1)
-          return false
+        // if (ZeroTradesAvg(c.slice(-20).map(e => e.k)) >= 0.1)
+        //   return false
         if (!c[c.length - 1].inds.atr)
           return false
         return true
@@ -50,15 +50,7 @@ export async function AnalyzeKline(intervals: string[]) {
       }
 
     }
-    // if (Candidates.length)
-    //   for (let i = 0; i < Candidates.length; i++) {
-    //     const c = Candidates[i]
-    //     if (BINANCE_INTERVALS.includes(getInterval(c.key)))
-    //       await TradeAtBinance(c.key, c.str)
-    //     else await TradeAtBybit(c.key, c.str)
-    //   }
 
-    // Candidates.length = 0
 
 
   } catch (error) {

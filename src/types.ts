@@ -51,12 +51,11 @@ export interface BollingerBand {
 export interface indicators {
   // bb: BollingerBand,
   // er50: number,
-  erss: number,
-  erxs: number,
-  erxxs: number,
-  ersss: number,
-  ers: number,
-  erm: number,
+  erRange50: number
+  erRange30: number
+  erRange20: number
+  erRange75: number
+  erRange10: number
   er: number,
   erRange: number
   // erll: number,

@@ -1,8 +1,8 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { AnalyzeKline } from "./kline_processor";
 import { getKey, IntervalMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
-import { restClient as bybitRestClient } from "./bybit/api";
-import { restClient as BinanceRestClient } from "./binance/api";
+import { restClient as bybitRestClient } from "./trades/bybit/api";
+import { restClient as BinanceRestClient } from "./trades/binance/api";
 import { traderBoy } from "./alerts/telegram";
 import { OHLCT, exchanges } from "types";
 import { assetStore, updateHistory } from "candles_Process";
@@ -106,11 +106,12 @@ export function onBinanceClosed1mCandle(candle1mRes) {
       if (tf === BOT_CONFIG.INITIAL_INTERVAL.binance) continue;
       const minutes = IntervalMinutes(tf)
       if (!isTimeFrameClosed(candle1m.klineData.t, minutes)) continue;
+      const CandlesCount = minutes / IntervalMinutes(BOT_CONFIG.INITIAL_INTERVAL.binance)
       const Store1m = assetStore.get(getKey(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.binance))
-      if (Store1m.length < +tf) continue;
+      if (Store1m.length < CandlesCount) continue;
 
-      const slice = Store1m.slice(-tf).map((e) => e.k);
-      const tfCandle = aggregate(slice);
+      const slice = Store1m.slice(-CandlesCount);
+      const tfCandle = aggregate(slice.map((e) => e.k));
 
       processCandle(candle1m.symbol, tf, tfCandle)
 
@@ -135,12 +136,15 @@ export function onBybitClosed1mCandle(candle1mRes) {
     // drive higher timeFrames
     for (const tf of BOT_CONFIG.BYBIT_INTERVALS) {
       if (tf === BOT_CONFIG.INITIAL_INTERVAL.bybit) continue;
-      if (!isTimeFrameClosed(candle1m.klineData.t, +tf)) continue;
-      const Store1m = assetStore.get(getKey(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.bybit))
-      if (Store1m.length < +tf) continue;
+      const minutes = IntervalMinutes(tf)
+      if (!isTimeFrameClosed(candle1m.klineData.t, minutes)) continue;
+      const CandlesCount = minutes / IntervalMinutes(BOT_CONFIG.INITIAL_INTERVAL.binance)
 
-      const slice = Store1m.slice(-tf).map((e) => e.k);
-      const tfCandle = aggregate(slice);
+      const Store1m = assetStore.get(getKey(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.bybit))
+      if (Store1m.length < CandlesCount) continue;
+
+      const slice = Store1m.slice(-CandlesCount);
+      const tfCandle = aggregate(slice.map((e) => e.k));
 
       processCandle(candle1m.symbol, tf, tfCandle)
 

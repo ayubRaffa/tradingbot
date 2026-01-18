@@ -1,4 +1,4 @@
-import { GetKlineHistoryForTest, getSymbols, monitoredBybitSymbols } from "bybit/api";
+import { GetKlineHistoryForTest, getSymbols, monitoredBybitSymbols } from "trades/bybit/api";
 import { InstrumentsState, Intervals, Strategies } from "types";
 import { addObjectToFile, combineValues, getKey, getSymbol, ReadJsonFile } from "utils";
 import { StrategiesV2 } from "./strategies";
@@ -91,9 +91,9 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
 
-        (["1", "3", "5", "15", "30", "60", "120", "W", "720", "D", "240"] as Intervals[]).filter(e => e !== BACK_TEST_INTERVAL).forEach(i => {
-            assetStore.delete(getKey(symbol, i))
-        })
+        // (["1", "3", "5", "15", "30", "60", "120", "W", "720", "D", "240"] as Intervals[]).filter(e => e !== BACK_TEST_INTERVAL).forEach(i => {
+        //     assetStore.delete(getKey(symbol, i))
+        // })
 
 
     }
@@ -102,15 +102,19 @@ async function startBackTesting(nextMin: number, slice: string) {
         Candidates.map(c => {
             computeResults(c, subjectIndexStart, {
                 TP: .1,
-                xPercent: 2
+                xPercent: 2.5
             })
             computeResults(c, subjectIndexStart, {
                 TP: .1,
                 xPercent: 1
             })
             computeResults(c, subjectIndexStart, {
-                TP: .1,
-                xPercent: 5
+                TP: .5,
+                xPercent: 2.5
+            })
+            computeResults(c, subjectIndexStart, {
+                TP: .25,
+                xPercent: 2.5
             })
         })
     }
@@ -147,7 +151,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     const { c: entry, o } = history[history.length + subjectIndexStart].k
 
-    const atr = history[history.length + subjectIndexStart].inds.atr
+    // const atr = history[history.length + subjectIndexStart].inds.atr
     const pch = entry - o
 
     const xPercent = (pch * params.xPercent)
@@ -155,7 +159,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     // xPercent = Math.min(xPercent, LL)
 
-    const exitCandle = futureCandles.slice(0, 5).find((e) =>
+    const exitCandle = futureCandles.find((e) =>
         (e.k.l <= Math.max(entry - xPercent, 0))
         || (e.k.h >= entry + xTp)
     )
@@ -168,7 +172,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     if (exitCandle.k.h >= entry + xTp
         && exitCandle.k.l <= Math.max(entry - xPercent, 0)) {
-        results[candidate.str].Both++
+        results[candidate.str].BE++
 
 
     } else

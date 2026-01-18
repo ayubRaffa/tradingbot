@@ -2,17 +2,19 @@
  * API client for binance Kline data
  */
 
-import { getKey, IntervalMinutes, limitConcurrency } from '../utils';
-import { traderBoy } from '../alerts/telegram';
+import { getKey, IntervalMinutes, limitConcurrency } from '../../utils';
+import { traderBoy } from '../../alerts/telegram';
 import { onBinanceClosed1mCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
-import { handleBinanceTickers } from './trades/trading';
-export let instruments: Record<string, {
+import { handleBinanceTickers } from './trading';
+export let BinanceInstruments: Record<string, {
     quotePrecision: number
     tickSize: number;
     stepSize: number;
+    askMultiplierUp: number,
+    askMultiplierDown: number
 }>
 
 export let monitoredBinanceSymbols: string[] = [];
@@ -131,10 +133,14 @@ export async function loadBinanceCoinsInstruments() {
             .filter((s) => s.status === "TRADING" && s.quoteAsset === "USDT")
             .map((s) => s.symbol);
 
-        instruments = {}
+        BinanceInstruments = {}
         symbols.map((e) => {
-            instruments[e.symbol] = {
+            BinanceInstruments[e.symbol] = {
                 quotePrecision: e.quotePrecision,
+                //@ts-expect-error filterType
+                askMultiplierUp: +e.filters.find((e) => e.filterType === "PERCENT_PRICE_BY_SIDE").askMultiplierUp,
+                //@ts-expect-error filterType
+                askMultiplierDown: + e.filters.find((e) => e.filterType === "PERCENT_PRICE_BY_SIDE").askMultiplierDown,
                 stepSize: +e.filters.find((e) => e.filterType === "LOT_SIZE").stepSize,
                 tickSize: +e.filters.find((e) => e.filterType === "PRICE_FILTER").tickSize,
             }

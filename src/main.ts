@@ -1,11 +1,11 @@
 import { traderBoy } from "alerts/telegram";
-import { startMonitoringBinance } from "binance/start";
-import { startMonitoringBybit } from "bybit/start";
+import { startMonitoringBinance } from "trades/binance/start";
+import { startMonitoringBybit } from "trades/bybit/start";
 
 
 
 try {
-  startMonitoringBinance()
+  // startMonitoringBinance()
   startMonitoringBybit()
 } catch (error) {
   console.log("🚀 ~ error:", error)

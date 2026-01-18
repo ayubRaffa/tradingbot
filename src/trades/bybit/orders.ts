@@ -3,27 +3,50 @@
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { floorToStep, getSymbol } from "utils";
-import { instruments } from "bybit/api";
 import { trade } from "./risk-manager";
 import { BybitWsOptions } from "config";
+import { BybitInstruments } from "./api";
 
-export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
-  const instrument = instruments[symbol];
+export function prepareOrder(symbol: string, options: {
+  rawPrice?: number,
+  rawQty?: number,
+  tp?: boolean,
+  sl?: boolean
+}) {
+  const instrument = BybitInstruments[symbol];
 
   const { basePrecision, tickSize, quotePrecision } = instrument;
 
-  let price = rawPrice;
+  let price = 0;
+  let slTrigger = 0;
+  let tpTrigger = 0
+  let qty = 0;
 
-  if (rawPrice) {
-    price = floorToStep(price, quotePrecision);
-    price = floorToStep(price, tickSize);
+  console.log(options)
+  if (options.rawPrice) {
+
+    price = floorToStep(options.rawPrice, quotePrecision);
+    price = floorToStep(options.rawPrice, tickSize);
+
+
+    if (options.sl) {
+
+      slTrigger = price + tickSize
+      slTrigger = floorToStep(slTrigger, tickSize);
+    }
+
+    if (options.tp) {
+      tpTrigger = price - tickSize
+      tpTrigger = floorToStep(tpTrigger, tickSize);
+    }
+
   }
 
-  if (!rawQty) return { price };
 
-  // align qty
-  let qty = rawQty;
-  qty = floorToStep(qty, basePrecision);
+  if (options.rawQty)
+    qty = floorToStep(options.rawQty, basePrecision);
+
+
 
   //todo // enforce notional
   // const notional = price * qty;
@@ -32,13 +55,13 @@ export function prepareOrder(symbol: string, rawPrice: number, rawQty: number) {
   //   qty = floorToStep(minOrderAmt / price, qtyStep);
   // }
 
-  return { price, qty };
+  return { price, qty, slTrigger, tpTrigger };
 }
 
 export default {
   placeMarketOrder: async function (params: { key: string, qty: number }) {
     const symbol = getSymbol(params.key)
-    const { qty } = prepareOrder(symbol, 0, params.qty,)
+    const { qty } = prepareOrder(symbol, { rawQty: params.qty })
     try {
       const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
@@ -75,20 +98,39 @@ export default {
     try {
       const symbol = getSymbol(params.key)
 
-      const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
+      const { price, qty, tpTrigger } = prepareOrder(symbol, { rawPrice: params.triggerPrice, rawQty: params.quantity, tp: true })
 
+      //  await new RestClientV5(BybitWsOptions).submitOrder({
+      //   category: "spot",
+      //   symbol,
+      //   orderType: 'Market',
+      //   side: "Sell",
+      //   orderFilter: "StopOrder",
+      //   qty: qty.toString(),
+      //   triggerPrice: price.toString(),
+      //   triggerDirection: 1,
+      //   orderLinkId: params.orderLinkId,
+      //   // timeInForce: "GTC"
+      // })
       const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
         symbol,
-        orderType: 'Market',
         side: "Sell",
+        orderType: "Limit",
         orderFilter: "StopOrder",
+
         qty: qty.toString(),
-        triggerPrice: price.toString(),
+
+        // Trigger
+        triggerPrice: tpTrigger.toString(),
         triggerDirection: 1,
+
+        // Execution
+        price: price.toString(),
+
+        timeInForce: "GTC",
         orderLinkId: params.orderLinkId,
-        // timeInForce: "GTC"
-      })
+      });
       console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
       if (!order.result?.orderId) throw order
       return order.result.orderId
@@ -101,20 +143,43 @@ export default {
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
     try {
       const symbol = getSymbol(params.key)
-      const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
+      const { price, qty, slTrigger } = prepareOrder(symbol, {
+        rawPrice: params.triggerPrice,
+        rawQty: params.quantity,
+        sl: true
+      })
 
+      // const order = await new RestClientV5(BybitWsOptions).submitOrder({
+      //   category: "spot",
+      //   symbol,
+      //   orderType: 'Market',
+      //   side: "Sell",
+      //   orderFilter: "StopOrder",
+      //   qty: qty.toString(),
+      //   triggerPrice: price.toString(),
+      //
+      //   triggerDirection: 2,
+      //   // timeInForce: "GTC"
+      // }) orderLinkId: params.orderLinkId,
       const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
         symbol,
-        orderType: 'Market',
         side: "Sell",
+        orderType: "Limit",
         orderFilter: "StopOrder",
+
         qty: qty.toString(),
-        triggerPrice: price.toString(),
+
+        // Trigger
+        triggerPrice: slTrigger.toString(),   // e.g. 0.950
+        triggerDirection: 2,                  // price falls to trigger
+
+        // Execution
+        price: price.toString(),            // e.g. 0.948 (<= trigger)
+
+        timeInForce: "GTC",
         orderLinkId: params.orderLinkId,
-        triggerDirection: 2,
-        // timeInForce: "GTC"
-      })
+      });
       console.info(`place sl order: ${JSON.stringify(order)}`);
       if (!order.result?.orderId) throw order
       return order.result.orderId
@@ -166,7 +231,7 @@ export default {
     const symbol = getSymbol(params.key)
 
     try {
-      const { qty } = prepareOrder(symbol, 0, params.qty)
+      const { qty } = prepareOrder(symbol, { rawQty: params.qty })
 
       const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",

@@ -3,7 +3,7 @@ import { traderBoy } from "alerts/telegram";
 import { TradeValues } from "./types";
 import orders from "./orders";
 import { addObjectToFile, getInterval, getSymbol, sizeDivider } from "utils";
-import { subscribeToKlines, unsubscribeFromKlines } from "bybit/api";
+import { subscribeToKlines, unsubscribeFromKlines } from "trades/bybit/api";
 import { assetStore } from "candles_Process";
 import { BOT_CONFIG, BybitWsOptions, TRADE_CONF } from "config";
 import { Strategies } from "types";
@@ -14,9 +14,9 @@ import { Strategies } from "types";
 
 export const tradesState = new Map<string, TradeValues>()
 
-setInterval(() => {
-  traderBoy().send(`bybit trades size ${tradesState.size}`)
-}, 1000 * 60 * 60);
+// setInterval(() => {
+//   traderBoy().send(`bybit trades size ${tradesState.size}`)
+// }, 1000 * 60 * 60);
 
 export const trade = (key: string) => {
   try {
@@ -172,23 +172,4 @@ export async function decideSize(
   return size
 }
 
-export function CalculateSL_TP(
-  triggerPrice: number,
-  atr: number,
-) {
 
-  const { SL_MULTIPLIER, TP_MULTIPLIER } = TRADE_CONF;
-
-
-
-  // let X = Math.max(atrPrt * TP_MULTIPLIER, MIN_LOST_PER_TRADE_PCT, HTF_atrPrt)
-  // X = Math.min(Math.abs(X), MAX_LOST_PER_TRADE_PCT)
-  const TP = triggerPrice + atr * TP_MULTIPLIER
-  const SL = triggerPrice + atr * SL_MULTIPLIER
-
-  return {
-    TP,
-    SL,
-    X: 0,
-  };
-}

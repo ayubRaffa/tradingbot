@@ -8,7 +8,7 @@ export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" 
 export interface Strategies {
   name: string
 }
-export interface strategyReturn { s: Strategies["name"], HTF_atr: number }
+export interface strategyReturn { s: Strategies["name"] }
 
 export interface OHLC {
   o: number

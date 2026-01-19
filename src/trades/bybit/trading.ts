@@ -213,8 +213,8 @@ export async function handleBybitTickers(res: tickersTopic) {
 export async function TradeAtBybit(
   key: string,
   strategy: Strategies["name"],
-  HTF_atr: number
+  // HTF_atr: number
 ) {
-  await trade(key).create(strategy, HTF_atr)
+  await trade(key).create(strategy)
 }
 

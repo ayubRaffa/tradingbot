@@ -41,7 +41,7 @@ export const initializePrivateWebSocket = () => {
           }
         },
         (e) => {
-          console.log("🚀 ~ subscribed callback ~ e:", e)
+          console.log("🚀 ~ subscribed callback ~ e:")
 
         },
         (e) => {
@@ -180,23 +180,12 @@ export async function handleBinanceTickers(res) {
 
     if (
       !state.timedOut &&
-      state.createTime + TRADE_CONF.MAX_POSITION_HOLD * +interval < Date.now()
+      state.createTime + TRADE_CONF.MAX_POSITION_HOLD < Date.now()
     ) {
-      trade(key).Kill({
-        exitTrade: true,
-        exitReason: `${key} timedOut ${getMinutes()}`
-      })
+      traderBoy().send(`timedOut ${key}`)
     }
-
-    // if (state.highestPrice > lastPrice * (1 + (state.xPercent / 100))) {
-    //   trade(key).Kill({
-    //     exitReason: `trailing stop exit: highestPrice ${state.highestPrice} lastPrice:${lastPrice} x:${state.xPercent}`,
-    //     exitTrade: true
-    //   })
-    // } else if (lastPrice > (state.highestPrice || 0)) trade(key).update({ highestPrice: lastPrice })
-
   }
-  return;
+
 
 }
 
@@ -217,8 +206,8 @@ export async function killAllTrades() {
 export async function TradeAtBinance(
   key: string,
   strategy: Strategies["name"],
-  HTF_atr: number
+  // HTF_atr: number
 ) {
-  await trade(key).create(strategy, HTF_atr)
+  await trade(key).create(strategy)
 }
 

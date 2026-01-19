@@ -5,25 +5,25 @@
 export const TRADE_CONF = {
   // RISK_CAPITAL: 0.025,
   TP_MULTIPLIER: .2,
-  SL_MULTIPLIER: 2,
+  SL_MULTIPLIER: 5,
   MAX_LOST_PER_TRADE_PCT: 0.1,
   MIN_LOST_PER_TRADE_PCT: 0.008,
   EXCHANGE_FEE: 0.002,
   MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
   TIMEOUT_CANDLE_COUNT: 3,
   MIN_SIZE: 2,//2 usdt
-  MAX_SIZE: 20,// usdt
+  MAX_SIZE: 100,// usdt
 } as const
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 1,
   MAX_MONITORED_SYMBOLS: 1000,
-  BYBIT_INTERVALS: [ /*'1', '3', '5', */ '15', '30', '60', '120', '240', '360', '720', 'D'],
-  BINANCE_INTERVALS: [ /*'1m', '3m', '5m ', */ '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1d'],
+  BYBIT_INTERVALS: [ /*'1', '3', '5', */ '15', '30', '60', '120', '240', '360', '720', /* 'D' */],
+  BINANCE_INTERVALS: [ /*'1m', '3m', '5m ', */ '15m', '30m', '1h', '2h', '4h', '6h', '12h', /* '1d' */],
   INITIAL_INTERVAL: { bybit: '15', binance: '15m' },
   BACK_TEST_INTERVAL: "60",
-  LIMIT_HISTORY: 115,
-  INDICATORS_AVAILABLE_AT: 102,
+  LIMIT_HISTORY: 15,
+  INDICATORS_AVAILABLE_AT: 12,
   INDICATORS_MAX_LOOkUP: 5,
   INDICATORS: {
     EMA: {
@@ -35,17 +35,7 @@ export const BOT_CONFIG = {
       LONG: { FAST: 2, SLOW: 30, LENGTH: 100 },
       MEDIUM: { FAST: 8, SLOW: 30, LENGTH: 5 },
       SHORT: { FAST: 4, SLOW: 30, LENGTH: 5 },
-    },
-    erRange: 30,
-    ERxxs: 30,
-    // ER: 25,
-    ERxs: 40,
-    ERsss: 50,
-    ERss: 60,
-    ERs: 70,
-    ERm: 80,
-    ERl: 90,
-    ERll: 100,
+    }
   },
 } as const
 

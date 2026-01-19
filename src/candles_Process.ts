@@ -2,19 +2,11 @@ import { BOT_CONFIG } from "./config";
 import {
   calculateATR_Wilders,
   toHeikenAshy,
-  getEMA,
-  createTripleKAMAState,
-  nextTripleKAMA,
-  calculateEfficiencyRatio,
-  computeBollingerBand,
-  calculateATRPercentile,
-  rangeEfficiencyRatio,
-  // createDualKAMAState,
-  // nextDualKAMA,
+
 } from "./indicators";
 import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
 
-const { INDICATORS: { BB, EMA, ERl, erRange, ERsss, ERxs, ERxxs, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
+const { INDICATORS: { EMA, ERl, erRange, ERsss, ERxs, ERxxs, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 
 export const assetStore = new Map<string, InstrumentsState[]>();
 

@@ -8,11 +8,11 @@ export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]
 
   try {
 
-    const [secondHistory, lastHistory] = candlesHistory.slice(-2)
+    const [lastHistory] = candlesHistory.slice(-1)
 
 
-    if (Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.15)
-      match = { s: "-20", HTF_atr: 0 }
+    if (Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.1)
+      match = { s: "-15" }
 
     //     if (
     //       Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.1
@@ -30,7 +30,7 @@ export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]
     // atr:  ${lastHistory.inds.atr}
     //         `)
 
-    //       match = { s: "*250", HTF_atr: 0 }
+    //       match = { s: "*250" }
     //     }
 
 

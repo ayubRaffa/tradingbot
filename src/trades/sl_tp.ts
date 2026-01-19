@@ -11,13 +11,13 @@ export function CalculateSL_TP(
 
   const { SL_MULTIPLIER, TP_MULTIPLIER } = TRADE_CONF;
 
-
-
   const filters = exchange === "binance" && BinanceInstruments[symbol]
+
+  const MaxMultiplier = filters?.askMultiplierDown || .5
 
   const priceChangePrt = Math.abs(closePrice - openPrice) / openPrice
   const TP = triggerPrice * (1 + priceChangePrt * TP_MULTIPLIER)
-  const SL = triggerPrice * (1 - Math.min(priceChangePrt * SL_MULTIPLIER, filters?.askMultiplierDown || .25))
+  const SL = triggerPrice * (1 - Math.min(priceChangePrt * SL_MULTIPLIER, MaxMultiplier))
 
   return {
     TP,

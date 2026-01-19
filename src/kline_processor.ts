@@ -22,8 +22,8 @@ export async function AnalyzeKline(intervals: string[]) {
           return false
         // if (ZeroTradesAvg(c.slice(-20).map(e => e.k)) >= 0.1)
         //   return false
-        if (!c[c.length - 1].inds.atr)
-          return false
+        // if (!c[c.length - 1].inds.atr)
+        //   return false
         return true
         // const priceChangePct = (c[c.length - 1].inds.atr / c[c.length - 1].k.c) * 100
         // return priceChangePct > 10
@@ -45,8 +45,8 @@ export async function AnalyzeKline(intervals: string[]) {
         traderBoy().send(`match ${r.s} , ${key} `)
         console.log(r.s, key)
 
-        if (isBinance) TradeAtBinance(key, r.s, r.HTF_atr)
-        else TradeAtBybit(key, r.s, r.HTF_atr)
+        if (isBinance) TradeAtBinance(key, r.s)
+        else TradeAtBybit(key, r.s)
       }
 
     }

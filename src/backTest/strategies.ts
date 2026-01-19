@@ -207,8 +207,9 @@ export function StrategiesV2(symbol: string, candlesHistory: InstrumentsState[])
     // else results.push("---erRange50")
 
 
-    if (Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.15)
+    if (Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.1)
       results.push("co")
+
 
 
     // if (Math.abs(lastHistory.k.h - lastHistory.k.o) / lastHistory.k.o >= 0.2)

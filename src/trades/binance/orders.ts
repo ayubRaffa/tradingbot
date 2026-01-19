@@ -26,15 +26,19 @@ export function prepareOrder(symbol: string, options: {
   }
   if (options.SlRawPrice) {
     slPrice = +adjustValue(options.SlRawPrice, tickSize, quotePrecision, "ceil")
+    // console.log("🚀 ~ ceil ~ slPrice:", slPrice)
+    console.log("floor sl", +adjustValue(options.SlRawPrice, tickSize, quotePrecision))
   }
   if (options.tpRawPrice) {
     tpPrice = +adjustValue(options.tpRawPrice, tickSize, quotePrecision, "floor")
   }
 
+  // console.log("🚀 ~ prepareOrder ~ options.rawQty:", options.rawQty)
   if (options.rawQty) {
     const qtyPrecision = precisionFromStep(stepSize.toString());
-    console.log("🚀 ~ prepareOrder ~ qtyPrecision:", qtyPrecision)
+    // console.log("🚀 ~ prepareOrder ~ qtyPrecision:", qtyPrecision)
     qty = +adjustValue(options.rawQty, stepSize, qtyPrecision)
+    // console.log("🚀 ~ prepareOrder ~ qty:", qty)
   }
 
   return { price, qty, tpPrice, slPrice };
@@ -64,7 +68,7 @@ export default {
 
       return order
     } catch (error) {
-      console.error("🚀 ~ placeMarketOrder:", error)
+      // console.error("🚀 ~ placeMarketOrder:", error)
       traderBoy().send(`error placeMarketOrder: ${error}`)
       trade(params.key).Kill({
         exitReason: `
@@ -80,14 +84,15 @@ export default {
     const symbol = getSymbol(params.key)
 
     const { slPrice, qty, tpPrice } = prepareOrder(symbol, {
-      rawPrice: params.slPrice,
-      SlRawPrice: params.quantity,
+      // rawPrice: params.slPrice,
+      SlRawPrice: params.slPrice,
       tpRawPrice: params.tpPrice,
+      rawQty: params.quantity
       // RoundMode: "ceil"
     })
-    console.log("🚀 ~ tpPrice:", tpPrice)
-    console.log("🚀 ~ slPrice:", slPrice)
-    console.log("🚀 ~ qty:", qty)
+    // console.log("🚀 ~ tpPrice:", tpPrice)
+    // console.log("🚀 ~ slPrice:", slPrice)
+    // console.log("🚀 ~ qty:", qty)
     try {
 
       const order = await new Binance(BinanceWsOptions).order(
@@ -140,7 +145,7 @@ export default {
             /\./g, "_"),
         }
       )
-      console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
+      // console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
       if (!order?.orderId) throw order
       return order.orderId
 

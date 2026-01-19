@@ -101,20 +101,20 @@ async function startBackTesting(nextMin: number, slice: string) {
     if (Candidates.length) {
         Candidates.map(c => {
             computeResults(c, subjectIndexStart, {
-                TP: .1,
-                xPercent: 2.5
+                TP: .2,
+                xPercent: 5
             })
             computeResults(c, subjectIndexStart, {
                 TP: .1,
-                xPercent: 1
+                xPercent: 5
             })
             computeResults(c, subjectIndexStart, {
-                TP: .5,
-                xPercent: 2.5
+                TP: .1,
+                xPercent: 2
             })
             computeResults(c, subjectIndexStart, {
-                TP: .25,
-                xPercent: 2.5
+                TP: .05,
+                xPercent: 2
             })
         })
     }

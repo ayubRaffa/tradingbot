@@ -4,12 +4,12 @@
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { InstrumentsState, Intervals, TickerData } from '../../types';
-import { getKey, IntervalMinutes, limitConcurrency, ReadJsonFile } from '../../utils';
+import { getKey, IntervalToMinutes, limitConcurrency, ReadJsonFile } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
 import { handleBybitTickers, PrivateWsClient } from './trading';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
-import { onBybitClosed1mCandle } from 'Handlers';
+import { onBybitClosedImCandle } from 'Handlers';
 
 export let BybitInstruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
@@ -38,8 +38,8 @@ export const wsEventHandlers = {
                 isProcessing = false;
             }
 
-            if ((res.topic as string).includes(`.${BOT_CONFIG.INITIAL_INTERVAL.bybit}.`))
-                onBybitClosed1mCandle(res);
+            if ((res.topic as string).includes(`.${BOT_CONFIG.BASE_INTERVAL.bybit}.`))
+                onBybitClosedImCandle(res);
         }
     },
 
@@ -74,10 +74,10 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 
     return wsClient;
 }
-export async function getSymbols(backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
+export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
     if (backTesting) {
-        const symbols = await ReadJsonFile("symbols") as string[]
-        monitoredBybitSymbols = minimal ? symbols.slice(0, 100) : symbols
+        const symbols = await ReadJsonFile(key) as string[]
+        monitoredBybitSymbols = minimal ? symbols.slice(0, 50) : symbols
         console.log("🚀 ~ getSymbols ~ monitoredBybitSymbols:", monitoredBybitSymbols)
         return
     }
@@ -165,7 +165,8 @@ export async function GetBybitKlineHistory(
         tag?: string,
         backTest?: {
             end: number,
-            History: InstrumentsState[]
+            History: InstrumentsState[],
+            mutateKline?: boolean
         }
 
     }) {
@@ -180,7 +181,7 @@ export async function GetBybitKlineHistory(
         async function processSymbol(symbol: string) {
 
             try {
-                const millisecondsInterval = IntervalMinutes(options.interval) * 1000 * 60
+                const millisecondsInterval = IntervalToMinutes(options.interval) * 1000 * 60
                 // console.log("🚀 ~ processSymbol ~ millisecondsInterval:", millisecondsInterval)
 
                 const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
@@ -188,7 +189,7 @@ export async function GetBybitKlineHistory(
                 const response = await restClient.getKline({
                     symbol,
                     category: "spot",
-                    limit,
+                    limit: /* options.interval === BOT_CONFIG.BASE_INTERVAL.bybit ? 500 : */ limit,
                     interval: options.interval,
                     ...(options?.backTest && { end: options?.backTest?.end }),
                 })
@@ -228,7 +229,7 @@ export async function GetBybitKlineHistory(
 
 
 
-                if (options.backTest) {
+                if (options?.backTest?.mutateKline) {
 
                     const lastHFHistory = klines[klines.length - 1]
                     const LFHistory = options.backTest.History
@@ -252,7 +253,7 @@ export async function GetBybitKlineHistory(
 
 
             } catch (error) {
-                console.log("🚀 ~ f ~ error: 2", error)
+                console.log("🚀 ~ bybit ~ error: 2", error)
 
             }
             return
@@ -271,9 +272,8 @@ export async function GetBybitKlineHistory(
     }
 }
 
-export async function GetKlineHistoryForTest(interval: Intervals,
+export async function GetKlineHistoryForTest(interval: Intervals, symbols: string[],
     options?: {
-        symbols?: string[],
         start?: number,
         end?: number,
     }) {
@@ -281,7 +281,6 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
 
     try {
-        const S = options?.symbols || monitoredBybitSymbols
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
         const run = limitConcurrency(8);
@@ -289,13 +288,6 @@ export async function GetKlineHistoryForTest(interval: Intervals,
         async function processSymbol(symbol: string) {
 
             try {
-
-
-                // if (assetStore.has(getKey(symbol, interval))) {
-                //     console.error("🚀 ~ f ~ assetStore: ", symbol)
-                //     return
-                // }
-
 
 
                 const [newer, older, oldest] = await Promise.all([
@@ -348,7 +340,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
 
                     const klines = candlesList.map(k => ({
-                        t: parseFloat(k[0]),
+                        t: parseFloat(k[0]) + IntervalToMinutes(interval) - 1,
                         o: parseFloat(k[1]),
                         h: parseFloat(k[2]),
                         l: parseFloat(k[3]),
@@ -367,7 +359,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
 
 
             } catch (error) {
-                console.log("🚀 ~ f ~ error: test", error?.message)
+                console.log("🚀 ~ bybit ~ error: test", error?.message)
 
             }
             return
@@ -377,7 +369,7 @@ export async function GetKlineHistoryForTest(interval: Intervals,
         // Process each slice sequentially, but limit concurrency *inside* each slice
 
         await Promise.allSettled(
-            S.map(symbol => run(() => processSymbol(symbol)))
+            symbols.map(symbol => run(() => processSymbol(symbol)))
         );
 
 

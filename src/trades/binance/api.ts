@@ -2,13 +2,28 @@
  * API client for binance Kline data
  */
 
-import { getKey, IntervalMinutes, limitConcurrency } from '../../utils';
+import { addObjectToFile, getKey, IntervalToMinutes, limitConcurrency } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
-import { onBinanceClosed1mCandle } from 'Handlers';
+import { onBinanceClosedImCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
-import { BOT_CONFIG } from 'config';
+import { BINANCE_INTERVALS, BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { handleBinanceTickers } from './trading';
+import { IntervalsBinance } from '../../types';
+
+
+
+// const originalExit = process.exit;
+
+// process.exit = ((code?: number) => {
+//     throw new Error(`Process exit intercepted: ${code}`);
+// }) as any;
+
+// try {
+//     import("binance");
+// } finally {
+//     process.exit = originalExit;
+// }
 export let BinanceInstruments: Record<string, {
     quotePrecision: number
     tickSize: number;
@@ -42,8 +57,8 @@ export const wsEventHandlers = {
             } finally {
                 isProcessing = false;
             }
-            if (res.k.i === BOT_CONFIG.INITIAL_INTERVAL.binance)
-                onBinanceClosed1mCandle(res);
+            if (res.k.i === BOT_CONFIG.BASE_INTERVAL.binance)
+                onBinanceClosedImCandle(res);
         }
     },
     open: () => {
@@ -83,6 +98,14 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 
     return wsClient;
 }
+
+// process.on("uncaughtException", (err) => {
+//     console.error("Unhandled exception:", err);
+// });
+
+// process.on("unhandledRejection", (reason) => {
+//     console.error("Unhandled rejection:", reason);
+// });
 export async function filterBinanceSymbols() {
 
     const minVolume = BOT_CONFIG.MINIMUM_VOLUME
@@ -96,7 +119,7 @@ export async function filterBinanceSymbols() {
         // if (response.retCode !== 0) {
         //     throw new Error(`API Error: ${response.retMsg}`);
         // }
-        const stableCoins = ["RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
+        const stableCoins = ["SHIBUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
         // Filter and process symbols based on criterias
         // console.log("🚀 ~ getSymbols ~ response:", response)
@@ -118,6 +141,7 @@ export async function filterBinanceSymbols() {
         monitoredBinanceSymbols = symbolData.map(e => e.symbol)
         console.log("🚀 ~ getSymbols ~ monitoredBinanceSymbols:", monitoredBinanceSymbols.length)
 
+        // await addObjectToFile( "binance_sym", monitoredBinanceSymbols)
 
     } catch (error) {
         console.log("🚀 ~ getSymbols ~ error:", error)
@@ -152,7 +176,114 @@ export async function loadBinanceCoinsInstruments() {
     }
 }
 
+export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, symbols: string[],
+    options?: {
+        start?: number,
+        end?: number,
+    }) {
 
+
+
+    try {
+        // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
+
+        const run = limitConcurrency(5);
+        // await f(S)
+        async function processSymbol(symbol: string) {
+
+            try {
+
+
+                // if (assetStore.has(getKey(symbol, interval))) {
+                //     console.error("🚀 ~ f ~ assetStore: ", symbol)
+                //     return
+                // }
+
+
+
+                const [newer, older, oldest] = await Promise.all([
+                    restClient.getKlines({
+                        symbol,
+                        limit: 1000,
+                        interval,
+                        ...(options?.end && { endTime: options?.end }),
+                    }),
+                    restClient.getKlines({
+                        symbol,
+                        limit: 1000,
+                        interval,
+                        ...(options?.end && { endTime: options?.end - IntervalToMinutes(interval) * 60 * 1000 * 1000 }),
+                    }),
+                    restClient.getKlines({
+                        symbol,
+                        limit: 1000,
+                        interval,
+                        ...(options?.end && { endTime: options?.end - IntervalToMinutes(interval) * 60 * 1000 * 1000 * 2 }),
+                    }),
+                ])
+
+                const responseOldest = oldest
+                const responseOlder = older
+                const responseNewer = newer
+
+
+                if (responseNewer.length)//@ts-expect-error nothing matters
+                    if (!responseOlder.length) responseOlder[0] = [(+responseNewer[0]?.[0] - IntervalToMinutes(interval) * 60 * 1000).toString()]
+                if (responseOlder.length)//@ts-expect-error nothing matters
+                    if (!responseOldest.length) responseOldest[0] = [(+responseOlder[0]?.[0] - IntervalToMinutes(interval) * 60 * 1000).toString()]
+
+                if (
+
+                    !(+responseOlder[responseOlder.length - 1]?.[0] + IntervalToMinutes(interval) * 60 * 1000 === +responseNewer[0]?.[0])
+                    || !(+responseOldest[responseOldest.length - 1]?.[0] + IntervalToMinutes(interval) * 60 * 1000 === +responseOlder[0]?.[0])
+                ) {
+                    console.log(symbol, responseOldest.length, responseOlder.length, responseNewer.length)
+                } else {
+
+                    const candlesList = responseOldest.concat(responseOlder.concat(responseNewer))
+                    console.log("🚀 ~ processSymbol", symbol, candlesList.length)
+
+                    const key = getKey(symbol, interval)
+
+
+                    const klines = candlesList.map(k => ({
+                        t: k[0] + IntervalToMinutes(interval) - 1,
+                        o: +k[1],
+                        h: +k[2],
+                        l: +k[3],
+                        c: +k[4],
+                        v: +k[5],
+                        // turnover: parseFloat(k[6]),
+                    })).filter((e) => e.c)
+
+                    klines.forEach(kline => {
+                        updateHistory(key, kline, { limit: 3000, backTest: true })
+                    })
+
+
+                }
+
+
+
+            } catch (error) {
+                console.log("🚀 ~ binance ~ error: test", error)
+            }
+            return
+        }
+
+
+        // Process each slice sequentially, but limit concurrency *inside* each slice
+
+        await Promise.allSettled(
+            symbols.map(symbol => run(() => processSymbol(symbol)))
+        );
+
+
+    } catch (error) {
+        console.error("🚀 ~ getVolumeFromClient ~ error:", error)
+        await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
+    }
+}
 export async function GetBinanceKlineHistory(
     options?: {
         interval: KlineInterval
@@ -170,7 +301,7 @@ export async function GetBinanceKlineHistory(
 
 
     const S = options?.symbols || monitoredBinanceSymbols
-    const millisecondsInterval = IntervalMinutes(options.interval) * 1000 * 60
+    const millisecondsInterval = IntervalToMinutes(options.interval) * 1000 * 60
 
     // for (let i = 0; i < S.length; i++) {
     //     const symbol = S[i];
@@ -182,9 +313,11 @@ export async function GetBinanceKlineHistory(
 
             const response = await restClient.getKlines({
                 symbol,
-                limit,
+                limit: /* options.interval === BOT_CONFIG.BASE_INTERVAL.binance ? 500 :  */limit,
                 interval: options.interval,
             })
+            if (response)
+                console.log("🚀 ~ processSymbol ~ response:", response.length)
 
             if (
                 response.length < limit - 2
@@ -223,7 +356,7 @@ export async function GetBinanceKlineHistory(
 
 
         } catch (error) {
-            console.log("🚀 ~ f ~ error: 2", error)
+            console.log("🚀 ~ binance ~ error: 2", error)
 
         }
         return
@@ -238,12 +371,15 @@ export async function GetBinanceKlineHistory(
     await Promise.allSettled(
         S.map(symbol => run(() => processSymbol(symbol)))
     );
+    // S.map(async symbol => await processSymbol(symbol))
+
+
 
 }
 
 
 export function subscribeToKlinesBinance(symbols: string[], interval: string): boolean {
-    if (!wsClient || !symbols.length) return false;
+    // if (!wsClient || !symbols.length) return false;
 
     try {
         const topics = (symbols as string[]).map(symbol => `${symbol.toLowerCase()}@kline_${interval}`);

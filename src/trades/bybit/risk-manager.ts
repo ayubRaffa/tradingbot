@@ -50,7 +50,7 @@ export const trade = (key: string) => {
         })
 
 
-        if (interval !== BOT_CONFIG.INITIAL_INTERVAL.bybit)
+        if (interval !== BOT_CONFIG.BASE_INTERVAL.bybit)
           subscribeToKlines([symbol], interval)
 
         setTimeout(() => {
@@ -82,7 +82,7 @@ export const trade = (key: string) => {
           return
         }
 
-        if (interval !== BOT_CONFIG.INITIAL_INTERVAL.bybit)
+        if (interval !== BOT_CONFIG.BASE_INTERVAL.bybit)
           unsubscribeFromKlines([symbol], interval)
 
 
@@ -96,27 +96,13 @@ export const trade = (key: string) => {
         });
 
 
-        // addObjectToFile("trades", {
-        //   symbol,
-        //   exitReason: options?.exitReason || tradeState?.exitReason,
-        //   brokeEven: tradeState.brokeEven,
-        //   strategy: tradeState.strategy,
-        //   timedOut: tradeState.timedOut,
-        //   unfilledTimeLapse: tradeState.unfilledTime + "s",
-        //   timeLapse: ((Date.now() - tradeState.entryPosition.ts) / 1000).toFixed(0) + "s",
-        //   performance: {
-        //     profitPrt: ((options.price - tradeState.entryPosition.entry) / tradeState.entryPosition.entry * 100).toFixed(2) + " %",
-        //     XPercent: (tradeState.entryPosition.xPercent).toFixed(2),
-        //     EntryValue: (tradeState.entryPosition?.size)?.toFixed(2),
-        //     ExitValue: (options.sellValue)?.toFixed(2),
-        //   },
-        //   // btcMarket: !isErr && ema.medium < ema.medium || trend === "bearish"
-        // } as typeof tradeState);
-
         const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
 
+        traderBoy().send(`exit: ${reason}
+          time: ${(Date.now() - tradeState.createTime) / (1000 * 60)}
+          `);
+
         tradesState.delete(key);
-        traderBoy().send(`exit: ${reason}`);
       }
     }
   } catch (error) {

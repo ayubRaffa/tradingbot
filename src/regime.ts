@@ -127,7 +127,7 @@ export function analyzeMASmooth(ma: number[], smoothFactor = 1) {
 }
 
 
-function wickNoiseByColor(candles: OHLC[], window: number) {
+export function wickNoiseByColor(candles: OHLC[], window: number) {
   const sliced = candles.slice(-window);
 
   const greenRatios: number[] = [];

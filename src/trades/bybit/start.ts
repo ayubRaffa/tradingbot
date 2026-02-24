@@ -62,7 +62,7 @@ export async function startMonitoringBybit(): Promise<void> {
       // Subscribe to streams
     }
 
-    subscribeToKlines(monitoredBybitSymbols, BOT_CONFIG.INITIAL_INTERVAL.bybit);
+    subscribeToKlines(monitoredBybitSymbols, BOT_CONFIG.BASE_INTERVAL.bybit);
 
 
 

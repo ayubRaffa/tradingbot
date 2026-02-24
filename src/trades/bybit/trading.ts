@@ -4,14 +4,15 @@ import {
   trade,
   tradesState,
 } from "./risk-manager";
-import { getKey, getKeySects, getMinutes, MaxTp } from "../../utils";
+import { getKey, getKeySects, IntervalToMinutes, MaxTp } from "../../utils";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
-import { handleBybitOrderBook } from "Handlers";
+import { handleBybitOrderBook, handleBybitPublicTrade } from "Handlers";
 import { assetStore } from "candles_Process";
 import { BybitWsOptions, TRADE_CONF } from "config";
 import { Strategies } from "types";
 import { CalculateSL_TP } from "trades/sl_tp";
+import { exit } from "process";
 
 
 
@@ -31,7 +32,6 @@ export const initializePrivateWebSocket = () => {
       ).data[0];
       if (side === "Buy") {
         const k = getKeySects(orderLinkId)
-        traderBoy().send(`executed, ${orderLinkId}`)
         trade(getKey(k.symbol, k.interval))
           .update({
             triggerPrice: +execPrice,
@@ -90,25 +90,49 @@ export async function handleBybitTickers(res: tickersTopic) {
 
 
   if (state.orderStatus === "Unfilled") {
-    const [{ inds, k }] = assetStore.get(key).slice(-1);
+    // const [{ inds, k }] = assetStore.get(key).slice(-1);
     //* liquidity checks
-    traderBoy().send(`unfilled state ${key}`)
-    const { accumulatedSizes } = await handleBybitOrderBook(
-      symbol,
-      lastPrice,
-      (inds.atr / k.c) * 200,
-      "toBuy",
-    )
+    // traderBoy().send(`unfilled state ${key}`)
 
-    const qty = Math.min(accumulatedSizes * lastPrice, state.size);
+    const [spread] = await Promise.all([
+      handleBybitOrderBook(
+        symbol,
+        // lastPrice,
+        // (Math.abs(k.c - k.o) || inds.atr / k.o) * 100,
+        // "toBuy",
+      ),
+      // handleBybitPublicTrade(symbol, .5)
+    ])
 
-    if (qty < TRADE_CONF.MIN_SIZE)
-      return trade(key).Kill({
-        exitReason: `
-          ${key}
-          low liquidity size:${state.size * lastPrice}
-           accumulatedSizesValue:${accumulatedSizes * lastPrice} `
+    traderBoy().send(`${key} : ${spread} ${spread / lastPrice * 100}%`)
+
+    if (spread / lastPrice > 0.0005)
+      trade(key).Kill({
+        exitReason: `${key} : wide spread ${spread} ${spread / lastPrice * 100}%`
       })
+
+    // if (trades.buyersNum > 30)
+    //   trade(key).update({
+    //     highTrades: true
+    //   })
+
+    // traderBoy().send(`
+    //   ${key}
+    //   orderBook: ${accumulatedSizes * lastPrice}
+    //   trades :${JSON.stringify(trades)}`)
+
+    // if (trades.buyersNum + trades.sellersNum >= 60)
+    //   trade(key).update({ highTrades: true })
+
+    const qty = state.size//Math.min(accumulatedSizes * lastPrice, state.size);
+
+    // if (qty < TRADE_CONF.MIN_SIZE)
+    //   return trade(key).Kill({
+    //     exitReason: `
+    //       ${key}
+    //       low liquidity size:${state.size * lastPrice}
+    //        accumulatedSizesValue:${accumulatedSizes * lastPrice} `
+    //   })
 
     trade(key).update({
       orderStatus: "Waiting",
@@ -125,7 +149,13 @@ export async function handleBybitTickers(res: tickersTopic) {
   else if (state.orderStatus === "Filled") {
     const history = assetStore.get(key);
     const { k } = history[history.length - 1]
-    const { SL, TP } = CalculateSL_TP(symbol, "bybit", state.triggerPrice, k.c, k.o)
+    const { SL, TP } = CalculateSL_TP(symbol,
+      "bybit",
+      state.triggerPrice,
+      k.c,
+      k.o,
+      state.highTrades ? 2 : 1
+    )
 
 
     traderBoy().send(`
@@ -135,12 +165,14 @@ export async function handleBybitTickers(res: tickersTopic) {
       tp:${TP}
       priceChange:${(k.c - k.o) / k.o}
       ${state.strategy}
+      ${state.highTrades ? "highTrades" : ""}
       `)
-    console.log("🚀 ~ handleBybitTickers ~ SL:", SL)
 
     const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
     const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
 
+
+    //! sl off
     orders.placeStopLoss({
       key,
       quantity: state.sellingQty,
@@ -165,39 +197,30 @@ export async function handleBybitTickers(res: tickersTopic) {
 
   else if (state.orderStatus === "Untriggered") {
 
-    if ((lastPrice - state.triggerPrice) / state.triggerPrice >= MaxTp(+interval)) {
+    // if ((lastPrice - state.triggerPrice) / state.triggerPrice >= MaxTp(+interval)) {
+    //   orders.exit({
+    //     key,
+    //     qty: state.sellingQty
+    //   })
+    //   trade(key).update({
+    //     orderStatus: "idle",
+    //     exitReason: `profit > MaxTp , ${MaxTp(+interval)}: ${key}`
+    //   })
+    // }
+
+
+    if (
+      !state.timedOut &&
+      state.createTime + TRADE_CONF.TIMEOUT_CANDLE_COUNT * 60 * 1000 * IntervalToMinutes(interval) < Date.now()
+    ) {
       orders.exit({
         key,
         qty: state.sellingQty
       })
       trade(key).update({
         orderStatus: "idle",
-        exitReason: `profit > MaxTp , ${MaxTp(+interval)}: ${key}`
+        exitReason: `timedOut ${key}`
       })
-    }
-
-
-
-    //seize profit
-    if (
-      !state.timedOut &&
-      state.createTime + TRADE_CONF.MAX_POSITION_HOLD * +interval < Date.now()
-    ) {
-
-      // const candlesHistory = assetStore.get(key).slice(-25, -1);
-      // const isLowerHigh = candlesHistory.filter((candle) => candle.k.c > lastPrice);
-      // if (isLowerHigh.length > 5) {
-      orders.exit({
-        key,
-        qty: state.sellingQty,
-
-      })
-      trade(key).update({
-        orderStatus: "idle",
-        timedOut: true,
-        exitReason: `${key} timedOut ${getMinutes()}`
-      })
-      // }
     }
   }
   return;
@@ -215,6 +238,7 @@ export async function TradeAtBybit(
   strategy: Strategies["name"],
   // HTF_atr: number
 ) {
+  const { interval, symbol, tag } = getKeySects(key)
   await trade(key).create(strategy)
 }
 

@@ -1,12 +1,11 @@
-import { getInterval, getSymbol, IntervalMinutes } from './utils';
+import { getInterval, IntervalToMinutes } from './utils';
 import { TradeAtBybit } from './trades/bybit/trading';
 import { traderBoy } from './alerts/telegram';
 import { assetStore } from 'candles_Process';
 import { BINANCE_INTERVALS } from 'config';
-import { erLl_Strategy } from 'strategies/erLong';
-import { ZeroTradesAvg } from 'regime';
 import { HighATR_Strategy } from 'strategies/highAtr';
 import { TradeAtBinance } from 'trades/binance/trading';
+import { supRes_Strategy } from 'strategies/supRes';
 
 
 // const Candidates: { str: Strategies["name"], key: string }[] = []
@@ -28,9 +27,11 @@ export async function AnalyzeKline(intervals: string[]) {
         // const priceChangePct = (c[c.length - 1].inds.atr / c[c.length - 1].k.c) * 100
         // return priceChangePct > 10
       })
+      .sort((a, b) => IntervalToMinutes(getInterval(b[0])) - IntervalToMinutes(getInterval(a[0])))
 
 
-    console.info(`entries.length: ${entries.length} `);
+    console.info(`entries.length: ${entries.length}`);
+
 
 
     for (const [key, c] of entries) {
@@ -42,8 +43,8 @@ export async function AnalyzeKline(intervals: string[]) {
 
       if (r) {
         const isBinance = BINANCE_INTERVALS.includes(getInterval(key))
-        traderBoy().send(`match ${r.s} , ${key} `)
-        console.log(r.s, key)
+        // traderBoy().send(`match ${r.s} , ${key} `)
+        // console.log(r.s, key)
 
         if (isBinance) TradeAtBinance(key, r.s)
         else TradeAtBybit(key, r.s)

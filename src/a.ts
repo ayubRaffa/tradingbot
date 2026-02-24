@@ -2,6 +2,7 @@
 import { BinanceWsOptions } from 'config';
 import Binance from 'node-binance-api';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
+import { Spot } from '@binance/spot';
 export const restClient = new MainClient();
 
 export function adjustValue(
@@ -76,26 +77,26 @@ export function prepareOrder(symbol: string, options: {
 
   return { price, qty, secondPrice };
 }
-const res = await new Binance(BinanceWsOptions).balance({ omitZeroBalances: true }) as Record<string, { available: string }>
-await loadBinanceCoinsInstruments()
-console.log(BinanceInstruments)
-const c = Object.entries(res).forEach(async ([symbol, e]) => {
-  const {
-    qty
-  } = prepareOrder(symbol + "USDT", { rawQty: +e.available })
-  try {
-    const order = await new Binance(BinanceWsOptions).order(
-      "MARKET",
-      "SELL",
-      symbol + "USDT",
-      qty,
-      undefined)
-    console.log("🚀 ~ order:", order)
-  } catch (error) {
-    console.log("🚀 ~ error:", error)
+// const res = await new Binance(BinanceWsOptions).balance({ omitZeroBalances: true }) as Record<string, { available: string }>
+// await loadBinanceCoinsInstruments()
+// console.log(BinanceInstruments)
+// const c = Object.entries(res).forEach(async ([symbol, e]) => {
+//   const {
+//     qty
+//   } = prepareOrder(symbol + "USDT", { rawQty: +e.available })
+//   try {
+//     const order = await new Binance(BinanceWsOptions).order(
+//       "MARKET",
+//       "SELL",
+//       symbol + "USDT",
+//       qty,
+//       undefined)
+//     console.log("🚀 ~ order:", order)
+//   } catch (error) {
+//     console.log("🚀 ~ error:", error)
 
-  }
-})
+//   }
+// })
 // console.log("lksd.jf05000"
 
 export async function loadBinanceCoinsInstruments() {
@@ -119,3 +120,48 @@ export async function loadBinanceCoinsInstruments() {
     console.log("🚀 ~ loadCoinsInstruments ~ error:", error)
   }
 }
+
+
+export async function subscribeWithSignature() {
+
+
+
+  const client = new Spot({
+    configurationWebsocketAPI: {
+      apiKey: "2QgoykkBFq7NyXBITNRG2J3N4puRnm0blVP1CAMlZmGprZa6jUmLncAlHesPUtKb",
+      // apiSecret: "3tM6CQcpKm9iXgdoikmzndNBUNKMwVOJJ8QflZ9bkcpzY4KMu41141TkT3EWOtTJ",
+      wsURL: "wss://demo-ws-api.binance.com/ws-api/v3",
+      privateKey: `
+-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEIJxPzRZ77qNeQiVILryZJwADO3ecVbQAYvH3TirdN5/P
+-----END PRIVATE KEY-----
+
+      `
+    }
+  });
+
+  client.websocketAPI
+    .connect()
+    .then((connection) => connection.sessionLogon().then(() => connection))
+    .then((connection) => connection.userDataStreamSubscribe())
+    .then(({ stream }) => {
+      stream.on('message', (data) => {
+        switch (data.e) {
+          case 'balanceUpdate':
+            console.log('balance update stream', data);
+            break;
+          case 'outboundAccountPosition':
+            console.log('outbound account position stream', data);
+            break;
+          // …handle other variants…
+          default:
+            console.log('unknown stream', data);
+            break;
+        }
+      });
+    })
+    .catch((err) => console.error(err));
+
+
+}
+subscribeWithSignature()

@@ -4,7 +4,7 @@
 export type exchanges = "bybit" | "Binance"
 
 export type Intervals = "1" | "3" | "5" | "15" | "30" | "60" | "120" | "360" | "240" | "720" | "D" | "W"
-export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" | "4h" | "6h" | "12h" | "1d" | "1w"
+export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" | "4h" | "6h" | "8h" | "12h" | "1d" | "1w"
 export interface Strategies {
   name: string
 }
@@ -50,19 +50,13 @@ export interface BollingerBand {
 
 export interface indicators {
   // bb: BollingerBand,
-  // er50: number,
-  erRange50: number
-  erRange30: number
-  erRange20: number
-  erRange75: number
-  erRange10: number
+
   er: number,
   erRange: number
   // erll: number,
   // er14: number,
   // adx: number,
   atr: number,
-  aatr: number,
   // fdi: number,
   // heikenAtr: number
   /* trend14: "long" | "short", */
@@ -77,7 +71,6 @@ export interface indicators {
   // sqzHist: number[],
   // er35: number,
   // er50: number,
-  atrPrct: number,
   ma: {
     // s: {
     //   medium: number,

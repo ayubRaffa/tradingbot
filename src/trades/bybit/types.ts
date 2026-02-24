@@ -13,7 +13,7 @@ export interface TradeValues {
   triggerPrice?: number;
   orderStatus?: orderTopic["data"][number]["orderStatus"];
   timedOut?: boolean;
-  // brokeEven?: boolean
+  highTrades?: boolean
   highestPrice?: number
   strategy?: Strategies["name"],
   exitReason?: string,

@@ -1,10 +1,10 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { AnalyzeKline } from "./kline_processor";
-import { getKey, IntervalMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
+import { getKey, IntervalToMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
 import { restClient as bybitRestClient } from "./trades/bybit/api";
 import { restClient as BinanceRestClient } from "./trades/binance/api";
 import { traderBoy } from "./alerts/telegram";
-import { OHLCT, exchanges } from "types";
+import { OHLCT, TradeBuffer, exchanges } from "types";
 import { assetStore, updateHistory } from "candles_Process";
 import { BOT_CONFIG } from "config";
 
@@ -90,30 +90,30 @@ function aggregate(candles: OHLCT[]): OHLCT {
     v: candles.reduce((s, c) => s + c.v, 0),
   };
 }
-export function onBinanceClosed1mCandle(candle1mRes) {
+export function onBinanceClosedImCandle(candleImRes) {
 
   try {
-    const candle1m = processBinanceRawKline(candle1mRes)
+    const candleIm = processBinanceRawKline(candleImRes)
 
-    if (!candle1m) return;
+    if (!candleIm) return;
 
-    // 1m candle itself
-    processCandle(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.binance, candle1m.klineData)
+    // Im candle itself
+    processCandle(candleIm.symbol, BOT_CONFIG.BASE_INTERVAL.binance, candleIm.klineData)
 
 
     // drive higher timeFrames
     for (const tf of BOT_CONFIG.BINANCE_INTERVALS) {
-      if (tf === BOT_CONFIG.INITIAL_INTERVAL.binance) continue;
-      const minutes = IntervalMinutes(tf)
-      if (!isTimeFrameClosed(candle1m.klineData.t, minutes)) continue;
-      const CandlesCount = minutes / IntervalMinutes(BOT_CONFIG.INITIAL_INTERVAL.binance)
-      const Store1m = assetStore.get(getKey(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.binance))
-      if (Store1m.length < CandlesCount) continue;
+      if (tf === BOT_CONFIG.BASE_INTERVAL.binance) continue;
+      const minutes = IntervalToMinutes(tf)
+      if (!isTimeFrameClosed(candleIm.klineData.t, minutes)) continue;
+      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.BASE_INTERVAL.binance)
+      const StoreIm = assetStore.get(getKey(candleIm.symbol, BOT_CONFIG.BASE_INTERVAL.binance))
+      if (StoreIm.length < CandlesCount) continue;
 
-      const slice = Store1m.slice(-CandlesCount);
+      const slice = StoreIm.slice(-CandlesCount);
       const tfCandle = aggregate(slice.map((e) => e.k));
 
-      processCandle(candle1m.symbol, tf, tfCandle)
+      processCandle(candleIm.symbol, tf, tfCandle)
 
     }
 
@@ -122,31 +122,30 @@ export function onBinanceClosed1mCandle(candle1mRes) {
     console.log("error at onClosed1mCandle", error)
   }
 }
-export function onBybitClosed1mCandle(candle1mRes) {
+export function onBybitClosedImCandle(candleImRes) {
 
   try {
-    const candle1m = processBybitRawKline(candle1mRes)
+    const candleIm = processBybitRawKline(candleImRes)
 
-    if (!candle1m) return;
+    if (!candleIm) return;
 
-    // 1m candle itself
-    processCandle(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.bybit, candle1m.klineData)
+    // Im candle itself
+    processCandle(candleIm.symbol, BOT_CONFIG.BASE_INTERVAL.bybit, candleIm.klineData)
 
 
     // drive higher timeFrames
     for (const tf of BOT_CONFIG.BYBIT_INTERVALS) {
-      if (tf === BOT_CONFIG.INITIAL_INTERVAL.bybit) continue;
-      const minutes = IntervalMinutes(tf)
-      if (!isTimeFrameClosed(candle1m.klineData.t, minutes)) continue;
-      const CandlesCount = minutes / IntervalMinutes(BOT_CONFIG.INITIAL_INTERVAL.binance)
+      if (tf === BOT_CONFIG.BASE_INTERVAL.bybit) continue;
+      const minutes = IntervalToMinutes(tf)
+      if (!isTimeFrameClosed(candleIm.klineData.t, minutes)) continue;
+      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.BASE_INTERVAL.binance)
+      const StoreIm = assetStore.get(getKey(candleIm.symbol, BOT_CONFIG.BASE_INTERVAL.bybit))
+      if (StoreIm.length < CandlesCount) continue;
 
-      const Store1m = assetStore.get(getKey(candle1m.symbol, BOT_CONFIG.INITIAL_INTERVAL.bybit))
-      if (Store1m.length < CandlesCount) continue;
-
-      const slice = Store1m.slice(-CandlesCount);
+      const slice = StoreIm.slice(-CandlesCount);
       const tfCandle = aggregate(slice.map((e) => e.k));
 
-      processCandle(candle1m.symbol, tf, tfCandle)
+      processCandle(candleIm.symbol, tf, tfCandle)
 
     }
 
@@ -173,9 +172,9 @@ export async function processCandle(symbol: string, closedInterval: string, klin
 
 
 export async function handleBybitOrderBook(symbol: string,
-  lastPrice: number,
-  windowPct: number,
-  side: "toBuy" | "toSell",
+  // lastPrice: number,
+  // windowPct: number,
+  // side: "toBuy" | "toSell",
 ) {
 
   try {
@@ -186,36 +185,42 @@ export async function handleBybitOrderBook(symbol: string,
       const asks = (result.a as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
       const bids = (result.b as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
 
-      //
-      const orderbook = { bids, asks };
-      const midPrice = lastPrice;
-      // const candles = assetStore.get(getKey(result.s)).map(e => e.kline)
-      // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
+      const spread = asks[0][0] - bids[0][0]
+      return spread
+      // const orderbook = { bids, asks };
+      // const midPrice = lastPrice;
+      // // const candles = assetStore.get(getKey(result.s)).map(e => e.kline)
+      // // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
 
-      const upLimit = midPrice * (1 + windowPct / 100);
-      const downLimit = midPrice * (1 - windowPct / 100);
+      // const upLimit = midPrice * (1 + windowPct / 100);
+      // const downLimit = midPrice * (1 - windowPct / 100);
 
-      let inWindow: [number, number][]
+      // let inWindow: [number, number][]
 
-      if (side === "toBuy") inWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-      else if (side === "toSell") inWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+      // if (side === "toBuy") inWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      // else if (side === "toSell") inWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
 
-      const accumulatedSizes = inWindow.reduce((a, c) => a + c[1], 0)
+      // const accumulatedSizes = inWindow.reduce((a, c) => a + c[1], 0)
 
-      //* ----------
+      // //* ----------
 
-      // upLimit = midPrice * (1 + higherWindowPct / 100);
-      // downLimit = midPrice * (1 - higherWindowPct / 100);
+      // // upLimit = midPrice * (1 + higherWindowPct / 100);
+      // // downLimit = midPrice * (1 - higherWindowPct / 100);
 
-      // const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-      // const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+      // // const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      // // const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
 
-      // const askWeighted = asksInWindow.reduce((s, l) => s + l[1] * l[0], 0);
-      // const bidWeighted = bidsInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+      // // const askWeighted = asksInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+      // // const bidWeighted = bidsInWindow.reduce((s, l) => s + l[1] * l[0], 0);
 
-      // const weightedImbalance = askWeighted + bidWeighted === 0 ? 0 : (bidWeighted - askWeighted) / (askWeighted + bidWeighted);
+      // // const weightedImbalance = askWeighted + bidWeighted === 0 ? 0 : (bidWeighted - askWeighted) / (askWeighted + bidWeighted);
 
-      return { accumulatedSizes, upLimit, downLimit }
+      // return {
+      //   accumulatedSizes,
+      //   upLimit,
+      //   downLimit,
+      //   spread
+      // }
 
     }
   } catch (error) {
@@ -223,9 +228,9 @@ export async function handleBybitOrderBook(symbol: string,
   }
 }
 export async function handleBinanceOrderBook(symbol: string,
-  lastPrice: number,
-  windowPct: number,
-  side: "toBuy" | "toSell",
+  // lastPrice: number,
+  // windowPct: number,
+  // side: "toBuy" | "toSell",
 ) {
 
   try {
@@ -236,41 +241,102 @@ export async function handleBinanceOrderBook(symbol: string,
       const asks = (result.asks as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
       const bids = (result.bids as [string, string][]).map(([p, s]) => [Number(p), Number(s)] as [number, number]);
 
+      const spread = asks[0][0] - bids[0][0]
+      return spread
       //
-      const orderbook = { bids, asks };
-      const midPrice = lastPrice;
-      // const candles = assetStore.get(getKey(result.s)).map(e => e.kline)
-      // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
+      // const orderbook = { bids, asks };
+      // const midPrice = lastPrice;
+      // // const candles = assetStore.get(getKey(result.s)).map(e => e.kline)
+      // // const avgVol = candles.slice(-10).reduce((s, c) => s + c.volume, 0) / 10;
 
-      const upLimit = midPrice * (1 + windowPct / 100);
-      const downLimit = midPrice * (1 - windowPct / 100);
+      // const upLimit = midPrice * (1 + windowPct / 100);
+      // const downLimit = midPrice * (1 - windowPct / 100);
 
-      let inWindow: [number, number][]
+      // let inWindow: [number, number][]
 
-      if (side === "toBuy") inWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-      else if (side === "toSell") inWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+      // if (side === "toBuy") inWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      // else if (side === "toSell") inWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
 
-      const accumulatedSizes = inWindow.reduce((a, c) => a + c[1], 0)
+      // const accumulatedSizes = inWindow.reduce((a, c) => a + c[1], 0)
 
-      //* ----------
+      // //* ----------
 
-      // upLimit = midPrice * (1 + higherWindowPct / 100);
-      // downLimit = midPrice * (1 - higherWindowPct / 100);
+      // // upLimit = midPrice * (1 + higherWindowPct / 100);
+      // // downLimit = midPrice * (1 - higherWindowPct / 100);
 
-      // const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
-      // const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
+      // // const asksInWindow = orderbook.asks.filter(l => l[0] > midPrice && l[0] <= upLimit);
+      // // const bidsInWindow = orderbook.bids.filter(l => l[0] < midPrice && l[0] >= downLimit);
 
-      // const askWeighted = asksInWindow.reduce((s, l) => s + l[1] * l[0], 0);
-      // const bidWeighted = bidsInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+      // // const askWeighted = asksInWindow.reduce((s, l) => s + l[1] * l[0], 0);
+      // // const bidWeighted = bidsInWindow.reduce((s, l) => s + l[1] * l[0], 0);
 
-      // const weightedImbalance = askWeighted + bidWeighted === 0 ? 0 : (bidWeighted - askWeighted) / (askWeighted + bidWeighted);
+      // // const weightedImbalance = askWeighted + bidWeighted === 0 ? 0 : (bidWeighted - askWeighted) / (askWeighted + bidWeighted);
 
-      return { accumulatedSizes, upLimit, downLimit }
+      // return { accumulatedSizes, upLimit, downLimit, spread }
 
     }
   } catch (error) {
     await traderBoy().send(`getMaxPositionSize: ${error?.message ?? error}`);
   }
+}
+
+
+export async function handleBybitPublicTrade(symbol: string, window: number = 1) {
+  // const trades = msg.data as TradeMsg[] | TradeMsg;
+  // const arr = Array.isArray(trades) ? trades : [trades];
+
+
+  const lastNMinuteTradeBuffer: TradeBuffer[] = []
+
+  const { result } = await bybitRestClient.getPublicTradingHistory({ symbol, category: "spot", limit: 200 })
+
+  const arr = result.list
+
+  for (const t of arr) {
+
+
+    const size = Number((t).size);
+    const price = Number((t).price);
+    const side = (t).side === "Buy" ? "Buy" : "Sell";
+    const ts = Number((t).time || Date.now());
+
+    // store into rolling buffer for momentum/trade ratio calculations
+    if ( /* && sizeBase >= MIN_TRADE_SIZE_BASE */ isFinite(price)) {
+      const NMinutesAgo = Date.now() - (window * 60 * 1000);
+      if (ts >= NMinutesAgo) {
+
+        lastNMinuteTradeBuffer.push({ price, side, ts, size })
+      }
+
+    }
+  }
+  let buyQuote = 0;
+  let sellQuote = 0;
+  let buyersNum: number = 0;
+  let sellersNum: number = 0;
+
+  for (const t of lastNMinuteTradeBuffer) {
+    const q = t.size * t.price;
+    if (t.side === "Buy") {
+      buyersNum++
+      buyQuote += q;
+    }
+    else {
+      sellersNum++
+      sellQuote += q;
+    }
+  }
+  const totalQuote = buyQuote + sellQuote;
+  const buyRatio = totalQuote > 0 ? buyQuote / totalQuote : 0;
+
+  // const Score = analyzeSpikeNature(lastNMinuteTradeBuffer, openTs)
+
+
+  return { buyRatio, buyersNum, sellersNum }
+  // await sleep(2000)
+
+
+
 }
 
 

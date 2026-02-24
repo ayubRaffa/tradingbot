@@ -1,12 +1,17 @@
 import { BOT_CONFIG } from "./config";
 import {
   calculateATR_Wilders,
+  calculateEfficiencyRatio,
+  createTripleKAMAState,
+  getEMA,
+  nextTripleKAMA,
+  rangeEfficiencyRatio,
   toHeikenAshy,
 
 } from "./indicators";
 import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
 
-const { INDICATORS: { EMA, ERl, erRange, ERsss, ERxs, ERxxs, KAMA }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
+const { INDICATORS: { EMA, KAMA, ER }, INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP } = BOT_CONFIG
 
 export const assetStore = new Map<string, InstrumentsState[]>();
 
@@ -54,60 +59,45 @@ export function updateHistory(
 
 
 
-  if (history.length >= INDICATORS_AVAILABLE_AT && !options?.omitIndicators) {
-    const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
+  // if (history.length >= INDICATORS_AVAILABLE_AT && !options?.omitIndicators) {
+  //   const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
-    // const { c, h, l, o } = kline
-    // const { kama1, kama2, kama3 } = nextTripleKAMA(key, kline.c);
-    // const closes = klinesHistory.map((e) => e.c)
-    const atr = calculateATR_Wilders(klinesHistory)
+  //   const { c, h, l, o } = kline
+  //   const { kama1, kama2, kama3 } = nextTripleKAMA(key, (c + h + l + o) / 4);
+  //   const closes = klinesHistory.map((e) => e.c)
+  //   const atr = calculateATR_Wilders(klinesHistory)
 
 
 
-    history.push({
-      k: kline,
-      // ha: toHeikenAshy(klinesHistory),
-      inds: {
-        // bb: computeBollingerBand(closes, BB.LENGTH, BB.STD),
-        // atrPrct: calculateATRPercentile(history.map((e) => e?.inds?.atr).filter((e) => e).slice(-20, -1), atr),
-        // er: calculateEfficiencyRatio(closes, ER),
-        // ers: calculateEfficiencyRatio(closes, ERs),
-        // erxs: calculateEfficiencyRatio(closes, ERxs),
-        // erxxs: calculateEfficiencyRatio(closes, ERxxs),
-        // ersss: calculateEfficiencyRatio(closes, ERsss),
-        // erss: calculateEfficiencyRatio(closes, ERss),
-        // erm: calculateEfficiencyRatio(closes, ERm),
-        // erl: calculateEfficiencyRatio(closes, ERl),
-        // erll: calculateEfficiencyRatio(closes, ERll),
-        atr,
-        // erRange30: rangeEfficiencyRatio(klinesHistory, 30),
-        // erRange20: rangeEfficiencyRatio(klinesHistory, 20),
-        // erRange10: rangeEfficiencyRatio(klinesHistory, 10),
-        // erRange50: rangeEfficiencyRatio(klinesHistory, 50),
-        // erRange75: rangeEfficiencyRatio(klinesHistory, 75),
-        // aatr: calculateATR_Wilders(klinesHistory.filter((e) => e.h - e.l)) || atr,
-        // ma: {
-        //   e: {
-        //     s: getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s),
-        //     // m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
-        //     // l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
-        //   },
-        //   // ka: {
-        //   //   l: kama3,
-        //   //   m: kama2,
-        //   //   s: kama1
-        //   // },
-        // },
-      }
-    });
-  } else {
-    const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
+  //   history.push({
+  //     k: kline,
+  //     ha: toHeikenAshy(klinesHistory),
+  //     inds: {
+  //       er: calculateEfficiencyRatio(closes, ER),
+  //       erRange: rangeEfficiencyRatio(klinesHistory, 30),
+  //       atr,
+  //       ma: {
+  //         e: {
+  //           s: getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s),
+  //           // m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
+  //           // l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
+  //         },
+  //         ka: {
+  //           l: kama3,
+  //           m: kama2,
+  //           s: kama1
+  //         },
+  //       },
+  //     }
+  //   });
+  // } else {
+  const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
-    history.push({
-      k: kline,
-      ha: toHeikenAshy(klinesHistory),
-    });
-  }
+  history.push({
+    k: kline,
+    ha: toHeikenAshy(klinesHistory),
+  });
+  // }
 
   if (!options?.backTest) {
     assetStore.set(key, history.slice(-INDICATORS_MAX_LOOkUP - INDICATORS_AVAILABLE_AT));

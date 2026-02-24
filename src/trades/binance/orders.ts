@@ -25,7 +25,7 @@ export function prepareOrder(symbol: string, options: {
     price = +adjustValue(options.rawPrice, tickSize, quotePrecision)
   }
   if (options.SlRawPrice) {
-    slPrice = +adjustValue(options.SlRawPrice, tickSize, quotePrecision, "ceil")
+    slPrice = +adjustValue(options.SlRawPrice, tickSize, quotePrecision, "floor")
     // console.log("🚀 ~ ceil ~ slPrice:", slPrice)
     console.log("floor sl", +adjustValue(options.SlRawPrice, tickSize, quotePrecision))
   }
@@ -58,7 +58,7 @@ export default {
         undefined,
         {
           quoteOrderQty: quoteOrderQty,
-          newClientOrderId: `${params.key}.buy.${(Date.now() / 1_000).toFixed(0)}`.replace(
+          newClientOrderId: `${params.key}.buy.${(Date.now() / 10_000).toFixed(0)}`.replace(
             /\./g, "_"),
           // timeInForce: "IOC",
         }
@@ -125,22 +125,26 @@ export default {
       await traderBoy().send(`error: oco:${error?.message}  ${params.key}, tp ${tpPrice}, sl:${slPrice}, qty${qty}`)
     }
   },
-  /*  placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {
+  placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {
     try {
       const symbol = getSymbol(params.key)
 
-      const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
+      const { price, qty } = prepareOrder(symbol, {
+        rawPrice: params.triggerPrice,
+        rawQty: params.quantity,
+        // tpRawPrice:params.triggerPrice
+      })
       // console.log("🚀 ~ params.quantity:", params.quantity)
       // console.log("🚀 ~ qty:", qty)
 
       const order = await new Binance(BinanceWsOptions).order(
-        "TAKE_PROFIT",
+        "LIMIT",
         "SELL",
         symbol,
         qty,
-        undefined,
+        price,
         {
-          stopPrice: price,
+          // stopPrice: price,
           newClientOrderId: params.orderLinkId.replace(
             /\./g, "_"),
         }
@@ -151,17 +155,21 @@ export default {
 
     } catch (error) {
       console.error('Error placeTakeProfit:', error);
-      await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
+      await traderBoy().send(`error binance: placeTakeProfit:  ${JSON.stringify(error)}`)
     }
   },
+
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
     try {
       const symbol = getSymbol(params.key)
-      const { price, qty } = prepareOrder(symbol, params.triggerPrice, params.quantity)
-
+      const { price, qty } = prepareOrder(symbol, {
+        rawPrice: params.triggerPrice,
+        rawQty: params.quantity,
+        // tpRawPrice:params.triggerPrice
+      })
       const order = await new Binance(BinanceWsOptions).order(
-        //@ts-expect-error nothing matters
-        "STOP_LOSS",
+        // @ts - expect - error nothing matters
+        "STOP",
         "SELL",
         symbol,
         qty,
@@ -180,7 +188,7 @@ export default {
       console.error(`place sl error: ${error}`);
       await traderBoy().send(`error: placeStopLoss,  ${error.retMsg}}`)
     }
-  }, */
+  },
   cancelOrder: async function (params: { key: string, sellOrderLinkId: string }) {
     if (!params.sellOrderLinkId) return null
     try {
@@ -197,7 +205,7 @@ export default {
       if (!order?.orderId) throw order
       return order.orderId
     } catch (error) {
-      console.error(`cancel order error: ${error.retMsg}`);
+      console.warn(`cancel order error: ${error.retMsg}`);
 
     }
   },

@@ -5,27 +5,30 @@
 export const TRADE_CONF = {
   // RISK_CAPITAL: 0.025,
   TP_MULTIPLIER: .2,
-  SL_MULTIPLIER: 5,
-  MAX_LOST_PER_TRADE_PCT: 0.1,
-  MIN_LOST_PER_TRADE_PCT: 0.008,
+  SL_MULTIPLIER: 2,
+  // MAX_LOST_PER_TRADE_PCT: 0.1,
+  // MIN_LOST_PER_TRADE_PCT: 0.008,
   EXCHANGE_FEE: 0.002,
-  MAX_POSITION_HOLD: 1000 * 60 * 60 * 5,
-  TIMEOUT_CANDLE_COUNT: 3,
-  MIN_SIZE: 2,//2 usdt
-  MAX_SIZE: 100,// usdt
+  // MAX_POSITION_HOLD: 1000 * 60 * 4,
+  TIMEOUT_CANDLE_COUNT: 50,
+  MIN_SIZE: 5.01,// usdt
+  MAX_SIZE: 100,
 } as const
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 1,
   MAX_MONITORED_SYMBOLS: 1000,
-  BYBIT_INTERVALS: [ /*'1', '3', '5', */ '15', '30', '60', '120', '240', '360', '720', /* 'D' */],
-  BINANCE_INTERVALS: [ /*'1m', '3m', '5m ', */ '15m', '30m', '1h', '2h', '4h', '6h', '12h', /* '1d' */],
-  INITIAL_INTERVAL: { bybit: '15', binance: '15m' },
-  BACK_TEST_INTERVAL: "60",
-  LIMIT_HISTORY: 15,
-  INDICATORS_AVAILABLE_AT: 12,
+  // BYBIT_INTERVALS: ['5', '15', '30', '60', '120', '240', '360'],
+  // BINANCE_INTERVALS: ['5m', '15m', '30m', '1h', '2h', '4h', '6h'],
+  BYBIT_INTERVALS: ['15', '30', '60', '120', '240', '360', '720', 'D'],
+  BINANCE_INTERVALS: ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d'],
+  BASE_INTERVAL: { bybit: '15', binance: '15m' },
+  BACK_TEST_INTERVAL: "2h",
+  LIMIT_HISTORY: 102,
+  INDICATORS_AVAILABLE_AT: 96,
   INDICATORS_MAX_LOOkUP: 5,
   INDICATORS: {
+    ER: 30,
     EMA: {
       LONG: 35,
       MEDIUM: 20,
@@ -64,9 +67,8 @@ export const BINANCE_INTERVALS = [
   '1M'
 ]
 
-
 const BinanceApi =
-  process.env.TRADING_MODE === "LIVE"
+  process.env.MODE === "LIVE"
     ? {
       demoTrading: false,
       api_key: process.env.BINANCE_LIVE_KEY,
@@ -78,6 +80,13 @@ const BinanceApi =
       api_secret: process.env.BINANCE_DEMO_SECRET,
     };
 
+export const configurationWebsocketAPI = {
+  apiKey: BinanceApi.api_key,
+  apiSecret: BinanceApi.api_secret,  // For HMAC, or use privateKey for RSA/Ed25519
+  wsURL: !BinanceApi.demoTrading ? "wss://ws-api.binance.com/ws-api/v3" : "wss://demo-ws-api.binance.com/ws-api/v3",
+};
+
+
 export const BinanceWsOptions = {
   APIKEY: BinanceApi.api_key,
   APISECRET: BinanceApi.api_secret,
@@ -85,7 +94,7 @@ export const BinanceWsOptions = {
 }
 
 const BybitApi =
-  process.env.TRADING_MODE === "LIVE"
+  process.env.MODE === "LIVE"
     ? {
       demoTrading: false,
       key: process.env.BYBIT_LIVE_KEY,

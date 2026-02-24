@@ -1,6 +1,6 @@
 import { traderBoy } from "alerts/telegram"
 import { InstrumentsState, strategyReturn } from "types"
-import { HTFConfirm } from "./base"
+import { getInterval, IntervalToMinutes } from "utils"
 
 export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]): strategyReturn {
 
@@ -10,28 +10,41 @@ export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]
 
     const [lastHistory] = candlesHistory.slice(-1)
 
+    const minutes = IntervalToMinutes(getInterval(key))
 
-    if (Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.1)
-      match = { s: "-15" }
+    const priceChange = (lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o
 
-    //     if (
-    //       Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o >= 0.1
-    //       && Math.abs(lastHistory.k.c - lastHistory.k.o) > Math.abs(secondHistory.k.c - secondHistory.k.o) * 200
-    //       && Math.abs(secondHistory.k.c - secondHistory.k.o) > 0
-    //       // && (secondHistory.k.c - secondHistory.k.o) * 1.1 >= secondHistory.inds.atr
-    //     ) {
-    //       traderBoy().send(`
-    //         ${key}
-    //         time: ${new Date(lastHistory.k.t)}
-    // 🚀 ~ HighATR_Strategy ~ lastHistory.k.c:  ${lastHistory.k.c}
-    // 🚀 ~ HighATR_Strategy ~ lastHistory.k.o:  ${lastHistory.k.o}
-    // 🚀 ~ HighATR_Strategy ~ secondHistory.k.c:  ${secondHistory.k.c}
-    // 🚀 ~ HighATR_Strategy ~ secondHistory.k.o:  ${secondHistory.k.o}
-    // atr:  ${lastHistory.inds.atr}
-    //         `)
 
-    //       match = { s: "*250" }
-    //     }
+    const threshold = minutes < 60
+      ? .25
+      : minutes < 720
+        ? .3
+        : .35
+
+
+
+    if (priceChange <= -threshold
+      && !candlesHistory.slice(-50, -1).find((e) => e.k.v * 2 >= lastHistory.k.v)
+    )
+      match = { s: `${-threshold}_50-2` }
+
+
+    if (priceChange <= -threshold
+      && (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l)
+      match = { s: `${-threshold}_*1` }
+
+
+    /* //* ----- ! ----- */
+
+    
+    const threshold2 = .5
+    const priceChangeProxy = (lastHistory.k.l - lastHistory.k.o) / lastHistory.k.o
+
+    if (priceChangeProxy < -threshold2
+      && priceChange <= -threshold2 * .2
+
+    )
+      match = { s: `${-threshold2}_Proxy` }
 
 
     return match

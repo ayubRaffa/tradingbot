@@ -316,13 +316,13 @@ export function MaxTp(i: number) {
     case 15:
       return 0.06
     default:
-      return 0.1
+      return 0.06
       break;
   }
 }
 
 
-export function IntervalMinutes(i: string): number {
+export function IntervalToMinutes(i: string): number {
   return {
     //binance
     "1m": 1,
@@ -334,6 +334,7 @@ export function IntervalMinutes(i: string): number {
     "2h": 120,
     "4h": 240,
     "6h": 360,
+    "8h": 480,
     "12h": 720,
     "1d": 60 * 24,
     "1w": 60 * 24 * 7,
@@ -352,3 +353,6 @@ export function IntervalMinutes(i: string): number {
     "W": 60 * 24 * 7
   }[i]
 }
+
+
+

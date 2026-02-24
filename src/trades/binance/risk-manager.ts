@@ -2,7 +2,7 @@
 import { traderBoy } from "alerts/telegram";
 import { TradeValues } from "./types";
 import orders from "./orders";
-import { getInterval, getSymbol, IntervalMinutes, sizeDivider } from "utils";
+import { getInterval, getSymbol, IntervalToMinutes, sizeDivider } from "utils";
 import { assetStore } from "candles_Process";
 import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "trades/binance/api";
 import Binance from 'node-binance-api';
@@ -41,7 +41,7 @@ export const trade = (key: string) => {
           orderStatus: "idle"
         })
 
-        const size = await decideSize(IntervalMinutes(interval) * 1000 * 60);
+        const size = await decideSize(IntervalToMinutes(interval) * 1000 * 60);
         if (!size)
           return tradesState.delete(key)
 
@@ -58,7 +58,7 @@ export const trade = (key: string) => {
         })
 
 
-        if (interval !== BOT_CONFIG.INITIAL_INTERVAL.binance)
+        if (interval !== BOT_CONFIG.BASE_INTERVAL.binance)
           subscribeToKlinesBinance([symbol], interval)
 
         setTimeout(() => {
@@ -90,15 +90,15 @@ export const trade = (key: string) => {
           return
         }
 
-        if (interval !== BOT_CONFIG.INITIAL_INTERVAL.binance)
+        if (interval !== BOT_CONFIG.BASE_INTERVAL.binance)
           unsubscribeFromKlinesBinance([symbol], interval)
 
 
         await Promise.all([
-          orders.cancelOrder({
-            key,
-            sellOrderLinkId: tradeState.orderLinkId_sl
-          }),
+          // orders.cancelOrder({
+          //   key,
+          //   sellOrderLinkId: tradeState.orderLinkId_sl
+          // }),
           orders.cancelOrder({
             key,
             sellOrderLinkId: tradeState.orderLinkId_tp
@@ -111,9 +111,11 @@ export const trade = (key: string) => {
           })
 
         const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
+        traderBoy().send(`exit: ${reason}
+          minutes: ${(Date.now() - tradeState.createTime) / (1000 * 60)}
+          `);
 
         tradesState.delete(key);
-        traderBoy().send(`exit: ${reason}, ${tradeState.strategy}`);
       }
     }
   } catch (error) {

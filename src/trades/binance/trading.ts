@@ -2,58 +2,144 @@ import {
   trade,
   tradesState,
 } from "./risk-manager";
-import { getKey, getKeySects, getMinutes, IntervalMinutes, MaxTp } from "../../utils";
+import { getKey, getKeySects, IntervalToMinutes, MaxTp } from "../../utils";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
-import { handleBinanceOrderBook } from "Handlers";
+// import { handleBinanceOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
-import Binance from 'node-binance-api';
-import { BinanceWsOptions, BOT_CONFIG, TRADE_CONF } from "config";
+import { BinanceWsOptions, BOT_CONFIG, configurationWebsocketAPI, TRADE_CONF } from "config";
 import { Strategies } from "types";
 import { CalculateSL_TP } from "trades/sl_tp";
 
 
+import { Spot, SpotWebsocketAPI } from '@binance/spot';
+import { handleBinanceOrderBook } from "Handlers";
 
-export const initializePrivateWebSocket = () => {
-  try {
-    new Binance(BinanceWsOptions)
-      .websockets
-      .userData(
-        () => { },
-        () => { },
-        (e) => {
-          if (e.S === "SELL") {
-            // console.log("execution Callback", e)
 
-            const k = getKeySects(e.c.replace(/_/g, "."))
-            const key = getKey(k.symbol, k.interval)
-            if (e.X === "FILLED")
-              trade(key)
-                .Kill({
-                  // sellValue: +cumExecValue,
-                  // price: +avgPrice,
-                  ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
-                });
-            // else
-            //   traderBoy().send(`e.x !== filled:
-            //                         ${key}
-            //                         data: ${JSON.stringify(e)}`)
-          }
-        },
-        (e) => {
-          console.log("🚀 ~ subscribed callback ~ e:")
+// export const PrivateWsClient = new Spot({
+//   configurationWebsocketAPI: {
+//     ...configurationWebsocketAPI,
+//     // mode: "single"
+//   }
+// });
 
-        },
-        (e) => {
-          // console.log("list status Callback", e)
-        }
-      )
+// export async function subscribeWithSignature() {
 
-  } catch (error) {
-    console.log("🚀 ~ initializePrivateWebSocket ~ error:", error)
 
-  }
-}
+
+//   const client = new Spot({
+//     configurationWebsocketAPI: {
+//       apiKey: "Aa5eM23WwIeqF6S922BXKtc3Yy77NC8SJAbXjtDZhULSfjmq8T8leKYZ9UkCTLd5",
+//       apiSecret: "3tM6CQcpKm9iXgdoikmzndNBUNKMwVOJJ8QflZ9bkcpzY4KMu41141TkT3EWOtTJ",
+//       wsURL: "wss://demo-ws-api.binance.com/ws-api/v3",
+//       // privateKey: "3tM6CQcpKm9iXgdoikmzndNBUNKMwVOJJ8QflZ9bkcpzY4KMu41141TkT3EWOtTJ"
+//     }
+//   });
+
+//   client.websocketAPI
+//     .connect()
+//     .then((connection) => connection.sessionLogon().then(() => connection))
+//     .then((connection) => connection.userDataStreamSubscribe())
+//     .then(({ stream }) => {
+//       stream.on('message', (data) => {
+//         switch (data.e) {
+//           case 'balanceUpdate':
+//             console.log('balance update stream', data);
+//             break;
+//           case 'outboundAccountPosition':
+//             console.log('outbound account position stream', data);
+//             break;
+//           // …handle other variants…
+//           default:
+//             console.log('unknown stream', data);
+//             break;
+//         }
+//       });
+//     })
+//     .catch((err) => console.error(err));
+
+// }
+// subscribeWithSignature()
+// export const initializePrivateWebSocket = () => {
+//   try {
+//     console.log("🚀 ~ initializePrivateWebSocket ~ BinanceWsOptions:", BinanceWsOptions)
+// new Binance(BinanceWsOptions)
+//   .websockets
+//   .subscribe(
+//     "userDataStream",
+//     (e) => {
+//       console.log("🚀 ~ initializePrivateWebSocket ~ e:", e)
+//       if (e.S === "SELL") {
+//         // console.log("execution Callback", e)
+
+//         const k = getKeySects(e.c.replace(/_/g, "."))
+//         const key = getKey(k.symbol, k.interval)
+//         if (e.X === "FILLED")
+//           trade(key)
+//             .Kill({
+//               // sellValue: +cumExecValue,
+//               // price: +avgPrice,
+//               ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
+//             });
+//         // else
+//         //   traderBoy().send(`e.x !== filled:
+//         //                         ${key}
+//         //                         data: ${JSON.stringify(e)}`)
+//       }
+//     },
+//     (e) => {
+//       console.log("🚀 ~ subscribed callback ~ e:", e)
+
+//     },
+//     (e) => {
+//       // console.log("list status Callback", e)
+//     }
+//   )
+//     createBinanceUserStream({
+//       apiKey: process.env.BINANCE_DEMO_KEY!,
+//       apiSecret: process.env.BINANCE_DEMO_SECRET!,
+//       environment: "demo",
+
+//       onEvent: (event) => {
+//         console.log("USER EVENT:", event);
+
+//         if (event.e === "executionReport" && event.X === "FILLED") {
+//           console.log("Order filled:", event.s);
+//         }
+//       },
+//     });
+//   } catch (error) {
+//     console.log("🚀 ~ initializePrivateWebSocket ~ error:", error)
+
+//   }
+
+//   // const c = new WebsocketClient({
+//   //   api_key: "1h69oT0JpYYJ3RsWHDMvTMNUWEEiZNfsxgWI7bnI2CA0gOeZmWk1ghFYHf28mIht",
+//   //   api_secret: "J49X7VwdNTumrJVHeyVx2hmku4C0ibBPR7qtzi5jMe2PllMlIMQ8mpVOGhX5zJn6",
+//   //   demoTrading: true,
+//   // })
+//   // c.on('message', (data) => {
+//   //   console.log('raw message received ', JSON.stringify(data, null, 2));
+//   // });
+//   // c.on('open', (data) => {
+//   //   console.log('connection opened open:', data.wsKey, data.wsUrl);
+//   // });
+//   // // receive notification when a ws connection is reconnecting automatically
+//   // c.on('reconnecting', (data) => {
+//   //   console.log('ws automatically reconnecting.... ', data?.wsKey);
+//   // });
+
+//   // // receive notification that a reconnection completed successfully (e.g use REST to check for missing data)
+//   // c.on('reconnected', (data) => {
+//   //   console.log('ws has reconnected ', data?.wsKey);
+//   // });
+
+//   // // Recommended: receive error events (e.g. first reconnection failed)
+//   // c.on('exception', (data) => {
+//   //   console.log('ws saw error ', data?.wsKey);
+//   // });
+//   // c.subscribeSpotUserDataStream();
+// }
 
 export async function handleBinanceTickers(res) {
   if (!tradesState.has(getKey(res.s, res.k.i))) return;
@@ -76,27 +162,32 @@ export async function handleBinanceTickers(res) {
 
 
   if (state.orderStatus === "Unfilled") {
-    const [{ inds, k }] = assetStore.get(key).slice(-1);
+    // const [{ k, inds }] = assetStore.get(key).slice(-1);
     //* liquidity checks
-    traderBoy().send(`unfilled state ${key}`)
-    const { accumulatedSizes } = await handleBinanceOrderBook(
+    // traderBoy().send(`unfilled state ${key}`)
+    const spread = await handleBinanceOrderBook(
       symbol,
-      lastPrice,
-      (inds.atr / k.c) * 200,
-      "toBuy",
+      // lastPrice,
+      // (Math.abs(k.c - k.o) || inds.atr / k.o) * 100,
+      // "toBuy",
     )
-    console.log("🚀 ~ handleBinanceTickers ~ accumulatedSizes:", accumulatedSizes)
 
-    const qty = Math.min(accumulatedSizes * lastPrice, state.size);
+    traderBoy().send(`${key} : ${spread} ${spread / lastPrice * 100}%`)
 
-    if (qty < TRADE_CONF.MIN_SIZE)
-      return trade(key).Kill({
-        exitReason: `
-          ${key}
-          low liquidity size:${state.size * lastPrice}
-           accumulatedSizesValue:${accumulatedSizes * lastPrice} `
+    if (spread / lastPrice > 0.0005)
+      trade(key).Kill({
+        exitReason: `${key} : wide spread ${spread} ${spread / lastPrice * 100}%`
       })
-    console.count("unfilled")
+
+    const qty = state.size //Math.min(accumulatedSizes * lastPrice, state.size);
+
+    // if (qty < TRADE_CONF.MIN_SIZE)
+    //   return trade(key).Kill({
+    //     exitReason: `
+    //       ${key}
+    //       low liquidity size:${state.size * lastPrice}
+    //        accumulatedSizesValue:${accumulatedSizes * lastPrice} `
+    //   })
     trade(key).update({
       orderStatus: "Waiting",
       size: qty
@@ -108,14 +199,11 @@ export async function handleBinanceTickers(res) {
 
     if (!order) return
     const ke = getKeySects(order.clientOrderId.replace(/_/g, "."))
-    traderBoy().send(`executed, ${order.clientOrderId}`)
 
     const fee = order.fills.reduce(
       (sum, f) => sum + Number(f.commission),
       0
     )
-    console.log("🚀 ~ handleBinanceTickers ~ fee:", fee)
-    console.log("🚀 ~ handleBinanceTickers ~ order.executedQty:", order.executedQty)
     // todo const sellingQty = order.fills[0].commissionAsset ==="BNB"
     trade(getKey(ke.symbol, ke.interval))
       .update({
@@ -130,6 +218,7 @@ export async function handleBinanceTickers(res) {
   }
 
   else if (state.orderStatus === "Filled") {
+    //todo toggle stop loss on and off
     const history = assetStore.get(key);
     const { k } = history[history.length - 1]
     const { SL, TP } = CalculateSL_TP(symbol, "binance", state.triggerPrice, k.c, k.o)
@@ -147,16 +236,23 @@ export async function handleBinanceTickers(res) {
     const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
     const orderLinkId_oco = `${key}.oco.${(Date.now() / 1_000).toFixed(0)}`
 
-    orders.placeOCO({
+    // orders.placeOCO({
+    //   key,
+    //   quantity: state.sellingQty,
+    //   orderLinkId_Tp: orderLinkId_tp,
+    //   orderLinkId_Sl: orderLinkId_sl,
+    //   slPrice: SL,
+    //   tpPrice: TP,
+    //   listClientOrderId: orderLinkId_oco
+    // })
+
+
+    orders.placeTakeProfit({
       key,
       quantity: state.sellingQty,
-      orderLinkId_Tp: orderLinkId_tp,
-      orderLinkId_Sl: orderLinkId_sl,
-      slPrice: SL,
-      tpPrice: TP,
-      listClientOrderId: orderLinkId_oco
+      orderLinkId: state.orderLinkId_tp,
+      triggerPrice: state.TP
     })
-
     trade(key).update({
       orderStatus: "Untriggered",
       orderLinkId_sl,
@@ -170,19 +266,34 @@ export async function handleBinanceTickers(res) {
 
   else if (state.orderStatus === "Untriggered") {
 
-    if ((lastPrice - state.triggerPrice) / state.triggerPrice >= MaxTp(IntervalMinutes(interval))) {
+    // if ((lastPrice - state.triggerPrice) / state.triggerPrice >= MaxTp(IntervalToMinutes(interval))) {
+    //   trade(key).Kill({
+    //     exitTrade: true,
+    //     exitReason: `profit > MaxTp , ${MaxTp(IntervalToMinutes(interval))}: ${key}`
+    //   })
+    // }
+
+    if (lastPrice < state.SL) {
+      orders.placeStopLoss({
+        key,
+        quantity: state.sellingQty,
+        orderLinkId: state.orderLinkId_sl,
+        triggerPrice: state.SL
+      })
+
       trade(key).Kill({
-        exitTrade: true,
-        exitReason: `profit > MaxTp , ${MaxTp(IntervalMinutes(interval))}: ${key}`
+        // exitTrade: true,
+        exitReason: `take profit hit ,lastPrice: ${lastPrice} sl: ${state.TP} : ${key}`
       })
     }
 
-
     if (
-      !state.timedOut &&
-      state.createTime + TRADE_CONF.MAX_POSITION_HOLD < Date.now()
+      state.createTime + TRADE_CONF.TIMEOUT_CANDLE_COUNT * 60 * 1000 * IntervalToMinutes(interval) < Date.now()
     ) {
-      traderBoy().send(`timedOut ${key}`)
+      trade(key).Kill({
+        exitTrade: true,
+        exitReason: `timedOut ${key}`
+      })
     }
   }
 

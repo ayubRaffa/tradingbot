@@ -73,7 +73,7 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
       lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
       lastHighFrameCandle.ha.c > lastHistory.k.c + lastHistory.inds.atr * 4) {
       FilterThreePassed++
-      return { s: `${name}_H4`, HTF_atr: lastHighFrameCandle.inds.atr }
+      return { s: `${name}_H4` }
     }
     // if (
     //   lastHighFrameCandle.ha.c > lastHighFrameCandle.ha.o &&
@@ -83,6 +83,36 @@ export async function HTFConfirm(name: string, key: string, lastHistory: Instrum
 
 
   }
+  return null
+
+}
+export async function LTFConfirm(name: string, key: string): Promise<strategyReturn> {
+  FilterOnePassed++
+  const { interval, symbol } = getKeySects(key)
+
+  const isBinance = BINANCE_INTERVALS.includes(interval)
+
+  const { medium } = intervals[interval]
+  const options = {
+    symbols: [symbol],
+    interval: medium,
+    UnConfirmed: true,
+    limit: 50,
+    // omitIndicators: true,
+    tag: "temp",
+    // debug: true
+  }
+  if (isBinance) await GetBinanceKlineHistory(options)
+  else await GetBybitKlineHistory(options)
+
+  const [lastMediumFrameCandle] = assetStore
+    .get(getKey(symbol, medium, "temp"))
+    .slice(-1)
+  assetStore.delete(getKey(symbol, medium, "temp"))
+
+
+
+
   return null
 
 }

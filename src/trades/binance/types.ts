@@ -16,6 +16,7 @@ export interface TradeValues {
   // brokeEven?: boolean
   highestPrice?: number
   strategy?: Strategies["name"],
+  ratio?: string
   exitReason?: string,
   note?: string,
   orderLinkId_tp?: string,

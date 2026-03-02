@@ -172,11 +172,13 @@ export async function handleBinanceTickers(res) {
       // "toBuy",
     )
 
-    traderBoy().send(`${key} : ${spread} ${spread / lastPrice * 100}%`)
+    traderBoy().send(`${key} :
+      spread ${spread}
+      prt ${(spread / lastPrice * 100).toFixed(5)}%`)
 
-    if (spread / lastPrice > 0.0005)
-      trade(key).Kill({
-        exitReason: `${key} : wide spread ${spread} ${spread / lastPrice * 100}%`
+    if (spread / lastPrice > 0.0025)
+      return trade(key).Kill({
+        exitReason: `${key} : wide spread `
       })
 
     const qty = state.size //Math.min(accumulatedSizes * lastPrice, state.size);
@@ -221,7 +223,14 @@ export async function handleBinanceTickers(res) {
     //todo toggle stop loss on and off
     const history = assetStore.get(key);
     const { k } = history[history.length - 1]
-    const { SL, TP } = CalculateSL_TP(symbol, "binance", state.triggerPrice, k.c, k.o)
+    const { SL, TP } = CalculateSL_TP(
+      symbol,
+      "binance",
+      state.triggerPrice,
+      k.c,
+      k.o,
+      state.ratio
+    )
 
 
     traderBoy().send(`
@@ -247,12 +256,7 @@ export async function handleBinanceTickers(res) {
     // })
 
 
-    orders.placeTakeProfit({
-      key,
-      quantity: state.sellingQty,
-      orderLinkId: state.orderLinkId_tp,
-      triggerPrice: state.TP
-    })
+
     trade(key).update({
       orderStatus: "Untriggered",
       orderLinkId_sl,
@@ -283,7 +287,19 @@ export async function handleBinanceTickers(res) {
 
       trade(key).Kill({
         // exitTrade: true,
-        exitReason: `take profit hit ,lastPrice: ${lastPrice} sl: ${state.TP} : ${key}`
+        exitReason: `stop loss ,lastPrice: ${lastPrice} sl: ${state.SL} : ${key}`
+      })
+    }
+    if (lastPrice >= state.TP) {
+      orders.placeTakeProfit({
+        key,
+        quantity: state.sellingQty,
+        orderLinkId: state.orderLinkId_tp,
+        triggerPrice: state.TP
+      })
+      trade(key).Kill({
+        // exitTrade: true,
+        exitReason: `take profit hit ,lastPrice: ${lastPrice} tp: ${state.TP} : ${key}`
       })
     }
 
@@ -317,8 +333,8 @@ export async function killAllTrades() {
 export async function TradeAtBinance(
   key: string,
   strategy: Strategies["name"],
-  // HTF_atr: number
+  ratio: string
 ) {
-  await trade(key).create(strategy)
+  await trade(key).create(strategy, ratio)
 }
 

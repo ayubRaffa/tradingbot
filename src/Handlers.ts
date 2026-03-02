@@ -156,12 +156,10 @@ export function onBybitClosedImCandle(candleImRes) {
 }
 
 export async function processCandle(symbol: string, closedInterval: string, kline: OHLCT) {
-  // const closedInterval = processKlineRawData(res)
-  // if (!closedInterval) return;
+
   updateHistory(getKey(symbol, closedInterval), kline)
 
   if (!is.includes(closedInterval)) is.push(closedInterval)
-
 
   resetTimeout((1_000), () => {
     AnalyzeKline(is)

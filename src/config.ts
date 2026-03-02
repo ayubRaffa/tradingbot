@@ -4,8 +4,8 @@
 
 export const TRADE_CONF = {
   // RISK_CAPITAL: 0.025,
-  TP_MULTIPLIER: .2,
-  SL_MULTIPLIER: 2,
+  TP_MULTIPLIER: .35,
+  SL_MULTIPLIER: 1,
   // MAX_LOST_PER_TRADE_PCT: 0.1,
   // MIN_LOST_PER_TRADE_PCT: 0.008,
   EXCHANGE_FEE: 0.002,
@@ -23,16 +23,16 @@ export const BOT_CONFIG = {
   BYBIT_INTERVALS: ['15', '30', '60', '120', '240', '360', '720', 'D'],
   BINANCE_INTERVALS: ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d'],
   BASE_INTERVAL: { bybit: '15', binance: '15m' },
-  BACK_TEST_INTERVAL: "2h",
-  LIMIT_HISTORY: 102,
-  INDICATORS_AVAILABLE_AT: 96,
+  BACK_TEST_INTERVAL: "60",
+  LIMIT_HISTORY: 100,
+  INDICATORS_AVAILABLE_AT: 95,
   INDICATORS_MAX_LOOkUP: 5,
   INDICATORS: {
-    ER: 30,
+    ER: 33,
     EMA: {
-      LONG: 35,
-      MEDIUM: 20,
-      SHORT: 7
+      LONG: 8,
+      MEDIUM: 11,
+      SHORT: 5
     },
     KAMA: {
       LONG: { FAST: 2, SLOW: 30, LENGTH: 100 },

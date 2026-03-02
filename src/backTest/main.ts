@@ -124,25 +124,22 @@ async function startBackTesting(nextMin: number, slice: string) {
     if (Candidates.length) {
         Candidates.map(c => {
 
-
-            // computeResults(c, subjectIndexStart, {
-            //     TP: .1,
-            //     xPercent: 2.5
-            // })
-            computeResults(c, subjectIndexStart, {
-                TP: .5,
-                xPercent: 5
-            })
             computeResults(c, subjectIndexStart, {
                 TP: 1,
-                xPercent: 2
+                xPercent: .1
             })
-
             computeResults(c, subjectIndexStart, {
-                TP: .5,
+                TP: 2,
+                xPercent: .5
+            })
+            computeResults(c, subjectIndexStart, {
+                TP: 2,
                 xPercent: 1
             })
-
+            computeResults(c, subjectIndexStart, {
+                TP: 3,
+                xPercent: 1
+            })
         })
     }
     Candidates.length = 0
@@ -174,12 +171,14 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     }
 
     const history = entries.find(e => e[0] === getKey(candidate.symbol, BACK_TEST_INTERVAL))[1]
-    const futureCandles = history.slice(subjectIndexStart)
+
+
+    const futureCandles = history.slice(subjectIndexStart + 0)
 
     // const { c: entry, o } = history[history.length + subjectIndexStart].k
 
-    const { k } = history[history.length + subjectIndexStart - 1]
-    const entry = k.c
+    const { k, inds } = history[history.length + subjectIndexStart - 1]
+    const entry = k.c /* * (1.004) */
     const pch = Math.abs(k.c - k.o)
 
     const xPercent = (pch * params.xPercent)
@@ -187,9 +186,10 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     // xPercent = Math.min(xPercent, LL)
 
-    const exitCandle = futureCandles.slice(0, 100).find((e) =>
-        (e.k.l <= Math.max(entry - xPercent, 0))
-        || (e.k.h >= entry + xTp)
+    const exitCandle = futureCandles.slice(0, 100).find((e, i) => {
+        return (e.k.l <= Math.max(entry - xPercent, 0))
+            || e.k.h >= entry + xTp
+    }
     )
 
     if (!exitCandle) {

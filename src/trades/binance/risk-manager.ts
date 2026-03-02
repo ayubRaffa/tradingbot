@@ -25,7 +25,7 @@ export const trade = (key: string) => {
     const interval = getInterval(key)
     const symbol = getSymbol(key)
     return {
-      create: async (strategy: Strategies["name"]/* , HTF_atr: number */) => {
+      create: async (strategy: Strategies["name"], ratio: string) => {
         if (tradeState) {
           console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
           return
@@ -55,6 +55,7 @@ export const trade = (key: string) => {
           size,
           createTime,
           strategy,
+          ratio
         })
 
 

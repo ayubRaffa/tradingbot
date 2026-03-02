@@ -11,84 +11,46 @@ async function LowFrames(name: string, symbol: string, History: InstrumentsState
 
   results.push(`${name}`)
 
-  if (calculateWickToBodyRatio(History.map((e) => e.k).slice(-10)) < 1)
-    results.push(`${name}_History-10<1`)
 
   const lastHistory = History[History.length - 1]
 
   await GetBybitKlineHistory({
-    interval: "1",//intervals[BACK_TEST_INTERVAL].medium,
+    interval: "15",//intervals[BACK_TEST_INTERVAL].medium,
     symbols: [symbol],
     UnConfirmed: true,
     maxC: 10,
-    limit: 50,
+    limit: 120,
     // omitIndicators: true,
     backTest: {
       History,
       end: lastHistory.k.t,
     }
   })
-  const MediumFrameState = assetStore.get(getKey(symbol, "1"))
+  const MediumFrameState = assetStore.get(getKey(symbol, "15"))
   const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
 
-  // if (lastMediumFrameCandle.ha.c > lastMediumFrameCandle.ha.o
-  //   && lastMediumFrameCandle.k.c > lastMediumFrameCandle.k.o)
-  //   results.push(`${name}_H4`)
+  if (lastMediumFrameCandle.inds.ma.e.s < lastMediumFrameCandle.k.c)
+    results.push(`${name}_j`)
 
-  // if (lastMediumFrameCandle.ha.c < lastMediumFrameCandle.ha.o)
-  //   results.push(`${name}_lo`)
-
-  // if (lastMediumFrameCandle.k.c > lastMediumFrameCandle.inds.ma.e.s)
-  //   results.push(`${name}_4`)
-
-  // if (lastMediumFrameCandle.k.c < lastMediumFrameCandle.inds.ma.e.s)
-  //   results.push(`${name}_j`)
-
-
-
-  if (calculateWickToBodyRatio(MediumFrameState.map((e) => e.k).slice(-10)) < 1)
-    results.push(`${name}_-10<1`)
-  if (calculateWickToBodyRatio(MediumFrameState.map((e) => e.k).slice(-20)) < 1)
-    results.push(`${name}_-20<1`)
-  if (calculateWickToBodyRatio(MediumFrameState.map((e) => e.k).slice(-5)) < 1)
-    results.push(`${name}_-5<1`)
-  if (calculateWickToBodyRatio(MediumFrameState.map((e) => e.k).slice(-5)) < .8)
-    results.push(`${name}_-5<0.8`)
-
+  if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.c)
+    results.push(`${name}_j>`)
+  // if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.l)
+  //   results.push(`${name}_j>l`)
+  // if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.h)
+  //   results.push(`${name}_j>h`)
 
 
 }
 
-
-export function calculateWickToBodyRatio(candles: OHLC[]): number {
-  let sum = 0;
-  let count = 0;
-
-  for (let i = 0; i < candles.length; i++) {
-    const { o, h, l, c } = candles[i];
-
-    const body = Math.abs(c - o);
-    if (body <= 0) continue;
-
-    const topWick = h - Math.max(o, c);
-    const bottomWick = Math.min(o, c) - l;
-
-    const totalWick = topWick + bottomWick;
-
-    sum += totalWick / body;
-    count++;
-  }
-
-  return count === 0 ? 0 : sum / count;
-}
 const stableCoins = ["ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT", "USTCUSDT"]
 
 export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"][]> {
   const results = []
 
   if (stableCoins.includes(symbol)) return []
-  const threshold = .35
-  const [lastHistory, secondHistory] = candlesHistory.slice(-4).reverse()
+  const threshold = .15
+  const threshold2 = .15
+  const [lastHistory, secondHistory, third] = candlesHistory.slice(-4).reverse()
 
   try {
     // if (lastHistory.inds.atr / lastHistory.k.c < 0.005
@@ -96,137 +58,161 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
     // if (ZeroTradesAvg(candlesHistory.slice(-10).map((e) => e.k)) >= 0.2) {
     //   return []
     // }
+    const priceChange = (lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o
 
-    const PriceChange = (lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o
-
-
-    if (
-      PriceChange <= -threshold
-    )
-      results.push("min")
-
-
-    if (
-      !candlesHistory.slice(-50, -1).find((e) => e.k.v * 2 >= lastHistory.k.v)
-      && PriceChange <= -threshold
-
-    )
-      results.push("min6a")
-
-
-
-    if (
-      PriceChange <= -threshold
-      && (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
-    )
-      results.push("min1")
 
 
     const priceChangeProxy = (lastHistory.k.l - lastHistory.k.o) / lastHistory.k.o
-    // if (priceChange >= threshold
-    // ) {
-    //   results.push("max")
-    // }
+    if (!secondHistory.inds) {
+      return []
+    }
 
-    const threshold2  = .5
-
-    if (priceChangeProxy < -threshold2
-      && PriceChange <= -threshold2 * .2
+    if ((secondHistory.k.c - secondHistory.k.o) / secondHistory.k.o < -threshold
+      && priceChange > threshold / 4
     )
-      results.push("pmin")
+      results.push("maxmin")
 
 
-    if (priceChangeProxy < -threshold2
-      && !candlesHistory.slice(-50, -1).find((e) => e.k.v * 2 >= lastHistory.k.v)
-      && PriceChange <= -threshold2 * .2
+    // if (priceChange > threshold) results.push("max")
+    // return results
 
-    )
-      results.push("pmin6a")
-
-
-
-    if (priceChangeProxy < -threshold2
-      && PriceChange <= -threshold2 * .2
+    if (
+      Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o > .05
+      && (secondHistory.k.c - secondHistory.k.o) / secondHistory.k.o <= -threshold
       && (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
+      && secondHistory.ha.c < secondHistory.ha.o &&
+      third.ha.c < third.ha.o
     )
-      results.push("pmin1")
+      results.push("hibrid")
+
+
+    return results
+
+
+    // if (lastHistory.inds.atr / lastHistory.k.c < 0.01) return []
+
+    // if (lastHistory.inds.ma.e.mm > lastHistory.inds.ma.e.ll
+    //   && secondHistory.inds.ma.e.mm < secondHistory.inds.ma.e.ll
+    //   && lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m
+    //   && lastHistory.inds.ma.e.m > lastHistory.inds.ma.e.l
+
+    // )
+    //   results.push("e")
+    // if (lastHistory.inds.ma.e.mm > lastHistory.inds.ma.e.ll
+    //   && secondHistory.inds.ma.e.mm < secondHistory.inds.ma.e.ll
+    //   && lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m
+    //   && lastHistory.inds.ma.e.m > lastHistory.inds.ma.e.l
+    //   && lastHistory.ha.c > lastHistory.ha.o
+    //   && lastHistory.k.c > lastHistory.k.o
+
+
+    // )
+    //   results.push("ce")
 
 
 
-
-
-
-
-
-
-    // // if (priceChange <= -threshold
-    // // )
-    // //   results.push("min")
 
     // return results
 
-    // const atrPrt = lastHistory.inds.atr / lastHistory.k.c
+    if (
+      priceChangeProxy < -threshold2
+      && priceChange <= priceChangeProxy * .4
+      // && priceChange >= priceChangeProxy * .7
+    )
+      results.push("Pmin")
 
-    // if (atrPrt > threshold || atrPrt < threshold / 5)
-    //   return []
-
-
-    // const sliceLength = 5
-    // if (candlesHistory.slice(-sliceLength).find((e) => !e?.inds?.atr)) return []
-
-
-    // if (lastHistory.inds.atr < threshold)
-    //   return []
-
-    // const highestLow = candlesHistory.slice(-sliceLength).map(e => e.k.l).sort().reverse()[0]
-    // const lowSpread = candlesHistory.slice(-200).reverse()
-    //   .find((e) => {
-    //     const c = [e.k.h - e.k.o, e.k.h - e.k.c, e.k.c - e.k.l, e.k.o - e.k.l, Math.abs(e.k.c - e.k.o)]
-    //     const cc = c.sort().filter((eee) => eee != 0).shift()
-    //     return cc / e.k.c < 0.001
-    //   })
-    // if (!lowSpread)
-    //   return []
-
-
-    // const zoneWidthRatio = .005
-
-    // if (
-    //   // atrPrt <= threshold &&
-    //   candlesHistory.slice(-sliceLength).filter((e) =>
-    //     // e.k.l >= lastHistory.k.c &&
-    //     // (e.k.o - e.k.l) > lastHistory.inds.atr * .2 &&
-    //     isCandleInSRZone(e.k, lastHistory.inds.atr, zoneWidthRatio, highestLow).inSupport
-    //     // && isCandleInSRZone(e.k, e.inds.atr, .2, lastHistory.k.h).inResistance
-    //   ).length > sliceLength - 2
-
-    //   && lastHistory.k.c <= highestLow
-    //   // && isCandleInSRZone(lastHistory.k, lastHistory.inds.atr, zoneWidthRatio, lastHistory.k.c).inSupport
-
-    // )
-    //   results.push("support")
+    // return results
 
 
 
-
-    // const lowestHigh = candlesHistory.slice(-sliceLength, -1).map(e => e.k.h).sort()[0]
-    // const highestHigh = candlesHistory.slice(-sliceLength, -1).map(e => e.k.h).sort().pop()
+    // if (Math.abs(priceChange) < secondHistory.inds.atr / secondHistory.k.c * 5) return []
 
 
-    // if (priceChange >= threshold
-    //   && candlesHistory.slice(-sliceLength, -1).filter((e) =>
-    //     // e.k.l >= lastHistory.k.c &&
-    //     // (e.k.o - e.k.l) > lastHistory.inds.atr * .2 &&
-    //     isCandleInSRZone(e.k, lastHistory.inds.atr, zoneWidthRatio, null, lowestHigh).inResistance
-    //     // && isCandleInSRZone(e.k, e.inds.atr, .2, lastHistory.k.h).inResistance
-    //   ).length > sliceLength - 2
+    if (
+      priceChange <= -threshold
 
-    //   && lastHistory.k.c > highestHigh + lastHistory.inds.atr * .5
+    ) {
 
-    //   && isCandleInSRZone(lastHistory.k, lastHistory.inds.atr, zoneWidthRatio, null, lastHistory.k.c).inResistance
 
-    // )
-    //   results.push("resistance")
+
+      // if (priceChange <= -threshold &&
+      //   secondHistory.ha.c < secondHistory.ha.o &&
+      //   third.ha.c < third.ha.o
+
+      // )
+
+
+      // if (
+      //   !candlesHistory.slice(-50, -1).find((e) => e.k.v * 2 >= lastHistory.k.v)
+      // )
+      //   results.push("min6")
+
+      // if (
+      //   !candlesHistory.slice(-50, -1).find((e) => e.k.v * 2 >= lastHistory.k.v)
+      //   && secondHistory.ha.c < secondHistory.ha.o &&
+      //   third.ha.c < third.ha.o
+
+      // )
+      //   results.push("mina6")
+
+
+
+
+      // if (
+      //   (lastHistory.k.o - lastHistory.k.c) * 2 < lastHistory.k.c - lastHistory.k.l
+      // )
+      //   results.push("min1")
+      if (
+        (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
+        && secondHistory.ha.c < secondHistory.ha.o &&
+        third.ha.c < third.ha.o
+      )
+        results.push("mina1")
+
+    }
+
+    if (
+      (Math.abs(priceChange) > secondHistory.inds.atr / secondHistory.k.c * 4.5 &&
+        priceChange <= -threshold / 2)
+    ) {
+
+
+
+      // if (
+
+      //   (lastHistory.k.o - lastHistory.k.c) * 2 < lastHistory.k.c - lastHistory.k.l
+      // )
+      //   results.push("Amin1")
+      if (
+        (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
+        && secondHistory.ha.c < secondHistory.ha.o &&
+        third.ha.c < third.ha.o
+      )
+        results.push("Amina1")
+
+    }
+
+    if (
+      // priceChange <= -threshold
+      // ||
+      (Math.abs(priceChange) > secondHistory.inds.atr / secondHistory.k.c * 7 &&
+        priceChange <= -threshold / 4)
+    ) {
+
+
+
+      // if (
+      //   (lastHistory.k.o - lastHistory.k.c) * 2 < lastHistory.k.c - lastHistory.k.l
+      // )
+      //   results.push("Amin1")
+      if (
+        (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
+        && secondHistory.ha.c < secondHistory.ha.o &&
+        third.ha.c < third.ha.o
+      )
+        results.push("Amina1/4")
+
+    }
 
 
 
@@ -241,56 +227,3 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
   }
 }
 
-
-
-
-type ZoneCheckResult = {
-  inSupport: boolean;
-  inResistance: boolean;
-};
-
-export function isCandleInSRZone(
-  candle: OHLC,
-  atr: number,
-  N: number,
-  supportLevel?: number | null,
-  resistanceLevel?: number | null,
-): ZoneCheckResult {
-  const zoneWidth = atr * N;
-
-  let inSupport = false;
-  let inResistance = false;
-
-  // Support triangle zone:
-  // [supportLevel - zoneWidth, supportLevel]
-  if (supportLevel) {
-    const lowerBound = supportLevel - zoneWidth;
-    const upperBound = supportLevel;
-
-    // Check if candle low touches or enters the support zone
-    if (
-      (candle.l >= lowerBound && candle.l <= upperBound)
-      // &&
-      // (candle.h > upperBound)
-    ) {
-      inSupport = true;
-    }
-  }
-
-  // Resistance triangle zone:
-  // [resistanceLevel, resistanceLevel + zoneWidth]
-  if (resistanceLevel) {
-    const lowerBound = resistanceLevel;
-    const upperBound = resistanceLevel + zoneWidth;
-
-    // Check if candle high touches or enters the resistance zone
-    if (
-      (candle.h >= lowerBound && candle.h <= upperBound) ||
-      (candle.l >= lowerBound && candle.l <= upperBound)
-    ) {
-      inResistance = true;
-    }
-  }
-
-  return { inSupport, inResistance };
-}

@@ -3,7 +3,7 @@ import { assetStore } from "candles_Process"
 import { BOT_CONFIG, intervals } from "config"
 import { wickNoiseByColor, ZeroTradesAvg } from "regime"
 import { InstrumentsState, OHLC, Strategies } from "types"
-import { getKey } from "utils"
+import { getKey, IntervalToMinutes } from "utils"
 
 const { BACK_TEST_INTERVAL } = BOT_CONFIG
 
@@ -18,7 +18,6 @@ async function LowFrames(name: string, symbol: string, History: InstrumentsState
     interval: "15",//intervals[BACK_TEST_INTERVAL].medium,
     symbols: [symbol],
     UnConfirmed: true,
-    maxC: 10,
     limit: 120,
     // omitIndicators: true,
     backTest: {
@@ -29,11 +28,11 @@ async function LowFrames(name: string, symbol: string, History: InstrumentsState
   const MediumFrameState = assetStore.get(getKey(symbol, "15"))
   const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
 
-  if (lastMediumFrameCandle.inds.ma.e.s < lastMediumFrameCandle.k.c)
-    results.push(`${name}_j`)
+  // if (lastMediumFrameCandle.inds.ma.e.s < lastMediumFrameCandle.k.c)
+  //   results.push(`${name}_j`)
 
-  if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.c)
-    results.push(`${name}_j>`)
+  // if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.c)
+  //   results.push(`${name}_j>`)
   // if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.l)
   //   results.push(`${name}_j>l`)
   // if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.h)
@@ -45,27 +44,53 @@ async function LowFrames(name: string, symbol: string, History: InstrumentsState
 const stableCoins = ["ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT", "USTCUSDT"]
 
 export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsState[]): Promise<Strategies["name"][]> {
+  if (stableCoins.includes(symbol)) return []
+
   const results = []
 
-  if (stableCoins.includes(symbol)) return []
-  const threshold = .15
+  const minutes = IntervalToMinutes(BOT_CONFIG.BACK_TEST_INTERVAL)
+
+  const threshold =
+    minutes <= 60
+      ? .12
+      : minutes < 720
+        ? .18
+        : .25
+
+
   const threshold2 = .15
+
+
+
   const [lastHistory, secondHistory, third] = candlesHistory.slice(-4).reverse()
 
   try {
-    // if (lastHistory.inds.atr / lastHistory.k.c < 0.005
-    // ) return []
-    // if (ZeroTradesAvg(candlesHistory.slice(-10).map((e) => e.k)) >= 0.2) {
-    //   return []
-    // }
+    if (!secondHistory.inds) {
+      return []
+    }
+
     const priceChange = (lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o
 
 
 
     const priceChangeProxy = (lastHistory.k.l - lastHistory.k.o) / lastHistory.k.o
-    if (!secondHistory.inds) {
-      return []
-    }
+
+
+    // const lh = candlesHistory.slice(-5, -1).map((e) => e.k.h).sort()[0]
+    // const ll = candlesHistory.slice(-5, -1).map((e) => e.k.l).sort()[0]
+    // const hh = candlesHistory.slice(-5, -1).map((e) => e.k.h).sort().reverse()[0]
+    // const hl = candlesHistory.slice(-5, -1).map((e) => e.k.l).sort().reverse()[0]
+
+
+
+    if (
+      candlesHistory.slice(-3, -1).find((e) => (e.k.c - e.k.o) / e.k.o < -threshold)
+      && priceChange > threshold / 4
+
+    )
+      results.push("maxminMAX")
+
+
 
     if ((secondHistory.k.c - secondHistory.k.o) / secondHistory.k.o < -threshold
       && priceChange > threshold / 4
@@ -73,12 +98,12 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
       results.push("maxmin")
 
 
-    // if (priceChange > threshold) results.push("max")
-    // return results
+
 
     if (
+      // Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o < .1
       Math.abs(lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o > .05
-      && (secondHistory.k.c - secondHistory.k.o) / secondHistory.k.o <= -threshold
+      && (secondHistory.k.c - secondHistory.k.o) / secondHistory.k.o < -threshold
       && (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
       && secondHistory.ha.c < secondHistory.ha.o &&
       third.ha.c < third.ha.o
@@ -86,33 +111,11 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
       results.push("hibrid")
 
 
-    return results
-
-
-    // if (lastHistory.inds.atr / lastHistory.k.c < 0.01) return []
-
-    // if (lastHistory.inds.ma.e.mm > lastHistory.inds.ma.e.ll
-    //   && secondHistory.inds.ma.e.mm < secondHistory.inds.ma.e.ll
-    //   && lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m
-    //   && lastHistory.inds.ma.e.m > lastHistory.inds.ma.e.l
-
-    // )
-    //   results.push("e")
-    // if (lastHistory.inds.ma.e.mm > lastHistory.inds.ma.e.ll
-    //   && secondHistory.inds.ma.e.mm < secondHistory.inds.ma.e.ll
-    //   && lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m
-    //   && lastHistory.inds.ma.e.m > lastHistory.inds.ma.e.l
-    //   && lastHistory.ha.c > lastHistory.ha.o
-    //   && lastHistory.k.c > lastHistory.k.o
-
-
-    // )
-    //   results.push("ce")
 
 
 
 
-    // return results
+
 
     if (
       priceChangeProxy < -threshold2
@@ -121,7 +124,6 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
     )
       results.push("Pmin")
 
-    // return results
 
 
 
@@ -133,35 +135,6 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
 
     ) {
 
-
-
-      // if (priceChange <= -threshold &&
-      //   secondHistory.ha.c < secondHistory.ha.o &&
-      //   third.ha.c < third.ha.o
-
-      // )
-
-
-      // if (
-      //   !candlesHistory.slice(-50, -1).find((e) => e.k.v * 2 >= lastHistory.k.v)
-      // )
-      //   results.push("min6")
-
-      // if (
-      //   !candlesHistory.slice(-50, -1).find((e) => e.k.v * 2 >= lastHistory.k.v)
-      //   && secondHistory.ha.c < secondHistory.ha.o &&
-      //   third.ha.c < third.ha.o
-
-      // )
-      //   results.push("mina6")
-
-
-
-
-      // if (
-      //   (lastHistory.k.o - lastHistory.k.c) * 2 < lastHistory.k.c - lastHistory.k.l
-      // )
-      //   results.push("min1")
       if (
         (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
         && secondHistory.ha.c < secondHistory.ha.o &&
@@ -176,13 +149,6 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
         priceChange <= -threshold / 2)
     ) {
 
-
-
-      // if (
-
-      //   (lastHistory.k.o - lastHistory.k.c) * 2 < lastHistory.k.c - lastHistory.k.l
-      // )
-      //   results.push("Amin1")
       if (
         (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
         && secondHistory.ha.c < secondHistory.ha.o &&
@@ -193,18 +159,11 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
     }
 
     if (
-      // priceChange <= -threshold
-      // ||
       (Math.abs(priceChange) > secondHistory.inds.atr / secondHistory.k.c * 7 &&
         priceChange <= -threshold / 4)
     ) {
 
 
-
-      // if (
-      //   (lastHistory.k.o - lastHistory.k.c) * 2 < lastHistory.k.c - lastHistory.k.l
-      // )
-      //   results.push("Amin1")
       if (
         (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
         && secondHistory.ha.c < secondHistory.ha.o &&

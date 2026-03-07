@@ -4,7 +4,7 @@
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { InstrumentsState, Intervals, TickerData } from '../../types';
-import { getKey, IntervalToMinutes, limitConcurrency, ReadJsonFile } from '../../utils';
+import { createRateLimitedRunner, getKey, IntervalToMinutes, ReadJsonFile } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
 import { handleBybitTickers, PrivateWsClient } from './trading';
 import { BOT_CONFIG } from 'config';
@@ -161,7 +161,6 @@ export async function GetBybitKlineHistory(
         UnConfirmed?: boolean,
         omitIndicators?: boolean,
         debug?: boolean,
-        maxC?: number,
         tag?: string,
         backTest?: {
             end: number,
@@ -176,7 +175,7 @@ export async function GetBybitKlineHistory(
     try {
         const S = options?.symbols || monitoredBybitSymbols
 
-        const run = limitConcurrency(options?.maxC || 2);
+        const run = createRateLimitedRunner(5, 10, 750);
 
         async function processSymbol(symbol: string) {
 
@@ -283,7 +282,7 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
     try {
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
-        const run = limitConcurrency(8);
+        const run = createRateLimitedRunner(5, 10, 750);
         // await f(S)
         async function processSymbol(symbol: string) {
 

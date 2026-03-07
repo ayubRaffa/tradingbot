@@ -90,9 +90,9 @@ export default {
       rawQty: params.quantity
       // RoundMode: "ceil"
     })
-    // console.log("🚀 ~ tpPrice:", tpPrice)
-    // console.log("🚀 ~ slPrice:", slPrice)
-    // console.log("🚀 ~ qty:", qty)
+
+
+
     try {
 
       const order = await new Binance(BinanceWsOptions).order(
@@ -103,19 +103,24 @@ export default {
         undefined,
         {
           // TAKE PROFIT (limit)
-          aboveType: "TAKE_PROFIT",
+          aboveType: "TAKE_PROFIT_LIMIT",
           aboveStopPrice: tpPrice,
+          abovePrice: tpPrice,
           aboveClientOrderId: params.orderLinkId_Tp.replace(
             /\./g, "_"),
+          aboveTimeInForce: "GTC",
 
           // STOP LOSS (stop-limit)
-          belowType: "STOP_LOSS",
+          belowType: "STOP_LOSS_LIMIT",
           belowStopPrice: slPrice,
+          belowPrice: slPrice,
+          // stopLimitPrice: slPrice,
           belowClientOrderId: params.orderLinkId_Sl.replace(
             /\./g, "_"),
 
           listClientOrderId: params.listClientOrderId.replace(
             /\./g, "_"),
+          belowTimeInForce: "GTC"
         }
       )
       return order.orderListId
@@ -168,8 +173,8 @@ export default {
         // tpRawPrice:params.triggerPrice
       })
       const order = await new Binance(BinanceWsOptions).order(
-        // @ts - expect - error nothing matters
-        "STOP",
+        /*  @ts-expect-error  nothing matters */
+        "STOP_LOSS_LIMIT",
         "SELL",
         symbol,
         qty,

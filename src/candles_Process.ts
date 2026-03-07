@@ -33,8 +33,8 @@ export function updateHistory(
 
 ) {
   if (!assetStore.has(key)) {
-    console.count("first")
-    console.log("first", key)
+    // console.count("first")
+    // console.log("first", key)
     assetStore.set(key, []);
   }
 
@@ -72,30 +72,30 @@ export function updateHistory(
 
     history.push({
       k: kline,
+      // erRange: rangeEfficiencyRatio(klinesHistory, 30),
       ha: toHeikenAshy(klinesHistory),
       inds: {
         // bb: computeBollingerBand(closes, 30, 2.5),
         // er: calculateEfficiencyRatio(closes, 30),
         atr,
-        ma: {
-          e: {
-            s: 0
-            // s: getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s),
-            // m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
-            // l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
-          },
-          // ka: {
-          //   l: kama3,
-          //   m: kama2,
-          //   s: kama1
-          // },
-        },
+        // ma: {
+        //   e: {
+        //     s: getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s),
+        //     m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
+        //     l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
+        //   },
+        //   ka: {
+        //     l: kama3,
+        //     m: kama2,
+        //     s: kama1
+        //   },
+        // },
       }
     });
   } else {
-    console.count("second")
-    console.log(key)
-    console.log(history.length)
+    // console.count("second")
+    // console.log(key)
+    // console.log(history.length)
     // const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
     history.push({
       k: kline,

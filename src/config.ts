@@ -18,15 +18,13 @@ export const TRADE_CONF = {
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 1,
   MAX_MONITORED_SYMBOLS: 1000,
-  // BYBIT_INTERVALS: ['5', '15', '30', '60', '120', '240', '360'],
-  // BINANCE_INTERVALS: ['5m', '15m', '30m', '1h', '2h', '4h', '6h'],
   BYBIT_INTERVALS: ['15', '30', '60', '120', '240', '360', '720', 'D'],
   BINANCE_INTERVALS: ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d'],
   BASE_INTERVAL: { bybit: '15', binance: '15m' },
-  BACK_TEST_INTERVAL: "60",
+  BACK_TEST_INTERVAL: "30m",
   LIMIT_HISTORY: 100,
-  INDICATORS_AVAILABLE_AT: 95,
-  INDICATORS_MAX_LOOkUP: 5,
+  INDICATORS_AVAILABLE_AT: 30,
+  INDICATORS_MAX_LOOkUP: 70,
   INDICATORS: {
     ER: 33,
     EMA: {
@@ -35,9 +33,9 @@ export const BOT_CONFIG = {
       SHORT: 5
     },
     KAMA: {
-      LONG: { FAST: 2, SLOW: 30, LENGTH: 100 },
-      MEDIUM: { FAST: 8, SLOW: 30, LENGTH: 5 },
-      SHORT: { FAST: 4, SLOW: 30, LENGTH: 5 },
+      LONG: { FAST: 10, SLOW: 30, LENGTH: 30 },
+      MEDIUM: { FAST: 10, SLOW: 30, LENGTH: 15 },
+      SHORT: { FAST: 10, SLOW: 30, LENGTH: 5 },
     }
   },
 } as const
@@ -68,7 +66,7 @@ export const BINANCE_INTERVALS = [
 ]
 
 const BinanceApi =
-  process.env.MODE === "LIVE"
+  process.env.TRADING_MODE_BINANCE === "LIVE"
     ? {
       demoTrading: false,
       api_key: process.env.BINANCE_LIVE_KEY,
@@ -82,7 +80,7 @@ const BinanceApi =
 
 export const configurationWebsocketAPI = {
   apiKey: BinanceApi.api_key,
-  apiSecret: BinanceApi.api_secret,  // For HMAC, or use privateKey for RSA/Ed25519
+  apiSecret: BinanceApi.api_secret,
   wsURL: !BinanceApi.demoTrading ? "wss://ws-api.binance.com/ws-api/v3" : "wss://demo-ws-api.binance.com/ws-api/v3",
 };
 
@@ -94,7 +92,7 @@ export const BinanceWsOptions = {
 }
 
 const BybitApi =
-  process.env.MODE === "LIVE"
+  process.env.TRADING_MODE_BYBIT === "LIVE"
     ? {
       demoTrading: false,
       key: process.env.BYBIT_LIVE_KEY,

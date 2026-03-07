@@ -1,7 +1,8 @@
 {
   "scripts": {
-    "start": "TRADING_MODE=demo bun src/main.ts ",
-    "backtest": "TRADING_MODE=backtest bun src/backTest/main.ts "
+    "start": "bun src/main.ts ",
+    "backtest": "TRADING_MODE=backtest bun src/backTest/main.ts ",
+    "test": "bun src/a.ts"
   },
   "dependencies": {
     "@binance/spot": "^27.0.1",

@@ -5,7 +5,7 @@
 import { BOT_CONFIG } from '../../config';
 import { closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBinanceSymbols, subscribeToKlinesBinance, GetBinanceKlineHistory, loadBinanceCoinsInstruments, filterBinanceSymbols, } from './api';
 import { traderBoy } from '../../alerts/telegram';
-import { killAllTrades } from './trading';
+import { killAllTrades, initializePrivateWebSocket } from './trading';
 
 const ENV_NODE = process.env.ENV_NODE
 
@@ -37,8 +37,7 @@ export async function startMonitoringBinance(): Promise<void> {
 
     // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
-    // initializePrivateWebSocket()
-    // subscribeWithSignature();
+    initializePrivateWebSocket()
 
 
     for (let index = BOT_CONFIG.BINANCE_INTERVALS.length - 1; index >= 0; index--) {
@@ -51,7 +50,6 @@ export async function startMonitoringBinance(): Promise<void> {
       await GetBinanceKlineHistory({
         interval: i,
         debug: true,
-        maxC: ENV_NODE === "dev" ? 1 : 2
       })
       traderBoy().send(`  interval:${i}  ${monitoredBinanceSymbols.length}    `)
       // Subscribe to streams

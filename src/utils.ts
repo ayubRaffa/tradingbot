@@ -199,31 +199,74 @@ export function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
     )
   ]);
 }
-
-export function limitConcurrency(maxConcurrent: number) {
+export function createRateLimitedRunner(
+  maxConcurrent: number,
+  tokensPerInterval: number,
+  intervalMs: number
+) {
   let active = 0;
+  let tokens = tokensPerInterval;
+
   const queue: (() => void)[] = [];
+
+  setInterval(() => {
+    tokens = tokensPerInterval;
+    drain();
+  }, intervalMs);
+
+  function drain() {
+    while (active < maxConcurrent && tokens > 0 && queue.length > 0) {
+      const exec = queue.shift()!;
+      tokens--;
+      exec();
+    }
+  }
 
   function run<T>(fn: () => Promise<T>): Promise<T> {
     return new Promise((resolve, reject) => {
       const exec = () => {
         active++;
+
         fn()
           .then(resolve)
           .catch(reject)
           .finally(() => {
             active--;
-            if (queue.length > 0) queue.shift()!();
+            drain();
           });
       };
 
-      if (active < maxConcurrent) exec();
-      else queue.push(exec);
+      queue.push(exec);
+      drain();
     });
   }
 
   return run;
 }
+// export function limitConcurrency(maxConcurrent: number) {
+//   let active = 0;
+//   const queue: (() => void)[] = [];
+
+//   function run<T>(fn: () => Promise<T>): Promise<T> {
+//     return new Promise((resolve, reject) => {
+//       const exec = () => {
+//         active++;
+//         fn()
+//           .then(resolve)
+//           .catch(reject)
+//           .finally(() => {
+//             active--;
+//             if (queue.length > 0) queue.shift()!();
+//           });
+//       };
+
+//       if (active < maxConcurrent) exec();
+//       else queue.push(exec);
+//     });
+//   }
+
+//   return run;
+// }
 
 export function precisionFromStep(step: string): number {
   return step.indexOf('.') === -1

@@ -13,7 +13,7 @@ const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals | IntervalsBinance, next: number = 0) => baseDate - historyLength * IntervalToMinutes(interval) * 60 * 1000 * next
 
 
-type r = Record<string, { s: string, BE?: number, SL?: number, Both?: number, none?: number, params: { TP: number, xPercent: number } }>
+type r = Record<string, { s: string, BE?: number, SL?: number, Both?: number, none?: { none?: number, above?: number, below?: number }, params: { TP: number, xPercent: number } }>
 
 const ResultsState = new Map<string, r>()
 
@@ -95,6 +95,8 @@ async function startBackTesting(nextMin: number, slice: string) {
     }
     const subjectIndexStart = -lengthForTest + nextMin
 
+    // if (subjectIndexStart < -200)
+
     for (const [key, c] of entries) {
 
         const subject = c.slice(0, subjectIndexStart)
@@ -124,18 +126,17 @@ async function startBackTesting(nextMin: number, slice: string) {
     if (Candidates.length) {
         Candidates.map(c => {
 
+
+            // computeResults(c, subjectIndexStart, {
+            //     TP: 4,
+            //     xPercent: 1
+            // })
+
             computeResults(c, subjectIndexStart, {
                 TP: 1,
-                xPercent: .1
+                xPercent: .3
             })
-            computeResults(c, subjectIndexStart, {
-                TP: 2,
-                xPercent: .5
-            })
-            computeResults(c, subjectIndexStart, {
-                TP: 2,
-                xPercent: 1
-            })
+
             computeResults(c, subjectIndexStart, {
                 TP: 3,
                 xPercent: 1
@@ -165,7 +166,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
         s: candidate.str,
         BE: 0,
         SL: 0,
-        none: 0,
+        none: { above: 0, below: 0 },
         Both: 0,
         params,
     }
@@ -186,14 +187,21 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     // xPercent = Math.min(xPercent, LL)
 
-    const exitCandle = futureCandles.slice(0, 100).find((e, i) => {
+    const exitCandle = futureCandles.slice(0, 200).find((e, i) => {
         return (e.k.l <= Math.max(entry - xPercent, 0))
             || e.k.h >= entry + xTp
     }
     )
 
     if (!exitCandle) {
-        results[candidate.str].none++
+        // results[candidate.str].none++
+        const lastCandle = futureCandles[futureCandles.length - 1]
+        if (lastCandle.k.l <= entry)
+            results[candidate.str].none.below = results[candidate.str].none.below + (entry - lastCandle.k.l) / entry
+        else if (lastCandle.k.h >= entry)
+            results[candidate.str].none.above = results[candidate.str].none.above + (lastCandle.k.h - entry) / entry
+        else results[candidate.str].none.none++
+
 
     } else
         if (exitCandle.k.h >= entry + xTp

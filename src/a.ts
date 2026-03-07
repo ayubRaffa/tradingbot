@@ -1,8 +1,9 @@
 
 import { BinanceWsOptions } from 'config';
-import Binance from 'node-binance-api';
+// import Binance from 'node-binance-api';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
 import { Spot } from '@binance/spot';
+import { sleep } from 'utils';
 export const restClient = new MainClient();
 
 export function adjustValue(
@@ -122,46 +123,51 @@ export async function loadBinanceCoinsInstruments() {
 }
 
 
-export async function subscribeWithSignature() {
 
 
 
-  const client = new Spot({
-    configurationWebsocketAPI: {
-      apiKey: "2QgoykkBFq7NyXBITNRG2J3N4puRnm0blVP1CAMlZmGprZa6jUmLncAlHesPUtKb",
-      // apiSecret: "3tM6CQcpKm9iXgdoikmzndNBUNKMwVOJJ8QflZ9bkcpzY4KMu41141TkT3EWOtTJ",
-      wsURL: "wss://demo-ws-api.binance.com/ws-api/v3",
-      privateKey: `
------BEGIN PRIVATE KEY-----
-MC4CAQAwBQYDK2VwBCIEIJxPzRZ77qNeQiVILryZJwADO3ecVbQAYvH3TirdN5/P
------END PRIVATE KEY-----
+// const client = new Spot({
+//   configurationWebsocketAPI: {
+//     apiKey: "1h69oT0JpYYJ3RsWHDMvTMNUWEEiZNfsxgWI7bnI2CA0gOeZmWk1ghFYHf28mIht",
+//     apiSecret: "J49X7VwdNTumrJVHeyVx2hmku4C0ibBPR7qtzi5jMe2PllMlIMQ8mpVOGhX5zJn6",
+//     wsURL: "wss://demo-ws-api.binance.com/ws-api/v3",
+//     //     privateKey: `-----BEGIN PRIVATE KEY-----
+//     // MC4CAQAwBQYDK2VwBCIEIJxPzRZ77qNeQiVILryZJwADO3ecVbQAYvH3TirdN5/P
+//     // -----END PRIVATE KEY-----
+//     //       `
+//   }
+// });
+// export async function subscribeWithSignature() {
 
-      `
-    }
-  });
+//   const connection = await client.websocketAPI.connect();
+//   // setInterval(async () => {
 
-  client.websocketAPI
-    .connect()
-    .then((connection) => connection.sessionLogon().then(() => connection))
-    .then((connection) => connection.userDataStreamSubscribe())
-    .then(({ stream }) => {
-      stream.on('message', (data) => {
-        switch (data.e) {
-          case 'balanceUpdate':
-            console.log('balance update stream', data);
-            break;
-          case 'outboundAccountPosition':
-            console.log('outbound account position stream', data);
-            break;
-          // …handle other variants…
-          default:
-            console.log('unknown stream', data);
-            break;
-        }
-      });
-    })
-    .catch((err) => console.error(err));
+//   //   console.log(await connection.ping())
+//   // }, 1000);
+
+//   // await connection.sessionLogon();
+
+//   const { stream } = await connection.userDataStreamSubscribeSignature();
+
+//   stream.on("message", (msg) => {
+//     console.log("🚀 ~ subscribeWithSignature ~ msg:", msg)
+//     if (msg.e === "eventStreamTerminated") {
+//       setTimeout(subscribeWithSignature, 1000);
+//     }
+//     const event = msg?.e;
+
+//     switch (event) {
+//       case "balanceUpdate":
+//         console.log(msg);
+//         break;
+//       case "outboundAccountPosition":
+//         console.log(msg);
+//         break;
+//       default:
+//         console.log(msg);
+//     }
+//   });
 
 
-}
-subscribeWithSignature()
+// }
+// subscribeWithSignature()

@@ -104,13 +104,9 @@ export async function handleBybitTickers(res: tickersTopic) {
       // handleBybitPublicTrade(symbol, .5)
     ])
 
-    traderBoy().send(`${key} :
-      spread ${spread}
-      prt ${(spread / lastPrice * 100).toFixed(5)}%`)
-
     if (spread / lastPrice > 0.0025)
       return trade(key).Kill({
-        exitReason: `${key} : wide spread `
+        exitReason: `${key} : wide spread ${(spread / lastPrice * 100).toFixed(5)}%`
       })
 
     // if (trades.buyersNum > 30)
@@ -167,9 +163,7 @@ export async function handleBybitTickers(res: tickersTopic) {
       sl:${SL}
       tp:${TP}
       priceChange:${(k.c - k.o) / k.o}
-      ${state.strategy}
-      ${state.highTrades ? "highTrades" : ""}
-      `)
+      ${state.strategy}_${state.ratio}`)
 
     const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
     const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`

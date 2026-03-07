@@ -2,7 +2,7 @@
  * API client for binance Kline data
  */
 
-import { addObjectToFile, getKey, IntervalToMinutes, limitConcurrency } from '../../utils';
+import { addObjectToFile, createRateLimitedRunner, getKey, IntervalToMinutes } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
 import { onBinanceClosedImCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
@@ -186,8 +186,8 @@ export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, 
 
     try {
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
+        const run = createRateLimitedRunner(5, 10, 500);
 
-        const run = limitConcurrency(5);
         // await f(S)
         async function processSymbol(symbol: string) {
 
@@ -293,7 +293,6 @@ export async function GetBinanceKlineHistory(
         omitIndicators?: boolean,
         debug?: boolean,
         end?: number,
-        maxC?: number,
         tag?: string
 
     }) {
@@ -363,7 +362,7 @@ export async function GetBinanceKlineHistory(
     }
 
 
-    const run = limitConcurrency(options.maxC || 2);
+    const run = createRateLimitedRunner(5, 10, 500);
 
 
     // Process each slice sequentially, but limit concurrency *inside* each slice

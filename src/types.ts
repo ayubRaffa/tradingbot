@@ -51,8 +51,6 @@ export interface BollingerBand {
 export interface indicators {
   // bb: BollingerBand,
 
-  er: number,
-  erRange: number
   // erll: number,
   // er14: number,
   // adx: number,
@@ -83,13 +81,10 @@ export interface indicators {
       m: number
     }
     e: {
-      // m: number,
-      // l: number,
+      m: number,
+      l: number,
       s: number,
     },
-    // sm: {
-    //   l: number
-    // }
   },
 
   // ma: {

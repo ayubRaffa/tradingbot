@@ -5,7 +5,7 @@ import { startMonitoringBybit } from "trades/bybit/start";
 
 
 try {
-  // startMonitoringBinance()
+  startMonitoringBinance()
   startMonitoringBybit()
 } catch (error) {
   console.log("🚀 ~ error:", error)

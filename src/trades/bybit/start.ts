@@ -7,6 +7,7 @@ import { getSymbols } from './api';
 import { traderBoy } from '../../alerts/telegram';
 import { initializePrivateWebSocket } from 'trades/bybit/trading';
 import { BOT_CONFIG } from 'config';
+import { sleep } from 'utils';
 // import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
 // import { assetStore, tripleKamaStore } from 'candles_Process';
 // import { tradesState } from 'trades/risk-manager';
@@ -56,7 +57,6 @@ export async function startMonitoringBybit(): Promise<void> {
       await GetBybitKlineHistory({
         interval: i,
         debug: true,
-        maxC: ENV_NODE === "dev" ? 10 : 2
       })
       traderBoy().send(`  interval:${i}  ${monitoredBybitSymbols.length}    `)
       // Subscribe to streams

@@ -2,7 +2,7 @@
 import { traderBoy } from "alerts/telegram";
 import { TradeValues } from "./types";
 import orders from "./orders";
-import { getInterval, getSymbol, IntervalToMinutes, sizeDivider } from "utils";
+import { findKeyInMap, getInterval, getSymbol, IntervalToMinutes, sizeDivider } from "utils";
 import { assetStore } from "candles_Process";
 import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "trades/binance/api";
 import Binance from 'node-binance-api';
@@ -32,10 +32,16 @@ export const trade = (key: string) => {
         }
 
         const coin = assetStore.get(key)
-        if (!coin) {
-          traderBoy().send(`coin not found ${key}: ${coin}`);
-          return
-        }
+        if (!coin)
+          return traderBoy().send(`coin not found ${key}: ${coin}`);
+
+
+
+        const symbolCount = Array.from(tradesState.keys()).filter((key) => getSymbol(key) === symbol).length
+
+        if (symbolCount > 2)
+          return traderBoy().send(`trading twice for : ${symbol}`);
+
 
         tradesState.set(key, {
           orderStatus: "idle"

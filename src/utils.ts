@@ -336,14 +336,14 @@ export function isTimeFrameClosed(ts: number, tf: number) {
   return minute % tf === 0;
 }
 
-export function sizeDivider(s: number): number {
-  if (s >= 60) {
+export function sizeDivider(m: number): number {
+  if (m >= 60) {
     return 100;
-  } else if (s <= 1) {
+  } else if (m <= 1) {
     return 15;
   } else {
     // Calculate the percentage increase based on x
-    const percentage = 15 + (s - 1) * 2.25;
+    const percentage = 15 + (m - 1) * 2.25;
     return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
   }
 }

@@ -2,11 +2,11 @@
  * API client for binance Kline data
  */
 
-import { addObjectToFile, createRateLimitedRunner, getKey, IntervalToMinutes } from '../../utils';
+import { createRateLimitedRunner, getKey, IntervalToMinutes } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
 import { onBinanceClosedImCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
-import { BINANCE_INTERVALS, BOT_CONFIG } from 'config';
+import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { handleBinanceTickers } from './trading';
 import { IntervalsBinance } from '../../types';
@@ -300,6 +300,9 @@ export async function GetBinanceKlineHistory(
 
 
     const S = options?.symbols || monitoredBinanceSymbols
+    // console.log("🚀 ~ GetBinanceKlineHistory ~ S:", S)
+    //   await  addObjectToFile("binance_sym", S)
+    process.exit()
     const millisecondsInterval = IntervalToMinutes(options.interval) * 1000 * 60
 
     // for (let i = 0; i < S.length; i++) {

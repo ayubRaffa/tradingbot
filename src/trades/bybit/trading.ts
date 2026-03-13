@@ -104,7 +104,7 @@ export async function handleBybitTickers(res: tickersTopic) {
       // handleBybitPublicTrade(symbol, .5)
     ])
 
-    if (spread / lastPrice > 0.0025)
+    if (spread / lastPrice > 0.004)
       return trade(key).Kill({
         exitReason: `${key} : wide spread ${(spread / lastPrice * 100).toFixed(5)}%`
       })

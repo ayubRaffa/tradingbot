@@ -2,21 +2,76 @@
 import { traderBoy } from "alerts/telegram";
 import { TradeValues } from "./types";
 import orders from "./orders";
-import { findKeyInMap, getInterval, getSymbol, IntervalToMinutes, sizeDivider } from "utils";
+import { getInterval, getKey, getKeySects, getSymbol, IntervalToMinutes, sizeDivider } from "utils";
 import { assetStore } from "candles_Process";
 import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "trades/binance/api";
 import Binance from 'node-binance-api';
-import { BinanceWsOptions, BOT_CONFIG, TRADE_CONF } from 'config';
+import { BinanceWsOptions, BOT_CONFIG, TRADE_CONF, configurationWebsocketAPI } from 'config';
 import { Strategies } from "types";
 
+import { Spot } from '@binance/spot';
 
 
+
+let PrivateConnection = null
+const privateWsClient = new Spot({ configurationWebsocketAPI });
+async function initializePrivateWebSocket() {
+  if (PrivateConnection) return
+  try {
+    PrivateConnection = await privateWsClient.websocketAPI.connect();
+    // await PrivateConnection.sessionLogon();
+
+    const { stream } = await PrivateConnection.userDataStreamSubscribeSignature();
+
+    stream.on("message", async (msg) => {
+      if (msg.e === "eventStreamTerminated") {
+        await PrivateConnection.disconnect()
+        PrivateConnection = null
+        initializePrivateWebSocket()
+      }
+
+      switch (msg?.e) {
+        case "balanceUpdate":
+          // console.log(msg);
+          break;
+        case "outboundAccountPosition":
+          // console.log(msg);
+          break;
+        case "executionReport":
+          console.log("🚀 ~ initializePrivateWebSocket ~ e:", msg)
+          if (msg.S === "SELL") {
+            const k = getKeySects(msg.c.replace(/_/g, "."))
+            const key = getKey(k.symbol, k.interval)
+            if (msg.X === "FILLED")
+              trade(key)
+                .Kill({
+                  ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
+                });
+
+            else if (msg.x === "Expired") {
+              console.log("🚀 ~ order Expired", msg)
+              traderBoy().send(`order Expired:
+              ${key}
+              msg: ${JSON.stringify(msg)}`)
+            }
+          }
+          break;
+        default:
+          console.log("unhandled response", msg);
+      }
+    });
+
+  } catch (error) {
+    console.log("🚀 ~ initializePrivateWebSocket ~ error:", error)
+    traderBoy().send("🚀 ~ initializePrivateWebSocket ~ error:")
+    await PrivateConnection?.disconnect()
+    PrivateConnection = null
+    setTimeout(initializePrivateWebSocket, 3000);
+
+  }
+}
 
 export const tradesState = new Map<string, TradeValues>()
-
-// setInterval(() => {
-//   traderBoy().send(`binance trades size ${tradesState.size}`)
-// }, 1000 * 60 * 60);
 
 
 export const trade = (key: string) => {
@@ -37,7 +92,7 @@ export const trade = (key: string) => {
 
 
 
-        const symbolCount = Array.from(tradesState.keys()).filter((key) => getSymbol(key) === symbol).length
+        const symbolCount = Array.from(tradesState.keys()).filter((k) => getSymbol(k) === symbol).length
 
         if (symbolCount > 2)
           return traderBoy().send(`trading twice for : ${symbol}`);
@@ -47,7 +102,10 @@ export const trade = (key: string) => {
           orderStatus: "idle"
         })
 
-        const size = await decideSize(IntervalToMinutes(interval) * 1000 * 60);
+        initializePrivateWebSocket()
+
+
+        const size = await decideSize(key);
         if (!size)
           return tradesState.delete(key)
 
@@ -83,8 +141,6 @@ export const trade = (key: string) => {
           return
         }
 
-
-
         Object.keys(values).forEach((v) => {
           if (values[v]) {
             tradeState[v] = values[v];
@@ -117,12 +173,17 @@ export const trade = (key: string) => {
             qty: tradeState.sellingQty
           })
 
-        const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
+        const reason = options?.exitReason || tradeState?.exitReason || `stop hit ${key}`
         traderBoy().send(`exit: ${reason}
           minutes: ${(Date.now() - tradeState.createTime) / (1000 * 60)}
           `);
 
         tradesState.delete(key);
+
+        if (!tradesState.size) {
+          await PrivateConnection.disconnect()
+          PrivateConnection = null
+        }
       }
     }
   } catch (error) {
@@ -137,9 +198,7 @@ export const getBalance = async (b?: number) => {
   try {
     const res = await new Binance(BinanceWsOptions).balance({ omitZeroBalances: true }) as Record<string, { available: string }>
     const totalEquity = Object.values(res).reduce((s, a) => s + +a.available, 0)
-    console.log("🚀 ~ getBalance ~ totalEquity:", totalEquity)
     return { totalEquity, AvailableBalance: +res.USDT.available }
-    console.log("🚀 ~ getBalance ~ res:", res)
 
   } catch (error) {
     console.error("🚀 ~ AvailableBalance ~ error:", error);
@@ -151,23 +210,30 @@ export const getBalance = async (b?: number) => {
 
 
 export async function decideSize(
-  interval: number
+  key: string
 ) {
 
-  const { EXCHANGE_FEE, MIN_SIZE } = TRADE_CONF;
 
+  const interval = getInterval(key)
+  const IntervalInMinutes = IntervalToMinutes(interval)
+
+  const minSize = 7.5
+  const exchangeFee = 0.002
+
+  const multiplier = sizeDivider(IntervalInMinutes) / 100
 
   const { AvailableBalance, totalEquity } = await getBalance()
 
-  const multiplier = sizeDivider(interval) / 100
 
-  const maxSize = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE) * (1 - exchangeFee)
 
-
-  const size = maxSize * (1 - EXCHANGE_FEE)
-
-  if (size < MIN_SIZE) {
-    await traderBoy().send(`size<minSize maxSize:${maxSize}, size:${size}`);
+  if (size < minSize) {
+    await traderBoy().send(`size<minSize ,
+      ${key}
+      size:${size},
+      totalEquity: ${totalEquity},
+      multiplier: ${multiplier}
+      AvailableBalance: ${AvailableBalance}`);
     return null;
   }
 

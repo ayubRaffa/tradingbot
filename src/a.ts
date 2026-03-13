@@ -126,48 +126,65 @@ export async function loadBinanceCoinsInstruments() {
 
 
 
-// const client = new Spot({
-//   configurationWebsocketAPI: {
-//     apiKey: "1h69oT0JpYYJ3RsWHDMvTMNUWEEiZNfsxgWI7bnI2CA0gOeZmWk1ghFYHf28mIht",
-//     apiSecret: "J49X7VwdNTumrJVHeyVx2hmku4C0ibBPR7qtzi5jMe2PllMlIMQ8mpVOGhX5zJn6",
-//     wsURL: "wss://demo-ws-api.binance.com/ws-api/v3",
-//     //     privateKey: `-----BEGIN PRIVATE KEY-----
-//     // MC4CAQAwBQYDK2VwBCIEIJxPzRZ77qNeQiVILryZJwADO3ecVbQAYvH3TirdN5/P
-//     // -----END PRIVATE KEY-----
-//     //       `
-//   }
-// });
-// export async function subscribeWithSignature() {
+const client = new Spot({
+  configurationWebsocketAPI: {
+    apiKey: "1h69oT0JpYYJ3RsWHDMvTMNUWEEiZNfsxgWI7bnI2CA0gOeZmWk1ghFYHf28mIht",
+    apiSecret: "J49X7VwdNTumrJVHeyVx2hmku4C0ibBPR7qtzi5jMe2PllMlIMQ8mpVOGhX5zJn6",
+    wsURL: "wss://demo-ws-api.binance.com/ws-api/v3",
+    // autoSessionReLogon: true,
 
-//   const connection = await client.websocketAPI.connect();
-//   // setInterval(async () => {
+    //     privateKey: `-----BEGIN PRIVATE KEY-----
+    // MC4CAQAwBQYDK2VwBCIEIJxPzRZ77qNeQiVILryZJwADO3ecVbQAYvH3TirdN5/P
+    // -----END PRIVATE KEY-----
+    //       `
+  }
+});
+let connection;
 
-//   //   console.log(await connection.ping())
-//   // }, 1000);
+// const originalLog = console.log;
 
-//   // await connection.sessionLogon();
+// console.log = (...args: any[]) => {
+//   if (args[0]?.toString().includes("spot")) return;
+//   originalLog(...args);
+// };
+export async function subscribeWithSignature() {
+  if (connection) return
 
-//   const { stream } = await connection.userDataStreamSubscribeSignature();
+  try {
+    connection = await client.websocketAPI.connect();
 
-//   stream.on("message", (msg) => {
-//     console.log("🚀 ~ subscribeWithSignature ~ msg:", msg)
-//     if (msg.e === "eventStreamTerminated") {
-//       setTimeout(subscribeWithSignature, 1000);
-//     }
-//     const event = msg?.e;
+    // await connection.sessionLogon();
+    const { stream } = await connection.userDataStreamSubscribeSignature();
 
-//     switch (event) {
-//       case "balanceUpdate":
-//         console.log(msg);
-//         break;
-//       case "outboundAccountPosition":
-//         console.log(msg);
-//         break;
-//       default:
-//         console.log(msg);
-//     }
-//   });
+    stream.on("message", async (msg) => {
+      console.log("🚀 ~ subscribeWithSignature ~ msg:", msg)
+      if (msg.e === "eventStreamTerminated") {
+        await connection.disconnect()
+        connection = null
+        subscribeWithSignature()
+        // setTimeout(, 500);
+      }
+      const event = msg?.e;
+
+      switch (event) {
+        case "balanceUpdate":
+          console.log(msg);
+          break;
+        case "outboundAccountPosition":
+          console.log(msg);
+          break;
+        default:
+          console.log(msg);
+      }
+    });
+  } catch (error) {
+    console.log("🚀 ~ subscribeWithSignature ~ error:", error)
+    await connection.disconnect()
+    connection = null
+    setTimeout(subscribeWithSignature, 1500);
+
+  }
 
 
-// }
-// subscribeWithSignature()
+}
+subscribeWithSignature()

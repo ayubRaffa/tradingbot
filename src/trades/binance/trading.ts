@@ -7,61 +7,13 @@ import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
 // import { handleBinanceOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
-import { configurationWebsocketAPI, TRADE_CONF } from "config";
+import { TRADE_CONF } from "config";
 import { Strategies } from "types";
 import { CalculateSL_TP } from "trades/sl_tp";
-
-
-import { Spot } from '@binance/spot';
 import { handleBinanceOrderBook } from "Handlers";
 
 
-const privateWsClient = new Spot({ configurationWebsocketAPI });
-export async function initializePrivateWebSocket() {
 
-  const connection = await privateWsClient.websocketAPI.connect();
-  // await connection.sessionLogon();
-
-  const { stream } = await connection.userDataStreamSubscribeSignature();
-
-  stream.on("message", (msg) => {
-    if (msg.e === "eventStreamTerminated") {
-      setTimeout(initializePrivateWebSocket, 1000);
-    }
-
-    switch (msg?.e) {
-      case "balanceUpdate":
-        // console.log(msg);
-        break;
-      case "outboundAccountPosition":
-        // console.log(msg);
-        break;
-      case "executionReport":
-        console.log("🚀 ~ initializePrivateWebSocket ~ e:", msg)
-        if (msg.S === "SELL") {
-          const k = getKeySects(msg.c.replace(/_/g, "."))
-          const key = getKey(k.symbol, k.interval)
-          if (msg.X === "FILLED")
-            trade(key)
-              .Kill({
-                ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
-              });
-
-          else if (msg.x === "Expired") {
-            console.log("🚀 ~ order Expired", msg)
-            traderBoy().send(`order Expired:
-              ${key}
-              msg: ${JSON.stringify(msg)}`)
-          }
-        }
-        break;
-      default:
-        console.log("unhandled response", msg);
-    }
-  });
-
-
-}
 
 // export const initializePrivateWebSocket = () => {
 //   try {
@@ -176,7 +128,7 @@ export async function handleBinanceTickers(res) {
     )
 
 
-    if (spread / lastPrice > 0.0025)
+    if (spread / lastPrice > 0.004)
       return trade(key).Kill({
         exitReason: `${key} : wide spread ${(spread / lastPrice * 100).toFixed(5)}%`
       })

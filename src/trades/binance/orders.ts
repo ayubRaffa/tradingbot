@@ -127,7 +127,13 @@ export default {
 
     } catch (error) {
       console.error('Error oco:', error);
-      await traderBoy().send(`error: oco:${error?.message}  ${params.key}, tp ${tpPrice}, sl:${slPrice}, qty${qty}`)
+      trade(params.key).Kill({
+        exitTrade: true,
+        exitReason: `
+              error place Order ${error?.message}
+              ${params.key}
+              ` })
+      traderBoy().send(`error: oco:${error?.message}  ${params.key}, tp ${tpPrice}, sl:${slPrice}, qty${qty}`)
     }
   },
   placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {

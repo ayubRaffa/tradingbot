@@ -126,19 +126,12 @@ async function startBackTesting(nextMin: number, slice: string) {
     if (Candidates.length) {
         Candidates.map(c => {
 
-
-            // computeResults(c, subjectIndexStart, {
-            //     TP: 4,
-            //     xPercent: 1
-            // })
-
             computeResults(c, subjectIndexStart, {
-                TP: 1,
-                xPercent: .3
+                TP: .5,
+                xPercent: .5
             })
-
             computeResults(c, subjectIndexStart, {
-                TP: 3,
+                TP: .2,
                 xPercent: 1
             })
         })
@@ -182,12 +175,12 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     const entry = k.c /* * (1.004) */
     const pch = Math.abs(k.c - k.o)
 
-    const xPercent = (pch * params.xPercent)
-    const xTp = (pch * params.TP)
+    const xPercent = (inds.atr * params.xPercent)
+    const xTp = (inds.atr * params.TP)
 
     // xPercent = Math.min(xPercent, LL)
 
-    const exitCandle = futureCandles.slice(0, 200).find((e, i) => {
+    const exitCandle = futureCandles.slice(0, 50).find((e, i) => {
         return (e.k.l <= Math.max(entry - xPercent, 0))
             || e.k.h >= entry + xTp
     }
@@ -197,9 +190,9 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
         // results[candidate.str].none++
         const lastCandle = futureCandles[futureCandles.length - 1]
         if (lastCandle.k.l <= entry)
-            results[candidate.str].none.below = results[candidate.str].none.below + (entry - lastCandle.k.l) / entry
+            results[candidate.str].none.below++ //= results[candidate.str].none.below + (entry - lastCandle.k.l) / entry
         else if (lastCandle.k.h >= entry)
-            results[candidate.str].none.above = results[candidate.str].none.above + (lastCandle.k.h - entry) / entry
+            results[candidate.str].none.above++// = results[candidate.str].none.above + (lastCandle.k.h - entry) / entry
         else results[candidate.str].none.none++
 
 
@@ -221,7 +214,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    const pages = 5
+    const pages = 1
     const minimal = false
     const plus = false
     const binance = (/h|d|m/).test(BOT_CONFIG.BACK_TEST_INTERVAL)
@@ -254,28 +247,28 @@ async function start() {
 
 
 
-async function a(data: [string, InstrumentsState[]][], key: string) {
-    console.log("🚀 ~ a ~ data:", data.length)
-    data.forEach(([k, e]) => {
-        e.forEach((ee, i) => {
-            if (i > 100) {
+// async function a(data: [string, InstrumentsState[]][], key: string) {
+//     console.log("🚀 ~ a ~ data:", data.length)
+//     data.forEach(([k, e]) => {
+//         e.forEach((ee, i) => {
+//             if (i > 100) {
 
-                updateHistory(k, ee.k, { backTest: true, limit: 3000, omitIndicators: false })
-            }
+//                 updateHistory(k, ee.k, { backTest: true, limit: 3000, omitIndicators: false })
+//             }
 
-        });
-    });
-    entries = Array.from(assetStore)
+//         });
+//     });
+//     entries = Array.from(assetStore)
 
-    console.log("🚀 ~ a ~ entries:", entries[0][1].reverse()[0].inds)
-    await addObjectToFile(key + "+", entries)
-    console.log(`🚀 ~ a ~ key + "+":`, key + "+")
+//     console.log("🚀 ~ a ~ entries:", entries[0][1].reverse()[0].inds)
+//     await addObjectToFile(key + "+", entries)
+//     console.log(`🚀 ~ a ~ key + "+":`, key + "+")
 
-}
+// }
 
-const { INDICATORS } = BOT_CONFIG
+// const { INDICATORS } = BOT_CONFIG
 
-const key = `${baseDate}_${0}_${combineValues({ BACK_TEST_INTERVAL, INDICATORS })}`
+// const key = `${baseDate}_${0}_${combineValues({ BACK_TEST_INTERVAL, INDICATORS })}`
 
 // a((await ReadJsonFile(key))[0], key)
 

@@ -2,7 +2,7 @@ import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getInterval, getSymbol, sizeDivider } from "utils";
+import { addObjectToFile, getInterval, getSymbol, IntervalToMinutes, sizeDivider } from "utils";
 import { subscribeToKlines, unsubscribeFromKlines } from "trades/bybit/api";
 import { assetStore } from "candles_Process";
 import { BOT_CONFIG, BybitWsOptions, TRADE_CONF } from "config";
@@ -36,7 +36,7 @@ export const trade = (key: string) => {
           return
         }
 
-        const size = await decideSize(+interval);
+        const size = await decideSize(key);
         if (!size) return;
 
         const createTime = Date.now();
@@ -135,27 +135,35 @@ export const getBalance = async (b?: number) => {
 
 
 export async function decideSize(
-  interval: number
+  key: string
 ) {
 
-  const { EXCHANGE_FEE, MIN_SIZE } = TRADE_CONF;
 
+  const interval = getInterval(key)
+  const IntervalInMinutes = IntervalToMinutes(interval)
+
+  const minSize = 2.5
+  const exchangeFee = 0.002
+
+  const multiplier = sizeDivider(IntervalInMinutes) / 100
 
   const { AvailableBalance, totalEquity } = await getBalance()
 
-  const multiplier = sizeDivider(interval) / 100
 
-  const maxSize = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE) * (1 - exchangeFee)
 
-
-  const size = maxSize * (1 - EXCHANGE_FEE)
-
-  if (size < MIN_SIZE) {
-    await traderBoy().send(`size<minSize maxSize:${maxSize}, size:${size}`);
+  if (size < minSize) {
+    await traderBoy().send(`size<minSize ,
+      ${key}
+      size:${size},
+      totalEquity: ${totalEquity},
+      multiplier: ${multiplier}
+      AvailableBalance: ${AvailableBalance}`);
     return null;
   }
 
   return size
 }
+
 
 

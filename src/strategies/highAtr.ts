@@ -2,19 +2,19 @@ import { traderBoy } from "alerts/telegram"
 import { InstrumentsState, strategyReturn } from "types"
 import { getInterval, IntervalToMinutes } from "utils"
 
-export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]): strategyReturn {
+export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[]): strategyReturn {
 
-  const [lastHistory, secondHistory, third] = candlesHistory.slice(-3).reverse()
+  const [lastHistory, secondHistory, third] = candleHistory.slice(-3).reverse()
   try {
 
     const minutes = IntervalToMinutes(getInterval(key))
 
     const threshold =
       minutes <= 60
-        ? .12
+        ? .14
         : minutes <= 360
           ? .18
-          : .25
+          : .24
 
     const priceChange = (lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o
 
@@ -22,8 +22,8 @@ export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]
 
     if (
       priceChange < -threshold
-      && !candlesHistory.slice(-15, -3).find((e) => Math.abs(e.k.h - e.k.o) / e.k.o > threshold / 2)
-      && !candlesHistory.slice(-15, -3).find((e) => Math.abs(e.k.l - e.k.o) / e.k.o > threshold / 2)
+      && !candleHistory.slice(-15, -3).find((e) => Math.abs(e.k.h - e.k.o) / e.k.o > threshold / 2)
+      && !candleHistory.slice(-15, -3).find((e) => Math.abs(e.k.l - e.k.o) / e.k.o > threshold / 2)
     )
       return { s: `${-threshold}_CHOCK-3`, r: "0.2,1" }
 
@@ -39,7 +39,7 @@ export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]
 
     if (
       priceChange > threshold / 2
-      && candlesHistory.slice(-3, -1).find((e) => (e.k.c - e.k.o) / e.k.o < -threshold)
+      && candleHistory.slice(-3, -1).find((e) => (e.k.c - e.k.o) / e.k.o < -threshold)
     )
       return { s: `${-threshold}_minMax`, r: "3,1" }
 
@@ -56,10 +56,10 @@ export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]
 
 
     const threshold2 = minutes <= 60
-      ? .25
+      ? .22
       : minutes < 720
-        ? .35
-        : .4
+        ? .3
+        : .35
 
     const priceChangeProxy = (lastHistory.k.l - lastHistory.k.o) / lastHistory.k.o
 
@@ -109,9 +109,9 @@ export function HighATR_Strategy(key: string, candlesHistory: InstrumentsState[]
 
   } catch (error) {
     console.log("key", key)
-    console.log("caqndle.length", candlesHistory.length)
-    console.log("candlesHistory.reverse()[0]", candlesHistory.reverse()[0])
-    console.log("candlesHistory.reverse()[1]", candlesHistory.reverse()[1])
+    console.log("caqndle.length", candleHistory.length)
+    console.log("candleHistory.reverse()[0]", candleHistory.reverse()[0])
+    console.log("candleHistory.reverse()[1]", candleHistory.reverse()[1])
     console.error('Error handling HighATR_Strategy:', error);
     traderBoy().send(`
             ${key}

@@ -41,7 +41,7 @@ export function supRes_Strategy(key: string, candlesHistory: InstrumentsState[])
     )
 
 
-      match = { s: (threshold).toString() }
+      match = { s: (threshold).toString(), r: "" }
 
 
 

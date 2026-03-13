@@ -11,8 +11,8 @@ export const TRADE_CONF = {
   EXCHANGE_FEE: 0.002,
   // MAX_POSITION_HOLD: 1000 * 60 * 4,
   TIMEOUT_CANDLE_COUNT: 50,
-  MIN_SIZE: 5.01,// usdt
-  MAX_SIZE: 100,
+  MIN_SIZE: 7.5,// usdt
+  MAX_SIZE: 50,
 } as const
 
 export const BOT_CONFIG = {
@@ -21,40 +21,25 @@ export const BOT_CONFIG = {
   BYBIT_INTERVALS: ['15', '30', '60', '120', '240', '360', '720', 'D'],
   BINANCE_INTERVALS: ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d'],
   BASE_INTERVAL: { bybit: '15', binance: '15m' },
-  BACK_TEST_INTERVAL: "30m",
+  BACK_TEST_INTERVAL: "4h",
   LIMIT_HISTORY: 100,
   INDICATORS_AVAILABLE_AT: 30,
   INDICATORS_MAX_LOOkUP: 70,
   INDICATORS: {
     ER: 33,
     EMA: {
-      LONG: 8,
-      MEDIUM: 11,
-      SHORT: 5
+      LONG: 50,
+      MEDIUM: 20,
+      SHORT: 7
     },
     KAMA: {
-      LONG: { FAST: 10, SLOW: 30, LENGTH: 30 },
-      MEDIUM: { FAST: 10, SLOW: 30, LENGTH: 15 },
-      SHORT: { FAST: 10, SLOW: 30, LENGTH: 5 },
+      LONG: { FAST: 12, SLOW: 30, LENGTH: 30 },
+      MEDIUM: { FAST: 8, SLOW: 30, LENGTH: 30 },
+      SHORT: { FAST: 12, SLOW: 30, LENGTH: 5 },
     }
   },
 } as const
 
-
-export const intervals = {
-  "1": { high: "240", medium: "60", low: "15", },
-  "1m": { high: "4h", medium: "1h", low: "15m", },
-  "3": { high: "720", medium: "120", low: "30", },
-  "3m": { high: "6h", medium: "2h", low: "30m", },
-  "5": { high: "D", medium: "240", low: "60" },//todo test with 120    low: "60",
-  "5m": { high: "12h", medium: "4h", low: "1h", },
-  "15": { high: "D", medium: "720", low: "240", },
-  "15m": { high: "3d", medium: "12h", low: "4h", },
-  "30": { high: "D", medium: "720", low: "360", },
-  "30m": { high: "3d", medium: "12h", low: "6h", },
-  "60": { high: "W", medium: "D", low: "720", },
-  "1h": { high: "3d", medium: "1d", low: "4h", }
-} as const
 
 
 export const BINANCE_INTERVALS = [
@@ -110,3 +95,21 @@ export const BybitWsOptions = {
   demoTrading: BybitApi.demoTrading,
   // enable_time_sync: false,
 };
+
+
+
+
+//export const intervals = {
+//   "1": { high: "240", medium: "60", low: "15", },
+//   "1m": { high: "4h", medium: "1h", low: "15m", },
+//   "3": { high: "720", medium: "120", low: "30", },
+//   "3m": { high: "6h", medium: "2h", low: "30m", },
+//   "5": { high: "D", medium: "240", low: "60" },//todo test with 120    low: "60",
+//   "5m": { high: "12h", medium: "4h", low: "1h", },
+//   "15": { high: "D", medium: "720", low: "240", },
+//   "15m": { high: "3d", medium: "12h", low: "4h", },
+//   "30": { high: "D", medium: "720", low: "360", },
+//   "30m": { high: "3d", medium: "12h", low: "6h", },
+//   "60": { high: "W", medium: "D", low: "720", },
+//   "1h": { high: "3d", medium: "1d", low: "4h", }
+// } as const

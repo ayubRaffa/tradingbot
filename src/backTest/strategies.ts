@@ -1,11 +1,10 @@
 import { GetBybitKlineHistory } from "trades/bybit/api"
 import { assetStore } from "candles_Process"
-import { BOT_CONFIG, intervals } from "config"
-import { wickNoiseByColor, ZeroTradesAvg } from "regime"
-import { InstrumentsState, OHLC, Strategies } from "types"
+import { BOT_CONFIG } from "config"
+import { InstrumentsState, OHLC, OHLCT, Strategies } from "types"
 import { getKey, IntervalToMinutes } from "utils"
 
-const { BACK_TEST_INTERVAL } = BOT_CONFIG
+
 
 async function LowFrames(name: string, symbol: string, History: InstrumentsState[], results: string[]) {
 
@@ -28,18 +27,18 @@ async function LowFrames(name: string, symbol: string, History: InstrumentsState
   const MediumFrameState = assetStore.get(getKey(symbol, "15"))
   const [prevMediumFrameCandle, lastMediumFrameCandle] = MediumFrameState.slice(-2)
 
-  // if (lastMediumFrameCandle.inds.ma.e.s < lastMediumFrameCandle.k.c)
-  //   results.push(`${name}_j`)
 
-  // if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.c)
-  //   results.push(`${name}_j>`)
-  // if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.l)
-  //   results.push(`${name}_j>l`)
-  // if (lastMediumFrameCandle.inds.ma.e.s > lastMediumFrameCandle.k.h)
+  // if (!MediumFrameState.slice(-4, -1).find((e) => e.k.v > lastMediumFrameCandle.k.v))
   //   results.push(`${name}_j>h`)
+  // else results.push(`${name}_j`)
 
+  if ((lastMediumFrameCandle.k.c - lastMediumFrameCandle.k.o) / lastMediumFrameCandle.k.o < 0)
+    results.push(`${name}_jd`)
+  else results.push(`${name}_s`)
 
 }
+
+
 
 const stableCoins = ["ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT", "USTCUSDT"]
 
@@ -58,23 +57,60 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
         : .25
 
 
-  const threshold2 = .15
+  const threshold2 = .35
 
 
 
   const [lastHistory, secondHistory, third] = candlesHistory.slice(-4).reverse()
 
   try {
-    if (!secondHistory.inds) {
+    if (!third.inds || !lastHistory.k.c || !lastHistory.inds.atr) {
       return []
     }
 
-    const priceChange = (lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o
+    // const priceChange = (lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o
 
 
 
-    const priceChangeProxy = (lastHistory.k.l - lastHistory.k.o) / lastHistory.k.o
+    // const priceChangeProxy = (lastHistory.k.l - lastHistory.k.o) / lastHistory.k.o
 
+
+    // if (lastHistory.inds.ma.ka.m > lastHistory.inds.ma.ka.l
+    //   && secondHistory.inds.ma.ka.l > secondHistory.inds.ma.ka.m
+    // )
+    //   results.push("km1")
+    // if (lastHistory.inds.ma.ka.m < lastHistory.inds.ma.ka.l
+    //   && secondHistory.inds.ma.ka.l < secondHistory.inds.ma.ka.m
+    // )
+    //   results.push("km1-")
+
+    if (lastHistory.inds.ma.ka.s > lastHistory.inds.ma.ka.l
+      && secondHistory.inds.ma.ka.l > secondHistory.inds.ma.ka.s
+    )
+      results.push("km2")
+    // if (lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.l
+    //   && secondHistory.inds.ma.ka.l < secondHistory.inds.ma.ka.s
+    // )
+    //   results.push("km2-")
+
+    // if (lastHistory.inds.ma.ka.m > lastHistory.inds.ma.ka.s
+    //   && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.m
+    // )
+    //   results.push("km3")
+    // if (lastHistory.inds.ma.ka.m < lastHistory.inds.ma.ka.s
+    //   && secondHistory.inds.ma.ka.s < secondHistory.inds.ma.ka.m
+    // )
+    //   results.push("km3-")
+
+    return results
+
+
+    if (
+      priceChangeProxy < -threshold2
+      && priceChange <= priceChangeProxy * .4
+      // && priceChange >= priceChangeProxy * .7
+    )
+      results.push("Pmin")
 
     // const lh = candlesHistory.slice(-5, -1).map((e) => e.k.h).sort()[0]
     // const ll = candlesHistory.slice(-5, -1).map((e) => e.k.l).sort()[0]
@@ -111,18 +147,6 @@ export async function StrategiesV2(symbol: string, candlesHistory: InstrumentsSt
       results.push("hibrid")
 
 
-
-
-
-
-
-
-    if (
-      priceChangeProxy < -threshold2
-      && priceChange <= priceChangeProxy * .4
-      // && priceChange >= priceChangeProxy * .7
-    )
-      results.push("Pmin")
 
 
 

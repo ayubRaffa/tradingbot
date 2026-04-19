@@ -273,6 +273,7 @@ export async function GetBybitKlineHistory(
 
 export async function GetKlineHistoryForTest(interval: Intervals, symbols: string[],
     options?: {
+        omitIndicators?: boolean
         start?: number,
         end?: number,
     }) {
@@ -349,7 +350,7 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
                     })).filter((e) => e.c)
 
                     klines.forEach(kline => {
-                        updateHistory(key, kline, { limit: 3000, backTest: true })
+                        updateHistory(key, kline, { limit: 3000, backTest: true, omitIndicators: options.omitIndicators })
                     })
 
 

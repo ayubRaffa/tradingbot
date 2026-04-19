@@ -141,11 +141,6 @@ const client = new Spot({
 });
 let connection;
 
-// const originalLog = console.log;
-
-// console.log = (...args: any[]) => {
-//   if (args[0]?.toString().includes("spot")) return;
-//   originalLog(...args);
 // };
 export async function subscribeWithSignature() {
   if (connection) return
@@ -157,7 +152,7 @@ export async function subscribeWithSignature() {
     const { stream } = await connection.userDataStreamSubscribeSignature();
 
     stream.on("message", async (msg) => {
-      console.log("🚀 ~ subscribeWithSignature ~ msg:", msg)
+      // console.log("🚀 ~ subscribeWithSignature ~ msg:", msg)
       if (msg.e === "eventStreamTerminated") {
         await connection.disconnect()
         connection = null
@@ -181,10 +176,12 @@ export async function subscribeWithSignature() {
     console.log("🚀 ~ subscribeWithSignature ~ error:", error)
     await connection.disconnect()
     connection = null
-    setTimeout(subscribeWithSignature, 1500);
+    setTimeout(subscribeWithSignature, 2000);
 
   }
 
 
 }
-subscribeWithSignature()
+// subscribeWithSignature()
+
+

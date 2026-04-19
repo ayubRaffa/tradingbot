@@ -1,57 +1,55 @@
 import { traderBoy } from "alerts/telegram"
 import { InstrumentsState, strategyReturn } from "types"
-import { HTFConfirm } from "./base"
+import { HTF } from "./base"
+import { getInterval, IntervalToMinutes } from "utils"
 
-export async function movingAverageX_Strategy(key: string, candlesHistory: InstrumentsState[]): Promise<strategyReturn> {
+export async function MA_Strategy(key: string, candleHistory: InstrumentsState[]): Promise<strategyReturn> {
 
-    let match: strategyReturn = null
-
-    // return 'klsdfjlk'
-
+    const [lastHistory, secondHistory] = candleHistory.slice(-2).reverse()
     try {
 
-        const [lastHistory, secondHistory] = candlesHistory.slice(-2).reverse()
+
+        const threshold = .02
+
+        const minutes = IntervalToMinutes(getInterval(key))
+
+
+        if (minutes >= 60)
+            return null
+
+        if (lastHistory.inds.atr / lastHistory.k.c < threshold)
+            return null
+
+
+        if (lastHistory.inds.ma.ka.l > lastHistory.inds.ma.ka.m
+            && secondHistory.inds.ma.ka.m > secondHistory.inds.ma.ka.l
+            // && lastHistory.inds.ma.ka.l - lastHistory.inds.ma.ka.m > lastHistory.inds.atr / 40
+        )
+            return { s: "Kama", r: "2,10,atr" }
 
 
 
-        //* Kama cross accrued
-        if (lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.l
-            && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.l)
-            match = await HTFConfirm("kama_s/l", key, lastHistory)
+        // if (lastHistory.inds.ma.ka.s > lastHistory.inds.ma.ka.m
+        //     && secondHistory.inds.ma.ka.m > secondHistory.inds.ma.ka.s
+        // ) {
+        //     const lastMediumFrameCandle = await HTF(key)
 
 
-        if (lastHistory.inds.ma.ka.s < lastHistory.inds.ma.ka.m
-            && secondHistory.inds.ma.ka.s > secondHistory.inds.ma.ka.m)
-            match = await HTFConfirm("kama_s/m", key, lastHistory)
+        //     if ((lastMediumFrameCandle.inds.ma.e.s < lastMediumFrameCandle.inds.ma.e.m))
+        //         return { s: "Kama", r: "7.5,7.5" }
+        // }
 
-
-
-
-        //* ema cross
-        if (lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.l
-            && secondHistory.inds.ma.e.s > secondHistory.inds.ma.e.l)
-            match = await HTFConfirm("ema_s/l", key, lastHistory)
-
-
-        if (lastHistory.inds.ma.e.s < lastHistory.inds.ma.e.m
-            && secondHistory.inds.ma.e.s > secondHistory.inds.ma.e.m)
-            match = await HTFConfirm("ema_s/m", key, lastHistory)
-
-
-
-
-        return match
 
     } catch (error) {
-        console.error('Error handling movingAverageXStrategy:', error);
-        console.log(candlesHistory.length)
-        console.log(candlesHistory[candlesHistory.length - 1])
-        console.log(key)
+        console.log("key", key)
+        console.log("caqndle.length", candleHistory.length)
+        console.log("candleHistory.reverse()[0]", candleHistory.reverse()[0])
+        console.log("candleHistory.reverse()[1]", candleHistory.reverse()[1])
+        console.error('Error handling HighATR_Strategy:', error);
         traderBoy().send(`
             ${key}
-            error movingAverageXStrategy: ${error.toString()}
+            error ma_Strategy: ${error}
             `)
-        // console.log(candlesHistory.length, symbol)
         return null
 
     }

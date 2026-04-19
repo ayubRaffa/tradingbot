@@ -9,7 +9,7 @@ setInterval(() => {
     bybit open trades: ${bybitTradesState.size}
     binance open trades: ${binanceTradesState.size}
     `)
-}, 1000 * 60 * 60 * 4);
+}, 1000 * 60 * 60 * 6);
 
 try {
   startMonitoringBinance()

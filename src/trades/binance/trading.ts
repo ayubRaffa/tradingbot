@@ -128,7 +128,7 @@ export async function handleBinanceTickers(res) {
     )
 
 
-    if (spread / lastPrice > 0.004)
+    if (spread / lastPrice > 0.005)
       return trade(key).Kill({
         exitReason: `${key} : wide spread ${(spread / lastPrice * 100).toFixed(5)}%`
       })
@@ -174,13 +174,14 @@ export async function handleBinanceTickers(res) {
   else if (state.orderStatus === "Filled") {
     //todo toggle stop loss on and off
     const history = assetStore.get(key);
-    const { k } = history[history.length - 1]
+    const { k, inds } = history[history.length - 1]
     const { SL, TP } = CalculateSL_TP(
       symbol,
       "binance",
       state.triggerPrice,
       k.c,
       k.o,
+      inds.atr,
       state.ratio
     )
 

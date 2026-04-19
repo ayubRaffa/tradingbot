@@ -104,7 +104,7 @@ export async function handleBybitTickers(res: tickersTopic) {
       // handleBybitPublicTrade(symbol, .5)
     ])
 
-    if (spread / lastPrice > 0.004)
+    if (spread / lastPrice > 0.005)
       return trade(key).Kill({
         exitReason: `${key} : wide spread ${(spread / lastPrice * 100).toFixed(5)}%`
       })
@@ -146,12 +146,13 @@ export async function handleBybitTickers(res: tickersTopic) {
 
   else if (state.orderStatus === "Filled") {
     const history = assetStore.get(key);
-    const { k } = history[history.length - 1]
+    const { k, inds } = history[history.length - 1]
     const { SL, TP } = CalculateSL_TP(symbol,
       "bybit",
       state.triggerPrice,
       k.c,
       k.o,
+      inds.atr,
       state.ratio
 
     )
@@ -205,6 +206,27 @@ export async function handleBybitTickers(res: tickersTopic) {
     //   })
     // }
 
+    if ((/kama/g).test(state.strategy)) {
+      const candleHistory = assetStore.get(key)
+      const { k, inds } = candleHistory[candleHistory.length - 1]
+      if (
+        inds.ma.ka.s < inds.ma.ka.m
+        && k.c > state.triggerPrice * (1.004)
+      ) {
+        orders.exit({
+          key,
+          qty: state.sellingQty,
+          price: lastPrice,
+        })
+        trade(key).update({
+          orderStatus: "idle",
+          exitReason: `kama reCross ,: ${key}`
+        })
+      }
+
+    }
+
+
 
     if (
       !state.timedOut &&
@@ -212,7 +234,8 @@ export async function handleBybitTickers(res: tickersTopic) {
     ) {
       orders.exit({
         key,
-        qty: state.sellingQty
+        qty: state.sellingQty,
+        price: lastPrice
       })
       trade(key).update({
         orderStatus: "idle",

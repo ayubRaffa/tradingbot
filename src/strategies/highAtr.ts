@@ -11,13 +11,19 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
 
     const threshold =
       minutes <= 60
-        ? .14
+        ? .16
         : minutes <= 360
-          ? .18
-          : .24
+          ? .21
+          : .27
 
     const priceChange = (lastHistory.k.c - lastHistory.k.o) / lastHistory.k.o
 
+
+    if (
+      priceChange < -threshold / 5 &&
+      !candleHistory.slice(-150, -1).find((e) => priceChange > -(Math.abs(e.k.c - e.k.o) / e.k.o) * 5)
+    )
+      return { s: `${-threshold/5}_Drp-5`, r: "0.25,1" }
 
 
     if (
@@ -45,6 +51,10 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
 
 
 
+    // const priceChangeMax = (lastHistory.k.c - Math.max(secondHistory.k.o, lastHistory.k.o)) / Math.max(secondHistory.k.o, lastHistory.k.o)
+
+
+
     if (
       priceChange <= -threshold
       && (lastHistory.k.o - lastHistory.k.c) * 1 < lastHistory.k.c - lastHistory.k.l
@@ -52,24 +62,6 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
       third.ha.c < third.ha.o
     )
       return { s: `${-threshold}_mina1`, r: "0.3,1" }
-
-
-
-    const threshold2 = minutes <= 60
-      ? .22
-      : minutes < 720
-        ? .3
-        : .35
-
-    const priceChangeProxy = (lastHistory.k.l - lastHistory.k.o) / lastHistory.k.o
-
-
-    if (
-      priceChangeProxy < -threshold2
-      && priceChange <= priceChangeProxy * .4
-      // && priceChange >= priceChangeProxy * .7
-    )
-      return { s: `${-threshold2}_Pmin`, r: "0.3,1" }
 
 
     if (
@@ -104,6 +96,23 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
 
 
     }
+
+
+    const threshold2 = minutes <= 60
+      ? .25
+      : minutes < 720
+        ? .3
+        : .35
+
+    const priceChangeProxy = (lastHistory.k.l - lastHistory.k.o) / lastHistory.k.o
+
+
+    if (
+      priceChangeProxy < -threshold2
+      && priceChange <= priceChangeProxy * .4
+      // && priceChange >= priceChangeProxy * .7
+    )
+      return { s: `${-threshold2}_Pmin`, r: "0.3,1" }
 
     return null
 

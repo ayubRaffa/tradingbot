@@ -2,14 +2,14 @@
  * API client for binance Kline data
  */
 
-import { createRateLimitedRunner, getKey, IntervalToMinutes } from '../../utils';
+import { addObjectToFile, createRateLimitedRunner, getKey, IntervalToMinutes, ReadJsonFile } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
 import { onBinanceClosedImCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { handleBinanceTickers } from './trading';
-import { IntervalsBinance } from '../../types';
+import { InstrumentsState, IntervalsBinance } from '../../types';
 
 
 
@@ -178,15 +178,21 @@ export async function loadBinanceCoinsInstruments() {
 
 export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, symbols: string[],
     options?: {
+        omitIndicators?: boolean
         start?: number,
         end?: number,
+        p?: number
     }) {
 
 
 
     try {
         // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
+        let dataAvailable = false
         const run = createRateLimitedRunner(5, 10, 500);
+        if (await ReadJsonFile(`${options.p}/${interval}.BTCUSDT`))
+            dataAvailable = true
+
 
         // await f(S)
         async function processSymbol(symbol: string) {
@@ -199,6 +205,25 @@ export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, 
                 //     return
                 // }
 
+                const key = getKey(symbol, interval)
+
+                // process.exit()
+
+                // console.log(`${options.p}/${key}`)
+
+                if (dataAvailable) {
+                    const c = await ReadJsonFile(`${options.p}/${key}`) as InstrumentsState[][]
+                    if (!c) return
+                    console.log("🚀 ~ getting  ~ symbol:", symbol)
+
+                    c[0].forEach(kline => {
+                        updateHistory(key, kline.k, { limit: 3000, backTest: true, omitIndicators: options.omitIndicators })
+                    })
+                    return
+                }
+
+
+                console.log("🚀 ~ fetching ~ symbol:", symbol)
 
 
                 const [newer, older, oldest] = await Promise.all([
@@ -243,7 +268,6 @@ export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, 
                     const candlesList = responseOldest.concat(responseOlder.concat(responseNewer))
                     console.log("🚀 ~ processSymbol", symbol, candlesList.length)
 
-                    const key = getKey(symbol, interval)
 
 
                     const klines = candlesList.map(k => ({
@@ -257,8 +281,10 @@ export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, 
                     })).filter((e) => e.c)
 
                     klines.forEach(kline => {
-                        updateHistory(key, kline, { limit: 3000, backTest: true })
+                        updateHistory(key, kline, { limit: 3000, backTest: true, omitIndicators: options.omitIndicators })
                     })
+
+                    await addObjectToFile(`${options.p}/${key}`, klines.map((e) => ({ k: e })))
 
 
                 }
@@ -294,7 +320,11 @@ export async function GetBinanceKlineHistory(
         debug?: boolean,
         end?: number,
         tag?: string
-
+        backTest?: {
+            end: number,
+            History: InstrumentsState[],
+            mutateKline?: boolean
+        }
     }) {
 
 
@@ -302,7 +332,7 @@ export async function GetBinanceKlineHistory(
     const S = options?.symbols || monitoredBinanceSymbols
     // console.log("🚀 ~ GetBinanceKlineHistory ~ S:", S)
     //   await  addObjectToFile("binance_sym", S)
-    process.exit()
+    // process.exit()
     const millisecondsInterval = IntervalToMinutes(options.interval) * 1000 * 60
 
     // for (let i = 0; i < S.length; i++) {
@@ -347,6 +377,20 @@ export async function GetBinanceKlineHistory(
                 }))
                 // .reverse()
 
+
+                if (options?.backTest?.mutateKline) {
+
+                    const lastHFHistory = klines[klines.length - 1]
+                    const LFHistory = options.backTest.History
+                    const numberOfCandles = (+options.backTest.end - +lastHFHistory.t) / (+BOT_CONFIG.BACK_TEST_INTERVAL * 1000 * 60)
+                    // console.log("🚀 ~ processSymbol ~ options.backTest.History:", options.backTest.History)
+
+                    klines[klines.length - 1].l = Math.min(...LFHistory.slice(-numberOfCandles).map(c => c.k.l))
+                    klines[klines.length - 1].h = Math.max(...LFHistory.slice(-numberOfCandles).map(c => c.k.h))
+                    klines[klines.length - 1].c = LFHistory[LFHistory.length - 1].k.c
+
+
+                }
 
 
                 klines.forEach(kline => {

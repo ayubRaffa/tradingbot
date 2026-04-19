@@ -226,20 +226,21 @@ export default {
 
     }
   },
-  exit: async function (params: { key: string, qty: number }) {
+  exit: async function (params: { key: string, qty: number, price: number }) {
     console.log(`exit trade ${params.key}`)
     const symbol = getSymbol(params.key)
 
     try {
-      const { qty } = prepareOrder(symbol, { rawQty: params.qty })
+      const { qty, price } = prepareOrder(symbol, { rawQty: params.qty, rawPrice: params.price })
 
       const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
         symbol: symbol,
         side: "Sell",
-        orderType: "Market",
+        orderType: "Limit",
+        price: price.toString(),
         orderLinkId: `${params.key}.sell.${(Date.now() / 1_000).toFixed(0)}`,
-        // timeInForce:"IOC",
+        timeInForce: "GTC",
         qty: qty.toString(),
       })
       console.info(`exit order: ${JSON.stringify(order)}`);

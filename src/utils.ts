@@ -57,9 +57,9 @@ export const WriteTextFile = async (
   }
 };
 // Function to add an object to the array stored in the JSON file
-export const ReadJsonFile = async (key: string) => {
+export const ReadJsonFile = async (key_page: string) => {
   try {
-    const filePath = path.join(__dirname, `backTest/json/${key}.json`);
+    const filePath = path.join(__dirname, `backTest/json/${key_page}.json`);
 
 
     if (!fs.existsSync(filePath)) return null
@@ -337,16 +337,30 @@ export function isTimeFrameClosed(ts: number, tf: number) {
 }
 
 export function sizeDivider(m: number): number {
-  if (m >= 60) {
-    return 100;
-  } else if (m <= 1) {
-    return 15;
-  } else {
-    // Calculate the percentage increase based on x
-    const percentage = 15 + (m - 1) * 2.25;
-    return Math.min(percentage, 100); // Ensure it doesn't exceed 100%
+  switch (m) {
+    case 5:
+      return 15
+    case 15:
+      return 20
+    case 30:
+      return 25
+    case 60:
+      return 35
+    case 120:
+      return 45
+    case 240:
+      return 60
+    case 360:
+      return 65
+    case 480:
+      return 75
+    case 720:
+      return 80
+    default:
+      return 50
   }
 }
+
 
 export function MaxTp(i: number) {
   switch (i) {

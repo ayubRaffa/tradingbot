@@ -217,7 +217,7 @@ export async function decideSize(
   const interval = getInterval(key)
   const IntervalInMinutes = IntervalToMinutes(interval)
 
-  const minSize = 7.5
+  const minSize = 9
   const exchangeFee = 0.002
 
   const multiplier = sizeDivider(IntervalInMinutes) / 100

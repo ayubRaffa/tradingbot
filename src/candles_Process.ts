@@ -33,11 +33,8 @@ export function updateHistory(
   }
 
 ) {
-  if (!assetStore.has(key)) {
-    // console.count("first")
-    // console.log("first", key)
-    assetStore.set(key, []);
-  }
+  if (!assetStore.has(key)) assetStore.set(key, []);
+
 
   const history = assetStore.get(key);
 
@@ -63,11 +60,13 @@ export function updateHistory(
 
 
 
-  if (history.length >= INDICATORS_AVAILABLE_AT /* && !options?.omitIndicators */) {
+  if (history.length >= INDICATORS_AVAILABLE_AT && !options?.omitIndicators) {
     const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
-    const { c, h, l, o } = kline
-    const { kama1, kama2, kama3 } = nextTripleKAMA(key, (c + h + l + o) / 4);
+    // const { c, h, l, o } = kline
+    const emaS = getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s)
+
+    const { kama1, kama2, kama3 } = nextTripleKAMA(key, emaS);
     // const closes = klinesHistory.map((e) => e.c)
     const atr = calculateATR_Wilders(klinesHistory)
 
@@ -81,7 +80,7 @@ export function updateHistory(
         atr,
         ma: {
           e: {
-            s: getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s),
+            s: emaS,
             m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
             l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
           },

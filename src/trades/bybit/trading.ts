@@ -94,20 +94,20 @@ export async function handleBybitTickers(res: tickersTopic) {
     //* liquidity checks
     // traderBoy().send(`unfilled state ${key}`)
 
-    const [spread] = await Promise.all([
-      handleBybitOrderBook(
-        symbol,
-        // lastPrice,
-        // (Math.abs(k.c - k.o) || inds.atr / k.o) * 100,
-        // "toBuy",
-      ),
-      // handleBybitPublicTrade(symbol, .5)
-    ])
+    // const [spread] = await Promise.all([
+    //   handleBybitOrderBook(
+    //     symbol,
+    //     // lastPrice,
+    //     // (Math.abs(k.c - k.o) || inds.atr / k.o) * 100,
+    //     // "toBuy",
+    //   ),
+    //   // handleBybitPublicTrade(symbol, .5)
+    // ])
 
-    if (spread / lastPrice > 0.005)
-      return trade(key).Kill({
-        exitReason: `${key} : wide spread ${(spread / lastPrice * 100).toFixed(5)}%`
-      })
+    // if (spread / lastPrice > 0.005)
+    //   return trade(key).Kill({
+    //     exitReason: `${key} : wide spread ${(spread / lastPrice * 100).toFixed(5)}%`
+    //   })
 
     // if (trades.buyersNum > 30)
     //   trade(key).update({
@@ -132,13 +132,19 @@ export async function handleBybitTickers(res: tickersTopic) {
     //        accumulatedSizesValue:${accumulatedSizes * lastPrice} `
     //   })
 
+    const orderLinkId = `${key}.buy.${(Date.now() / 1_000).toFixed(0)}`
+
     trade(key).update({
       orderStatus: "Waiting",
+      orderLinkId,
       size: qty
     });
-    orders.placeMarketOrder({
+
+    orders.LimitBuy({
       key,
       qty,
+      Price: assetStore.get(key).slice(-1)[0].k.c,//closing price of the last candle
+      orderLinkId,
     });
 
 

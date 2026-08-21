@@ -12,7 +12,6 @@ import { Strategies } from "types";
 import { Spot } from '@binance/spot';
 
 
-
 let PrivateConnection = null
 const privateWsClient = new Spot({ configurationWebsocketAPI });
 async function initializePrivateWebSocket() {
@@ -38,6 +37,20 @@ async function initializePrivateWebSocket() {
           // console.log(msg);
           break;
         case "executionReport":
+          if (msg.S === "BUY") {
+            console.log(msg)
+            const k = getKeySects(msg.c.replace(/_/g, "."))
+            const key = getKey(k.symbol, k.interval)
+            if (msg.X === "FILLED") {
+              trade(key)
+                .update({
+                  triggerPrice: Number(msg.Z) / Number(msg.l),
+                  orderStatus: "Filled",
+                  // usdtValue: +execValue,
+                  sellingQty: Number(msg.l) - Number(msg.n), //todo
+                });
+            }
+          }
           console.log("🚀 ~ initializePrivateWebSocket ~ e:", msg)
           if (msg.S === "SELL") {
             const k = getKeySects(msg.c.replace(/_/g, "."))
@@ -64,9 +77,10 @@ async function initializePrivateWebSocket() {
   } catch (error) {
     console.log("🚀 ~ initializePrivateWebSocket ~ error:", error)
     traderBoy().send("🚀 ~ initializePrivateWebSocket ~ error:")
-    await PrivateConnection?.disconnect()
-    PrivateConnection = null
-    setTimeout(initializePrivateWebSocket, 3000);
+    //todo
+    // await PrivateConnection?.disconnect()
+    // PrivateConnection = null
+    // setTimeout(initializePrivateWebSocket, 5 * 1000);
 
   }
 }
@@ -123,16 +137,17 @@ export const trade = (key: string) => {
         })
 
 
-        if (interval !== BOT_CONFIG.BASE_INTERVAL.binance)
+        if (interval !== BOT_CONFIG.BINANCE_INTERVALS[0])
           subscribeToKlinesBinance([symbol], interval)
 
         setTimeout(() => {
+          const status = tradesState.get(key)?.orderStatus
           //if order did not execute after a period of time => cancel
-          if (tradesState.get(key)?.orderStatus === "Unfilled") {
+          if (status === "Unfilled" || status === "Waiting") {
             trade(key).update({ exitReason: `trade canceled ${key}` })
             trade(key).Kill({});
           }
-        }, TRADE_CONF.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
+        }, 2 * IntervalToMinutes(interval) * 60 * 1000);
 
       },
       update: (values: TradeValues) => {
@@ -153,15 +168,15 @@ export const trade = (key: string) => {
           return
         }
 
-        if (interval !== BOT_CONFIG.BASE_INTERVAL.binance)
+        if (interval !== BOT_CONFIG.BINANCE_INTERVALS[0])
           unsubscribeFromKlinesBinance([symbol], interval)
 
 
         await Promise.all([
-          // orders.cancelOrder({
-          //   key,
-          //   sellOrderLinkId: tradeState.orderLinkId_sl
-          // }),
+          orders.cancelOrder({
+            key,
+            sellOrderLinkId: tradeState.orderLinkId
+          }),
           orders.cancelOrder({
             key,
             sellOrderLinkId: tradeState.orderLinkId_tp
@@ -193,11 +208,16 @@ export const trade = (key: string) => {
 }
 
 
-export const getBalance = async (b?: number) => {
-  if (b) return { AvailableBalance: b };
+export const getBalance = async () => {
+  // if (b) return { AvailableBalance: b };
   try {
+    // if (symbol) {
+
+    // }
+    console.log("🚀 ~ getBalance ~ BinanceWsOptions:", BinanceWsOptions)
     const res = await new Binance(BinanceWsOptions).balance({ omitZeroBalances: true }) as Record<string, { available: string }>
     const totalEquity = Object.values(res).reduce((s, a) => s + +a.available, 0)
+    console.log("🚀 ~ getBalance ~ totalEquity:", totalEquity)
     return { totalEquity, AvailableBalance: +res.USDT.available }
 
   } catch (error) {
@@ -206,7 +226,17 @@ export const getBalance = async (b?: number) => {
     return { AvailableBalance: 0 }
   }
 };
-
+export const getSymbolStatus = async (symbol: string, orderId: string) => {
+  // if (b) return { AvailableBalance: b };
+  try {
+    const o = await new Binance(BinanceWsOptions).allOrders(symbol, { orderId })
+    console.log(o)
+  } catch (error) {
+    console.error("🚀 ~ AvailableBalance ~ error:", error);
+    await traderBoy().send(`error available balance .retMsg: ${error}`);
+    return { AvailableBalance: 0 }
+  }
+};
 
 
 export async function decideSize(
@@ -215,20 +245,21 @@ export async function decideSize(
 
 
   const interval = getInterval(key)
-  const IntervalInMinutes = IntervalToMinutes(interval)
+  // const IntervalInMinutes = IntervalToMinutes(interval)
 
   const minSize = 9
   const exchangeFee = 0.002
 
-  const multiplier = sizeDivider(IntervalInMinutes) / 100
+  const multiplier = 1 // sizeDivider(IntervalInMinutes) / 100
 
   const { AvailableBalance, totalEquity } = await getBalance()
+  console.log("🚀 ~ decideSize ~ totalEquity:", totalEquity)
+  console.log("🚀 ~ decideSize ~ AvailableBalance:", AvailableBalance)
 
-
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE) * (1 - exchangeFee)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE) * (1 - exchangeFee) * (1 - .002)
 
   if (size < minSize) {
-    await traderBoy().send(`size<minSize ,
+    await traderBoy().send(`size<minSize,
       ${key}
       size:${size},
       totalEquity: ${totalEquity},

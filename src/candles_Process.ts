@@ -2,18 +2,11 @@ import { adx } from "technicalindicators";
 import { BOT_CONFIG } from "./config";
 import {
   calculateATR_Wilders,
-  calculateEfficiencyRatio,
-  computeBollingerBand,
-  createTripleKAMAState,
-  getEMA,
-  nextTripleKAMA,
-  rangeEfficiencyRatio,
-  toHeikenAshy,
-
 } from "./indicators";
 import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
+import { getInterval } from "utils";
 
-const { INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP, INDICATORS: { EMA, KAMA } } = BOT_CONFIG
+const { LIMIT_HISTORY, MAX_INDICATOR_PERIOD } = BOT_CONFIG
 
 export const assetStore = new Map<string, InstrumentsState[]>();
 
@@ -38,58 +31,62 @@ export function updateHistory(
 
   const history = assetStore.get(key);
 
-  if (!tripleKamaStore.has(key) && !options?.omitIndicators)
-    tripleKamaStore.set(key, createTripleKAMAState({
-      p1: {
-        er: KAMA.SHORT.LENGTH,
-        fast: KAMA.SHORT.FAST,
-        slow: KAMA.SHORT.SLOW
-      },
-      p2: {
-        er: KAMA.MEDIUM.LENGTH,
-        fast: KAMA.MEDIUM.FAST,
-        slow: KAMA.MEDIUM.SLOW
-      },
-      p3: {
-        er: KAMA.LONG.LENGTH,
-        fast: KAMA.LONG.FAST,
-        slow: KAMA.LONG.SLOW
-      },
+  // if (!tripleKamaStore.has(key) && !options?.omitIndicators)
+  //   tripleKamaStore.set(key, createTripleKAMAState({
+  //     p1: {
+  //       er: KAMA.SHORT.LENGTH,
+  //       fast: KAMA.SHORT.FAST,
+  //       slow: KAMA.SHORT.SLOW
+  //     },
+  //     p2: {
+  //       er: KAMA.MEDIUM.LENGTH,
+  //       fast: KAMA.MEDIUM.FAST,
+  //       slow: KAMA.MEDIUM.SLOW
+  //     },
+  //     p3: {
+  //       er: KAMA.LONG.LENGTH,
+  //       fast: KAMA.LONG.FAST,
+  //       slow: KAMA.LONG.SLOW
+  //     },
 
-    }));
+  //   }));
 
 
+  const limit = options?.limit
+    ? options.limit - 3
+    : getInterval(key) === BOT_CONFIG.BINANCE_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY - 1 : BOT_CONFIG.MAX_INDICATOR_PERIOD - 1
 
-  if (history.length >= INDICATORS_AVAILABLE_AT && !options?.omitIndicators) {
+
+  if (history.length >= limit) {
     const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
     // const { c, h, l, o } = kline
-    const emaS = getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s)
+    // const emaS = getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s)
 
-    const { kama1, kama2, kama3 } = nextTripleKAMA(key, emaS);
+    // const { kama1, kama2, kama3 } = nextTripleKAMA(key, emaS);
     // const closes = klinesHistory.map((e) => e.c)
-    const atr = calculateATR_Wilders(klinesHistory)
+    const atr = calculateATR_Wilders(klinesHistory, 14)
+    // const atr10 = calculateATR_Wilders(klinesHistory, 10)
 
     history.push({
       k: kline,
       // erRange: rangeEfficiencyRatio(klinesHistory, 30),
-      ha: toHeikenAshy(klinesHistory),
+      // ha: toHeikenAshy(klinesHistory),
       inds: {
-        // bb: computeBollingerBand(closes, 30, 2.5),
-        // er: calculateEfficiencyRatio(closes, 30),
         atr,
-        ma: {
-          e: {
-            s: emaS,
-            m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
-            l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
-          },
-          ka: {
-            l: kama3,
-            m: kama2,
-            s: kama1
-          },
-        },
+        // atr10,
+        // ma: {
+        // e: {
+        //   s: emaS,
+        //   m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
+        //   l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
+        // },
+        // ka: {
+        //   l: kama3,
+        //   m: kama2,
+        //   s: kama1
+        // },
+        // },
       }
     });
   } else {
@@ -104,7 +101,7 @@ export function updateHistory(
   }
 
   if (!options?.backTest) {
-    assetStore.set(key, history.slice(-INDICATORS_MAX_LOOkUP - INDICATORS_AVAILABLE_AT));
+    assetStore.set(key, history.slice(-LIMIT_HISTORY));
 
   } else if (history.length > options?.limit) {
 

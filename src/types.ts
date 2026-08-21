@@ -55,20 +55,8 @@ export interface indicators {
   // er14: number,
   // adx: number,
   atr: number,
-  // fdi: number,
-  // heikenAtr: number
-  /* trend14: "long" | "short", */
-  // trend: "bullish" | "bearish",
-  // rsi: {
-  //   rsi: number,
-  //   avgLoss: number,
-  //   avgGain: number,
-  // }
-  // supertrend: number
-  // bbw: number,
-  // sqzHist: number[],
-  // er35: number,
-  // er50: number,
+  atr28: number,
+  atr7: number,
   ma: {
     // s: {
     //   medium: number,

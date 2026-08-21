@@ -3,14 +3,10 @@
  */
 
 export const TRADE_CONF = {
-  // RISK_CAPITAL: 0.025,
   TP_MULTIPLIER: .35,
   SL_MULTIPLIER: 1,
-  // MAX_LOST_PER_TRADE_PCT: 0.1,
-  // MIN_LOST_PER_TRADE_PCT: 0.008,
   EXCHANGE_FEE: 0.002,
-  // MAX_POSITION_HOLD: 1000 * 60 * 4,
-  TIMEOUT_CANDLE_COUNT: 50,
+  TIMEOUT_CANDLE_COUNT: 100,
   MIN_SIZE: 7.5,// usdt
   MAX_SIZE: 50,
 } as const
@@ -18,26 +14,26 @@ export const TRADE_CONF = {
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: 1,
   MAX_MONITORED_SYMBOLS: 1000,
-  BYBIT_INTERVALS: ['30', '60', '120', '240', '360', '720'],
-  BINANCE_INTERVALS: ['30m', '1h', '2h', '4h', '6h', '8h', '12h'],
-  BASE_INTERVAL: { bybit: '30', binance: '30m' },
+  BYBIT_INTERVALS: ['1', '3', '5', '15', '30', '60'],
+  BINANCE_INTERVALS: ['1m', '3m', '5m', '15m', '30m', '1h'],
+
+  // BYBIT_INTERVALS: ['3', '5', '15', '30', '60', '120'],
+  // BINANCE_INTERVALS: ['3m', '5m', '15m', '30m', '1h', '2h'],
+  // BASE_INTERVAL: { bybit: '15', binance: '15m' },
   BACK_TEST_INTERVAL: "1h",
-  LIMIT_HISTORY: 150,
-  INDICATORS_AVAILABLE_AT: 50,
-  INDICATORS_MAX_LOOkUP: 100,
+  LIMIT_HISTORY: 70,
+  MAX_INDICATOR_PERIOD: 15,
   INDICATORS: {
-    // ER: 30,
+    ATR: 10,
     EMA: {
       LONG: 50,
       MEDIUM: 12,
       SHORT: 4
     },
     KAMA: {
-      LONG: { FAST: 10, SLOW: 30, LENGTH: 50 },
-      MEDIUM: { FAST: 6, SLOW: 30, LENGTH: 50 },
+      LONG: { FAST: 10, SLOW: 30, LENGTH: 70 },
+      MEDIUM: { FAST: 10, SLOW: 30, LENGTH: 50 },
       SHORT: { FAST: 10, SLOW: 30, LENGTH: 10 },
-      // SHORT: { FAST: 4, SLOW: 30, LENGTH: 30 },
-      // SHORT: { FAST: 4, SLOW: 30, LENGTH: 30 },
     }
   },
 } as const

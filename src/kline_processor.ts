@@ -35,6 +35,7 @@ export async function AnalyzeKline(intervals: string[]) {
       if (match) {
         traderBoy().send(`match ${match.s} ${match.r} , ${key}`)
 
+        //! trades
         if (isBinance) TradeAtBinance(key, match.s, match.r)
         else TradeAtBybit(key, match.s, match.r)
       }

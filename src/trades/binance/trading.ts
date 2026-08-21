@@ -1,4 +1,5 @@
 import {
+  getSymbolStatus,
   trade,
   tradesState,
 } from "./risk-manager";
@@ -142,30 +143,41 @@ export async function handleBinanceTickers(res) {
     //       low liquidity size:${state.size * lastPrice}
     //        accumulatedSizesValue:${accumulatedSizes * lastPrice} `
     //   })
+
+    const clientOrderId = `${key}.buy.${(Date.now() / 10_000).toFixed(0)}`.replace(
+      /\./g, "_")
+
     trade(key).update({
       orderStatus: "Waiting",
-      size: qty
+      size: qty,
+      orderLinkId: clientOrderId
     });
-    const order = await orders.placeMarketOrder({
+    const order = await orders.placeLimitOrder({
       key,
       qty,
+      clientOrderId,
+      price: assetStore.get(key).slice(-1)[0].k.c,//closing price of the last candle
     });
+    console.log("🚀 ~ handleBinanceTickers ~ order:", order)
 
-    if (!order) return
-    const ke = getKeySects(order.clientOrderId.replace(/_/g, "."))
+    // if (!order) return
 
-    const fee = order.fills.reduce(
-      (sum, f) => sum + Number(f.commission),
-      0
-    )
-    // todo const sellingQty = order.fills[0].commissionAsset ==="BNB"
-    trade(getKey(ke.symbol, ke.interval))
-      .update({
-        triggerPrice: Number(order.cummulativeQuoteQty) / Number(order.executedQty),
-        orderStatus: "Filled",
-        // usdtValue: +execValue,
-        sellingQty: Number(order.executedQty) - fee, //todo
-      });
+
+
+    // const ke = getKeySects(order.clientOrderId.replace(/_/g, "."))
+
+    // const fee = order.fills.reduce(
+    //   (sum, f) => sum + Number(f.commission),
+    //   0
+    // )
+    // // todo const sellingQty = order.fills[0].commissionAsset ==="BNB"
+    // trade(getKey(ke.symbol, ke.interval))
+    //   .update({
+    //     triggerPrice: Number(order.cummulativeQuoteQty) / Number(order.executedQty),
+    //     orderStatus: "Filled",
+    //     // usdtValue: +execValue,
+    //     sellingQty: Number(order.executedQty) - fee, //todo
+    //   });
 
 
 
@@ -277,6 +289,7 @@ export async function handleBinanceTickers(res) {
       })
     }
   }
+
 
 
 }

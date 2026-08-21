@@ -51,16 +51,17 @@ export const trade = (key: string) => {
         })
 
 
-        if (interval !== BOT_CONFIG.BASE_INTERVAL.bybit)
+        if (interval !== BOT_CONFIG.BYBIT_INTERVALS[0])
           subscribeToKlines([symbol], interval)
 
         setTimeout(() => {
+          const status = tradesState.get(key)?.orderStatus
           //if order did not execute after a period of time => cancel
-          if (tradesState.get(key)?.orderStatus === "Unfilled") {
+          if (status === "Unfilled" || status === "Waiting") {
             trade(key).update({ exitReason: `trade canceled ${key}` })
             trade(key).Kill({});
           }
-        }, TRADE_CONF.TIMEOUT_CANDLE_COUNT * 60 * 1000 - 1_500);
+        }, IntervalToMinutes(interval) * 60 * 1000);
 
       },
       update: (values: TradeValues) => {
@@ -83,17 +84,20 @@ export const trade = (key: string) => {
           return
         }
 
-        if (interval !== BOT_CONFIG.BASE_INTERVAL.bybit)
+        if (interval !== BOT_CONFIG.BYBIT_INTERVALS[0])
           unsubscribeFromKlines([symbol], interval)
-
 
         orders.cancelOrder({
           key,
-          sellOrderLinkId: tradeState.orderLinkId_sl
+          OrderLinkId: tradeState.orderLinkId
         });
         orders.cancelOrder({
           key,
-          sellOrderLinkId: tradeState.orderLinkId_tp
+          OrderLinkId: tradeState.orderLinkId_sl
+        });
+        orders.cancelOrder({
+          key,
+          OrderLinkId: tradeState.orderLinkId_tp
         });
 
 
@@ -145,12 +149,12 @@ export async function decideSize(
   const minSize = 2.5
   const exchangeFee = 0.002
 
-  const multiplier = sizeDivider(IntervalInMinutes) / 100
+  const multiplier = 1 // sizeDivider(IntervalInMinutes) / 100
 
   const { AvailableBalance, totalEquity } = await getBalance()
 
 
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE) * (1 - exchangeFee)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE) * (1 - exchangeFee) * (1 - .002)
 
   if (size < minSize) {
     await traderBoy().send(`size<minSize ,

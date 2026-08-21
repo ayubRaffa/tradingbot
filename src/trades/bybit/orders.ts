@@ -1,5 +1,6 @@
 
 
+
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { floorToStep, getSymbol } from "utils";
@@ -140,6 +141,39 @@ export default {
       await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
     }
   },
+  LimitBuy: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
+    console.log("params.qty",params.qty)
+    console.log("params.price",params.Price)
+    try {
+      const symbol = getSymbol(params.key)
+
+      const { price, qty, } = prepareOrder(symbol, {
+        rawPrice: params.Price,
+        rawQty: params.qty / params.Price
+      })
+      console.log("🚀 ~ price:", price)
+      console.log("🚀 ~ qty:", qty)
+
+
+      const order = await new RestClientV5(BybitWsOptions).submitOrder({
+        category: "spot",
+        symbol,
+        side: "Buy",
+        orderType: "Limit",
+        qty: (qty).toString(),
+        price: price.toString(),
+        orderLinkId: params.orderLinkId,
+
+      });
+      console.info("🚀 ~ limit buy ~ order:", order)
+      if (!order.result?.orderId) throw order
+      return order.result.orderId
+
+    } catch (error) {
+      console.error('Error limit buy:', error);
+      await traderBoy().send(`error: limit buy:  ${error.retMsg}`)
+    }
+  },
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
     try {
       const symbol = getSymbol(params.key)
@@ -208,20 +242,21 @@ export default {
   //     await traderBoy().send(`error amendOrder:   ${error.retMsg}`)
   //   }
   // },
-  cancelOrder: async function (params: { key: string, sellOrderLinkId: string }) {
-    if (!params.sellOrderLinkId) return null
+  cancelOrder: async function (params: { key: string, OrderLinkId: string }) {
+    if (!params.OrderLinkId) return null
     try {
       const symbol = getSymbol(params.key)
       const order = await new RestClientV5(BybitWsOptions).cancelOrder({
         category: "spot",
         symbol,
-        orderLinkId: params.sellOrderLinkId,
+        orderLinkId: params.OrderLinkId,
         orderFilter: "StopOrder",
       })
       console.info(`cancel order: ${JSON.stringify(order)}`);
       if (!order.result?.orderId) throw order
       return order.result.orderId
     } catch (error) {
+      traderBoy().send(`error cancel order: ${error?.retMsg}`)
       console.error(`cancel order error: ${error.retMsg}`);
 
     }

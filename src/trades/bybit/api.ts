@@ -38,7 +38,7 @@ export const wsEventHandlers = {
                 isProcessing = false;
             }
 
-            if ((res.topic as string).includes(`.${BOT_CONFIG.BASE_INTERVAL.bybit}.`))
+            if ((res.topic as string).includes(`.${BOT_CONFIG.BYBIT_INTERVALS[0]}.`))
                 onBybitClosedImCandle(res);
         }
     },
@@ -94,7 +94,7 @@ export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: 
         if (response.retCode !== 0) {
             throw new Error(`API Error: ${response.retMsg}`);
         }
-        const stableCoins = ["ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
+        const stableCoins = ["USDCUSDT", "ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
         // Filter and process symbols based on criterias
         const symbolData = response.result.list
@@ -183,12 +183,16 @@ export async function GetBybitKlineHistory(
                 const millisecondsInterval = IntervalToMinutes(options.interval) * 1000 * 60
                 // console.log("🚀 ~ processSymbol ~ millisecondsInterval:", millisecondsInterval)
 
-                const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
+
+
+                const limit = options?.limit
+                    ? options.limit + 2
+                    : options.interval === BOT_CONFIG.BYBIT_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
 
                 const response = await restClient.getKline({
                     symbol,
                     category: "spot",
-                    limit: /* options.interval === BOT_CONFIG.BASE_INTERVAL.bybit ? 500 : */ limit,
+                    limit: /* options.interval === BOT_CONFIG.BYBIT_INTERVALS[0] ? 500 : */ limit,
                     interval: options.interval,
                     ...(options?.backTest && { end: options?.backTest?.end }),
                 })

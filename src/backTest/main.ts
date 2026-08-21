@@ -1,14 +1,14 @@
 import { InstrumentsState, Intervals, IntervalsBinance, Strategies } from "types";
 import { addObjectToFile, combineValues, getKey, getSymbol, IntervalToMinutes, ReadJsonFile } from "utils";
-import { StrategiesV2 } from "./strategies";
+import { StrategiesV2, tradeCount } from "./strategies";
 import { BOT_CONFIG } from "config";
 import { assetStore, updateHistory } from "candles_Process";
 import { GetBinanceKlineHistoryForTest } from "trades/binance/api";
 import { GetKlineHistoryForTest } from "trades/bybit/api";
 
-const { INDICATORS_AVAILABLE_AT, INDICATORS_MAX_LOOkUP, BACK_TEST_INTERVAL } = BOT_CONFIG
+const { BACK_TEST_INTERVAL, MAX_INDICATOR_PERIOD } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1775514688255
+const baseDate = 1787054995584
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals | IntervalsBinance, next: number = 0) => baseDate - historyLength * IntervalToMinutes(interval) * 60 * 1000 * next
 
@@ -19,7 +19,7 @@ const ResultsState = new Map<string, r>()
 
 let entries: [string, InstrumentsState[]][] = null
 
-const lengthForTest = historyLength - INDICATORS_AVAILABLE_AT - INDICATORS_MAX_LOOkUP
+const lengthForTest = historyLength - MAX_INDICATOR_PERIOD
 
 export let monitoredSymbols: string[] = [];
 
@@ -92,6 +92,8 @@ async function startBackTesting(nextMin: number, slice: string) {
                 });
             })
         }
+        console.log("[0]", tradeCount[0])
+        console.log("[1]", tradeCount[1])
         return
     }
     const subjectIndexStart = -lengthForTest + nextMin
@@ -113,15 +115,9 @@ async function startBackTesting(nextMin: number, slice: string) {
 
         if (Candidates.length) {
             Candidates.map(c => {
-
-
                 computeResults(c, subjectIndexStart, {
-                    TP: .25,
+                    TP: .5,
                     xPercent: 1,
-                })
-                computeResults(c, subjectIndexStart, {
-                    TP: .25,
-                    xPercent: .5,
                 })
             })
         }
@@ -130,7 +126,6 @@ async function startBackTesting(nextMin: number, slice: string) {
 
     await startBackTesting(nextMin + 1, slice)
 };
-
 
 
 
@@ -180,41 +175,17 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     //     else return i === 199
     // }
     // )
-    const slice = futureCandles.slice(0, 20)
+    const slice = futureCandles.slice(0, 10)
 
     let exitCandle: InstrumentsState;
 
     slice.some((e, i) => {
         if (i > 0) {
             if (
-                // (e.inds.ma.ka.s > e.inds.ma.ka.m
-                //     // && e.k.c < entry
-                // )
-                // ||
-                // (e.inds.ma.ka.s < e.inds.ma.ka.m
-                //     && e.k.c > entry * 1.004
-                // )
-                // ||
+
                 (e.k.h >= entry + xTp)
-                // ||
-                // (e.inds.ma.e.s < e.inds.ma.e.m
-                //     && e.k.h > entry + xTp / 3
-                // )
                 ||
                 (e.k.l <= entry - xPercent)
-                // ||
-                // (params.a && (e.k.h - entry) / entry > .05)
-                // ||
-                // ( (-e.k.l + entry) / entry > .05)
-                // ||
-                // (e.inds.ma.ka.l < e.inds.ma.ka.m
-                //     && slice[i - 1].inds.ma.ka.m < slice[i - 1].inds.ma.ka.l)
-                // ||
-                // (e.inds.ma.ka.m < e.inds.ma.ka.s
-                //     && slice[i - 1].inds.ma.ka.s < slice[i - 1].inds.ma.ka.m)
-                // ||
-                // (e.inds.ma.ka.l < e.inds.ma.ka.s
-                //     && slice[i - 1].inds.ma.ka.s < slice[i - 1].inds.ma.ka.l)
 
             ) {
                 exitCandle = e
@@ -254,7 +225,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    const pages = 3
+    const pages = 5
     const minimal = false
     const plus = false
     const binance = (/h|d|m/).test(BOT_CONFIG.BACK_TEST_INTERVAL)

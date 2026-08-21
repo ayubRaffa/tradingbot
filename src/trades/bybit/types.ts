@@ -19,6 +19,7 @@ export interface TradeValues {
   ratio?: string
   exitReason?: string,
   note?: string,
+  orderLinkId?:string
   orderLinkId_tp?: string,
   orderLinkId_sl?: string,
   HTF_atr?: number

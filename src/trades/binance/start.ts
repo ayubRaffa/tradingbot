@@ -16,6 +16,7 @@ import { killAllTrades } from './trading';
  */
 export async function startMonitoringBinance(): Promise<void> {
   try {
+    traderBoy().send('🚀 Starting binance Monitor...');
     console.info('🚀 Starting Kline  Monitor...\n');
 
 
@@ -51,11 +52,11 @@ export async function startMonitoringBinance(): Promise<void> {
         interval: i,
         debug: true,
       })
-      traderBoy().send(`  interval:${i}  ${monitoredBinanceSymbols.length}    `)
+      // traderBoy().send(`  interval:${i}  ${monitoredBinanceSymbols.length}    `)
       // Subscribe to streams
     }
 
-    subscribeToKlinesBinance(monitoredBinanceSymbols, BOT_CONFIG.BASE_INTERVAL.binance);
+    subscribeToKlinesBinance(monitoredBinanceSymbols, BOT_CONFIG.BINANCE_INTERVALS[0]);
 
 
 

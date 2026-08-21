@@ -13,7 +13,7 @@ const bot = !backTesting && new TelegramBot(token, { polling: true });
 export function traderBoy() {
 
   const send = async (text: string) => {
-    // console.log("🚀 ~ send ~ text:", text)
+    console.log("🚀 ~ send ~ text:", text)
     try {
       // console.log(text)
       if (!bot) return /* console.log(text) */

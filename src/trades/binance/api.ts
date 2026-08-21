@@ -57,7 +57,7 @@ export const wsEventHandlers = {
             } finally {
                 isProcessing = false;
             }
-            if (res.k.i === BOT_CONFIG.BASE_INTERVAL.binance)
+            if (res.k.i === BOT_CONFIG.BINANCE_INTERVALS[0])
                 onBinanceClosedImCandle(res);
         }
     },
@@ -119,7 +119,7 @@ export async function filterBinanceSymbols() {
         // if (response.retCode !== 0) {
         //     throw new Error(`API Error: ${response.retMsg}`);
         // }
-        const stableCoins = ["SHIBUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
+        const stableCoins = ["USDCUSDT","SHIBUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
         // Filter and process symbols based on criterias
         // console.log("🚀 ~ getSymbols ~ response:", response)
@@ -341,11 +341,16 @@ export async function GetBinanceKlineHistory(
     // }
     async function processSymbol(symbol: string) {
         try {
-            const limit = options?.limit ? options.limit + 2 : BOT_CONFIG.LIMIT_HISTORY + 2
+
+
+            const limit = options?.limit
+                ? options.limit + 2
+                : options.interval === BOT_CONFIG.BINANCE_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
+
 
             const response = await restClient.getKlines({
                 symbol,
-                limit: /* options.interval === BOT_CONFIG.BASE_INTERVAL.binance ? 500 :  */limit,
+                limit,
                 interval: options.interval,
             })
             if (response)

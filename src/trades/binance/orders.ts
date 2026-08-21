@@ -80,6 +80,46 @@ export default {
       // process.exit(1)
     }
   },
+  placeLimitOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
+    const symbol = getSymbol(params.key)
+    const { qty, price } = prepareOrder(symbol, {
+      rawQty: params.qty / params.price,
+      rawPrice: params.price
+    })
+    console.log("🚀 ~ price:", price)
+    console.log("🚀 ~ qty:", qty)
+    // console.log("🚀 ~ quoteOrderQty:", quoteOrderQty)
+    try {
+      const order = await new Binance(BinanceWsOptions).order(
+        "LIMIT",
+        "BUY",
+        symbol,
+        qty,
+        price,
+        {
+          // quoteOrderQty: quoteOrderQty,
+          newClientOrderId: params.clientOrderId,
+          // timeInForce: "IOC",
+        }
+      )
+      console.log("🚀 ~ order:", order)
+      if (!order.orderId || (order.status !== "FILLED" && order.status !== "NEW"))
+        throw order
+
+      return order
+    } catch (error) {
+      // console.error("🚀 ~ placeMarketOrder:", error)
+      traderBoy().send(`error placeLimitOrder: ${error?.message}`)
+      trade(params.key).Kill({
+        exitReason: `
+        error place limit Order ${JSON.stringify(error?.message)}
+        ${params.key}
+        ${params.qty}
+        ` })
+      return null
+      // process.exit(1)
+    }
+  },
   placeOCO: async function (params: { listClientOrderId: string, key: string, orderLinkId_Tp: string, orderLinkId_Sl: string, quantity: number, tpPrice: number, slPrice: number }) {
     const symbol = getSymbol(params.key)
 
@@ -216,7 +256,7 @@ export default {
       if (!order?.orderId) throw order
       return order.orderId
     } catch (error) {
-      console.warn(`cancel order error: ${error.retMsg}`);
+      console.warn(`cancel order error: ${error}`);
 
     }
   },

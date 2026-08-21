@@ -98,16 +98,16 @@ export function onBinanceClosedImCandle(candleImRes) {
     if (!candleIm) return;
 
     // Im candle itself
-    processCandle(candleIm.symbol, BOT_CONFIG.BASE_INTERVAL.binance, candleIm.klineData)
+    processCandle(candleIm.symbol, BOT_CONFIG.BINANCE_INTERVALS[0], candleIm.klineData)
 
 
     // drive higher timeFrames
     for (const tf of BOT_CONFIG.BINANCE_INTERVALS) {
-      if (tf === BOT_CONFIG.BASE_INTERVAL.binance) continue;
+      if (tf === BOT_CONFIG.BINANCE_INTERVALS[0]) continue;
       const minutes = IntervalToMinutes(tf)
       if (!isTimeFrameClosed(candleIm.klineData.t, minutes)) continue;
-      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.BASE_INTERVAL.binance)
-      const StoreIm = assetStore.get(getKey(candleIm.symbol, BOT_CONFIG.BASE_INTERVAL.binance))
+      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.BINANCE_INTERVALS[0])
+      const StoreIm = assetStore.get(getKey(candleIm.symbol, BOT_CONFIG.BINANCE_INTERVALS[0]))
       if (StoreIm.length < CandlesCount) continue;
 
       const slice = StoreIm.slice(-CandlesCount);
@@ -130,16 +130,16 @@ export function onBybitClosedImCandle(candleImRes) {
     if (!candleIm) return;
 
     // Im candle itself
-    processCandle(candleIm.symbol, BOT_CONFIG.BASE_INTERVAL.bybit, candleIm.klineData)
+    processCandle(candleIm.symbol, BOT_CONFIG.BYBIT_INTERVALS[0], candleIm.klineData)
 
 
     // drive higher timeFrames
     for (const tf of BOT_CONFIG.BYBIT_INTERVALS) {
-      if (tf === BOT_CONFIG.BASE_INTERVAL.bybit) continue;
+      if (tf === BOT_CONFIG.BYBIT_INTERVALS[0]) continue;
       const minutes = IntervalToMinutes(tf)
       if (!isTimeFrameClosed(candleIm.klineData.t, minutes)) continue;
-      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.BASE_INTERVAL.binance)
-      const StoreIm = assetStore.get(getKey(candleIm.symbol, BOT_CONFIG.BASE_INTERVAL.bybit))
+      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.BINANCE_INTERVALS[0])
+      const StoreIm = assetStore.get(getKey(candleIm.symbol, BOT_CONFIG.BYBIT_INTERVALS[0]))
       if (StoreIm.length < CandlesCount) continue;
 
       const slice = StoreIm.slice(-CandlesCount);

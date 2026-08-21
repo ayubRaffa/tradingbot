@@ -7,13 +7,12 @@ import { getSymbols } from './api';
 import { traderBoy } from '../../alerts/telegram';
 import { initializePrivateWebSocket } from 'trades/bybit/trading';
 import { BOT_CONFIG } from 'config';
-import { sleep } from 'utils';
 // import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
 // import { assetStore, tripleKamaStore } from 'candles_Process';
 // import { tradesState } from 'trades/risk-manager';
 // import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
 
-const ENV_NODE = process.env.ENV_NODE
+// const ENV_NODE = process.env.ENV_NODE
 
 // setInterval(() => {
 //   console.log("KAMA states:", tripleKamaStore.size)
@@ -26,6 +25,7 @@ const ENV_NODE = process.env.ENV_NODE
  */
 export async function startMonitoringBybit(): Promise<void> {
   try {
+    traderBoy().send('🚀 Starting bybit Monitor...');
     console.info('🚀 Starting Kline  Monitor...\n');
 
     // Get initial symbols
@@ -58,11 +58,11 @@ export async function startMonitoringBybit(): Promise<void> {
         interval: i,
         debug: true,
       })
-      traderBoy().send(`  interval:${i}  ${monitoredBybitSymbols.length}    `)
+      // traderBoy().send(`  interval:${i}  ${monitoredBybitSymbols.length}    `)
       // Subscribe to streams
     }
 
-    subscribeToKlines(monitoredBybitSymbols, BOT_CONFIG.BASE_INTERVAL.bybit);
+    subscribeToKlines(monitoredBybitSymbols, BOT_CONFIG.BYBIT_INTERVALS[0]);
 
 
 

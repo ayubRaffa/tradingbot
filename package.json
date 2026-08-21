@@ -5,7 +5,7 @@
     "testing": "bun src/a.ts"
   },
   "dependencies": {
-    "@binance/spot": "^27.0.1",
+    "@binance/spot": "^32.0.1",
     "@types/node": "^24.10.0",
     "@types/node-telegram-bot-api": "^0.64.12",
     "binance": "^3.1.7",

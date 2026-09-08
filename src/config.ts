@@ -3,37 +3,34 @@
  */
 
 export const TRADE_CONF = {
-  TP_MULTIPLIER: .35,
-  SL_MULTIPLIER: 1,
   EXCHANGE_FEE: 0.002,
   TIMEOUT_CANDLE_COUNT: 100,
-  MIN_SIZE: 7.5,// usdt
-  MAX_SIZE: 50,
+  MIN_SIZE: { binance: 5, bybit: 2 },// usdt
+  MAX_SIZE: 8,
 } as const
 
 export const BOT_CONFIG = {
-  MINIMUM_VOLUME: 1,
-  MAX_MONITORED_SYMBOLS: 1000,
-  BYBIT_INTERVALS: ['1', '3', '5', '15', '30', '60'],
-  BINANCE_INTERVALS: ['1m', '3m', '5m', '15m', '30m', '1h'],
+  MINIMUM_VOLUME: 5_000_000,
+  MAX_MONITORED_SYMBOLS: 100,
+  BYBIT_INTERVALS: ['60'],
+  BINANCE_INTERVALS: ['1h'],
 
   // BYBIT_INTERVALS: ['3', '5', '15', '30', '60', '120'],
   // BINANCE_INTERVALS: ['3m', '5m', '15m', '30m', '1h', '2h'],
-  // BASE_INTERVAL: { bybit: '15', binance: '15m' },
   BACK_TEST_INTERVAL: "1h",
-  LIMIT_HISTORY: 70,
-  MAX_INDICATOR_PERIOD: 15,
+  LIMIT_HISTORY: 201,
+  MAX_INDICATOR_PERIOD: 30,
   INDICATORS: {
     ATR: 10,
     EMA: {
       LONG: 50,
       MEDIUM: 12,
-      SHORT: 4
+      SHORT: 5
     },
     KAMA: {
-      LONG: { FAST: 10, SLOW: 30, LENGTH: 70 },
-      MEDIUM: { FAST: 10, SLOW: 30, LENGTH: 50 },
-      SHORT: { FAST: 10, SLOW: 30, LENGTH: 10 },
+      LONG: { FAST: 14, SLOW: 30, LENGTH: 30 },
+      MEDIUM: { FAST: 8, SLOW: 30, LENGTH: 30 },
+      SHORT: { FAST: 3, SLOW: 30, LENGTH: 30 },
     }
   },
 } as const

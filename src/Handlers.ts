@@ -1,6 +1,6 @@
 // import { triggerKlineAlert } from "./alert-system";
 import { AnalyzeKline } from "./kline_processor";
-import { getKey, IntervalToMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
+import { aggregate, getKey, IntervalToMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
 import { restClient as bybitRestClient } from "./trades/bybit/api";
 import { restClient as BinanceRestClient } from "./trades/binance/api";
 import { traderBoy } from "./alerts/telegram";
@@ -9,17 +9,31 @@ import { assetStore, updateHistory } from "candles_Process";
 import { BOT_CONFIG } from "config";
 
 
-
 const is = []
 
-export function processBinanceRawKline(res): { symbol: string, klineData: OHLCT } | null {
+export function processBinanceRawKline(res): { symbol: string, klineData?: OHLCT, } | null {
   if (!res.k.x) return null
 
+  const { k } = res;
+  const symbol = res.s;
+
+  // if (!lastBI[symbol]) {
+  //   lastBI[symbol] = +k.c
+  // }
+  // const pch = (lastBI[symbol] - +k.c) / lastBI[symbol]
+
+  // if (Math.abs(pch) > .01) {
+  //   m = `${symbol}_${k.T + 1000}_${+k.c}`
+  //   traderBoy().send(`${symbol} , C :${k.c} pch: ${pch} ${new Date()}`)
+  // }
+
+  // lastBI[symbol] = +k.c
+
+
+
   try {
-    const symbol = res.s;
     // const interval = topicParts[1];
 
-    const { k } = res;
 
     if (!k.c) {
       traderBoy().send(`k missing,${symbol} ${k?.toString()}`)
@@ -35,6 +49,11 @@ export function processBinanceRawKline(res): { symbol: string, klineData: OHLCT 
       v: +k.v,
     };
 
+
+
+
+
+
     return { symbol, klineData }
 
   } catch (error) {
@@ -43,15 +62,32 @@ export function processBinanceRawKline(res): { symbol: string, klineData: OHLCT 
   }
 }
 function processBybitRawKline(res): { symbol: string, klineData: OHLCT } | null {
+  // const topicParts = res.topic.split('.');
+  // const symbol = topicParts[2];
+  // const kline = res.data[0];
+
+  // const c = Number(kline.close ?? kline.c ?? kline[4] ?? 0)
+  // if (!lastBI[symbol]) {
+  //   lastBI[symbol] = c
+  // }
+  // const pch = (lastBI[symbol] - c) / lastBI[symbol]
+
+  // if (Math.abs(pch) > .01) {
+  //   m = `${symbol}_${k.T + 1000}_${c}`
+  //   traderBoy().send(`${symbol} , C :${c} pch: ${pch} ${new Date()}`)
+  // }
+
+  // lastBI[symbol] = c
+
   if (!res.data[0].confirm) return null
 
   try {
-    const topicParts = res.topic.split('.');
-    const symbol = topicParts[2];
+
     // const interval = topicParts[1];
 
+    const topicParts = res.topic.split('.');
+    const symbol = topicParts[2];
     const kline = res.data[0];
-
 
     const isClosed = kline.confirm === true || kline.confirm === "true";
     if (!isClosed) return null
@@ -80,23 +116,50 @@ function processBybitRawKline(res): { symbol: string, klineData: OHLCT } | null 
   }
 }
 
-function aggregate(candles: OHLCT[]): OHLCT {
-  return {
-    t: candles[candles.length - 1].t,
-    o: candles[0].o,
-    h: Math.max(...candles.map(c => c.h)),
-    l: Math.min(...candles.map(c => c.l)),
-    c: candles[candles.length - 1].c,
-    v: candles.reduce((s, c) => s + c.v, 0),
-  };
-}
+
+
+// let M: string = ''
+// let w;
+// function mm(m: string, from: string) {
+//   const [symbol, t, c] = m.split("_")
+
+//   if (from === "binance") {
+//     if (M) {
+//       tradeBinance(getKey(symbol, BOT_CONFIG.BINANCE_INTERVALS[0]))
+//         .create("1s", "", { c: +c, h: 0, l: 0, o: 0 })
+//       M = ''
+//     } else M = "qds"
+//   } else
+//     if (from === "bybit") {
+//       if (M) {
+//         tradeBybit(getKey(symbol, BOT_CONFIG.BINANCE_INTERVALS[0]))
+//           .create("1s", "", { c: +c, h: 0, l: 0, o: 0 })
+//         M = ''
+//       } else M = "qds"
+//     }
+// }
+
+
+
+
 export function onBinanceClosedImCandle(candleImRes) {
 
   try {
     const candleIm = processBinanceRawKline(candleImRes)
 
+
+
     if (!candleIm) return;
 
+    // for (let i = 2; i < 3; i++) {
+    //   // const interval = BOT_CONFIG.BINANCE_INTERVALS[i - 1]
+    //   const StoreIm = assetStore.get(getKey(candleIm.symbol, BOT_CONFIG.BINANCE_INTERVALS[0]))
+    //   const diverted = aggregate(StoreIm.slice(-i).map((e) => e.k))
+    //   console.log("🚀 ~ onBinanceClosedImCandle ~ diverted:", diverted)
+
+    //   processCandle(candleIm.symbol, `${i}@${new Date().getHours().toString()}`, diverted, )
+
+    // }
     // Im candle itself
     processCandle(candleIm.symbol, BOT_CONFIG.BINANCE_INTERVALS[0], candleIm.klineData)
 
@@ -155,7 +218,7 @@ export function onBybitClosedImCandle(candleImRes) {
   }
 }
 
-export async function processCandle(symbol: string, closedInterval: string, kline: OHLCT) {
+export async function processCandle(symbol: string, closedInterval: string, kline: OHLCT, tag?: string) {
 
   updateHistory(getKey(symbol, closedInterval), kline)
 

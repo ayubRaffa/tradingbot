@@ -2,11 +2,14 @@ import { adx } from "technicalindicators";
 import { BOT_CONFIG } from "./config";
 import {
   calculateATR_Wilders,
+  createTripleKAMAState,
+  getEMA,
+  nextTripleKAMA,
 } from "./indicators";
 import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
 import { getInterval } from "utils";
 
-const { LIMIT_HISTORY, MAX_INDICATOR_PERIOD } = BOT_CONFIG
+const { LIMIT_HISTORY, MAX_INDICATOR_PERIOD, INDICATORS: { KAMA } } = BOT_CONFIG
 
 export const assetStore = new Map<string, InstrumentsState[]>();
 
@@ -52,9 +55,11 @@ export function updateHistory(
   //   }));
 
 
-  const limit = options?.limit
-    ? options.limit - 3
-    : getInterval(key) === BOT_CONFIG.BINANCE_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY - 1 : BOT_CONFIG.MAX_INDICATOR_PERIOD - 1
+  const limit = options?.backTest ?
+    MAX_INDICATOR_PERIOD :
+    options?.limit
+      ? options.limit - 3
+      : getInterval(key) === BOT_CONFIG.BINANCE_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY - 1 : BOT_CONFIG.MAX_INDICATOR_PERIOD - 1
 
 
   if (history.length >= limit) {
@@ -63,9 +68,9 @@ export function updateHistory(
     // const { c, h, l, o } = kline
     // const emaS = getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s)
 
-    // const { kama1, kama2, kama3 } = nextTripleKAMA(key, emaS);
+    // const { kama1, kama2, kama3 } = nextTripleKAMA(key, c);
     // const closes = klinesHistory.map((e) => e.c)
-    const atr = calculateATR_Wilders(klinesHistory, 14)
+    const atr = calculateATR_Wilders(klinesHistory)
     // const atr10 = calculateATR_Wilders(klinesHistory, 10)
 
     history.push({
@@ -76,16 +81,16 @@ export function updateHistory(
         atr,
         // atr10,
         // ma: {
-        // e: {
-        //   s: emaS,
-        //   m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
-        //   l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
-        // },
-        // ka: {
-        //   l: kama3,
-        //   m: kama2,
-        //   s: kama1
-        // },
+        //   // e: {
+        //   //   s: emaS,
+        //   //   m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
+        //   //   l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
+        //   // },
+        //   ka: {
+        //     l: kama3,
+        //     m: kama2,
+        //     s: kama1
+        //   },
         // },
       }
     });

@@ -2,119 +2,84 @@ import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { TradeValues } from "./types";
 import orders from "./orders";
-import { addObjectToFile, getInterval, getSymbol, IntervalToMinutes, sizeDivider } from "utils";
-import { subscribeToKlines, unsubscribeFromKlines } from "trades/bybit/api";
+import { getInterval, getSymbol, getKey, getKeySects, IntervalToMinutes } from "utils";
 import { assetStore } from "candles_Process";
-import { BOT_CONFIG, BybitWsOptions, TRADE_CONF } from "config";
-import { Strategies } from "types";
+import { BybitWsOptions, TRADE_CONF } from "config";
+import { OHLC, Strategies } from "types";
 
+import { WebsocketClient } from "bybit-api";
+import { executionTopic, orderTopic } from "./types";
+import { setSlTp, trade } from "./trading";
 
 
 
 
 export const tradesState = new Map<string, TradeValues>()
 
-// setInterval(() => {
-//   traderBoy().send(`bybit trades size ${tradesState.size}`)
-// }, 1000 * 60 * 60);
+export let PrivateWsClient: WebsocketClient = null
 
-export const trade = (key: string) => {
+export const initializeBybitPrivateWebSocket = () => {
+  if (PrivateWsClient) return
   try {
-    const tradeState = tradesState.get(key)
-    const interval = getInterval(key)
-    const symbol = getSymbol(key)
-    return {
-      create: async (strategy: Strategies["name"], ratio: string) => {
-        if (tradeState) {
-          console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
-          return
+    PrivateWsClient = new WebsocketClient(BybitWsOptions)
+    PrivateWsClient.on("update", async (res) => {
+      console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
+      // if (res.topic === "wallet")
+      //   AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
+
+      if (res.topic === "execution") {
+        console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
+        const { side, execPrice, execFee, execQty, orderLinkId } = (
+          res as executionTopic
+        ).data[0];
+        if (side === "Buy") {
+          const k = getKeySects(orderLinkId)
+          const key = getKey(k.symbol, k.interval)
+          const state = tradesState.get(key);
+
+          trade(key)
+            .update({
+              triggerPrice: +execPrice,
+              orderStatus: "Filled",
+              // usdtValue: +execValue,
+              sellingQty: +execQty - +execFee, //todo
+            });
+          setSlTp(
+            getKey(k.symbol, k.interval),
+            +execPrice,
+            state,
+          )
         }
-
-        const coin = assetStore.get(key)
-        if (!coin) {
-          traderBoy().send(`coin not found ${key}: ${coin}`);
-          return
-        }
-
-        const size = await decideSize(key);
-        if (!size) return;
-
-        const createTime = Date.now();
-
-
-        tradesState.set(key, {
-          orderStatus: "Unfilled",
-          size,
-          createTime,
-          strategy,
-          ratio
-        })
-
-
-        if (interval !== BOT_CONFIG.BYBIT_INTERVALS[0])
-          subscribeToKlines([symbol], interval)
-
-        setTimeout(() => {
-          const status = tradesState.get(key)?.orderStatus
-          //if order did not execute after a period of time => cancel
-          if (status === "Unfilled" || status === "Waiting") {
-            trade(key).update({ exitReason: `trade canceled ${key}` })
-            trade(key).Kill({});
-          }
-        }, IntervalToMinutes(interval) * 60 * 1000);
-
-      },
-      update: (values: TradeValues) => {
-        if (!tradeState) {
-          traderBoy().send(`no trade for this key: ${key} `)
-          return
-        }
-
-
-
-        Object.keys(values).forEach((v) => {
-          if (values[v]) {
-            tradeState[v] = values[v];
-          }
-        });
-      },
-      Kill: async (options: { sellValue?: number, price?: number, exitReason?: string }) => {
-        if (!tradeState) {
-          traderBoy().send(`no trade to kill for this key: ${key} `)
-          return
-        }
-
-        if (interval !== BOT_CONFIG.BYBIT_INTERVALS[0])
-          unsubscribeFromKlines([symbol], interval)
-
-        orders.cancelOrder({
-          key,
-          OrderLinkId: tradeState.orderLinkId
-        });
-        orders.cancelOrder({
-          key,
-          OrderLinkId: tradeState.orderLinkId_sl
-        });
-        orders.cancelOrder({
-          key,
-          OrderLinkId: tradeState.orderLinkId_tp
-        });
-
-
-        const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
-
-        traderBoy().send(`exit: ${reason}
-          time: ${(Date.now() - tradeState.createTime) / (1000 * 60)}
-          `);
-
-        tradesState.delete(key);
       }
-    }
-  } catch (error) {
-    traderBoy().send(`trade error: ${JSON.stringify(error)}`);
+      if (res.topic === "order") {
+        const { orderStatus, side, cumExecValue, avgPrice, orderLinkId } = (res as orderTopic).data[0];
+        if (side === "Sell") {
+          const k = getKeySects(orderLinkId)
+          const key = getKey(k.symbol, k.interval)
+          if (orderStatus === "Filled")
+            trade(key)
+              .Kill({
+                sellValue: +cumExecValue,
+                price: +avgPrice,
+                ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
+              });
+          else if (orderStatus === "Rejected")
+            traderBoy().send(`order rejected:
+                             ${key}
+                             data: ${JSON.stringify(res[0])}`)
 
+        }
+      }
+    })
+      .subscribe(["order", "wallet", "execution"], "v5Private");
+
+  } catch (error) {
+    console.log('erro initializeBybitPrivateWebSocket', error)
+    traderBoy().send('erro initializeBybitPrivateWebSocket ' + error?.message)
   }
 }
+
+
 
 
 
@@ -142,21 +107,22 @@ export async function decideSize(
   key: string
 ) {
 
+  const { MIN_SIZE, MAX_SIZE, EXCHANGE_FEE } = TRADE_CONF
 
-  const interval = getInterval(key)
-  const IntervalInMinutes = IntervalToMinutes(interval)
+  // const interval = getInterval(key)
+  // const IntervalInMinutes = IntervalToMinutes(interval)
 
-  const minSize = 2.5
-  const exchangeFee = 0.002
 
   const multiplier = 1 // sizeDivider(IntervalInMinutes) / 100
 
   const { AvailableBalance, totalEquity } = await getBalance()
+  console.log("🚀 ~ decideSize ~ totalEquity:", totalEquity)
+  console.log("🚀 ~ decideSize ~ AvailableBalance:", AvailableBalance)
 
 
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, TRADE_CONF.MAX_SIZE) * (1 - exchangeFee) * (1 - .002)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE) * (1 - EXCHANGE_FEE) * (1 - .1)
 
-  if (size < minSize) {
+  if (size < MIN_SIZE.bybit) {
     await traderBoy().send(`size<minSize ,
       ${key}
       size:${size},

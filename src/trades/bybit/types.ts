@@ -2,7 +2,7 @@
  * Type definitions for execution module
  */
 
-import { Strategies } from "types";
+import { InstrumentsState, OHLC, Strategies } from "types";
 
 
 
@@ -13,21 +13,18 @@ export interface TradeValues {
   triggerPrice?: number;
   orderStatus?: orderTopic["data"][number]["orderStatus"];
   timedOut?: boolean;
-  highTrades?: boolean
-  highestPrice?: number
   strategy?: Strategies["name"],
   ratio?: string
   exitReason?: string,
   note?: string,
-  orderLinkId?:string
+  orderLinkId?: string
   orderLinkId_tp?: string,
   orderLinkId_sl?: string,
-  HTF_atr?: number
   size?: number;
   createTime?: number;
-  xPercent?: number;
   TP?: number,
-  SL?: number
+  SL?: number,
+  matchingCandle?: InstrumentsState
 
 }
 

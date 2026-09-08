@@ -13,6 +13,7 @@ import { startMonitoringBybit } from "trades/bybit/start";
 //   }
 // }
 // process.exit()
+
 setInterval(() => {
   traderBoy().send(`
     bybit open trades: ${bybitTradesState.size}

@@ -7,6 +7,7 @@ import { BinanceWsOptions } from "config";
 import { BinanceInstruments } from "./api";
 
 
+
 export function prepareOrder(symbol: string, options: {
   rawPrice?: number,
   SlRawPrice?: number,
@@ -69,7 +70,7 @@ export default {
       return order
     } catch (error) {
       // console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy().send(`error placeMarketOrder: ${error}`)
+      traderBoy().send(`error placeMarketOrder: ${error} , ${params.key}`)
       trade(params.key).Kill({
         exitReason: `
         error place Order ${JSON.stringify(error)}
@@ -82,8 +83,9 @@ export default {
   },
   placeLimitOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
     const symbol = getSymbol(params.key)
+    const rawQty = params.qty / params.price
     const { qty, price } = prepareOrder(symbol, {
-      rawQty: params.qty / params.price,
+      rawQty,
       rawPrice: params.price
     })
     console.log("🚀 ~ price:", price)
@@ -109,7 +111,7 @@ export default {
       return order
     } catch (error) {
       // console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy().send(`error placeLimitOrder: ${error?.message}`)
+      traderBoy().send(`error placeLimitOrder: ${error?.message}, ${params.key}`)
       trade(params.key).Kill({
         exitReason: `
         error place limit Order ${JSON.stringify(error?.message)}
@@ -120,7 +122,7 @@ export default {
       // process.exit(1)
     }
   },
-  placeOCO: async function (params: { listClientOrderId: string, key: string, orderLinkId_Tp: string, orderLinkId_Sl: string, quantity: number, tpPrice: number, slPrice: number }) {
+  placeOCO: async function (params: { listClientOrderId: string, key: string, quantity: number, tpPrice: number, slPrice: number }) {
     const symbol = getSymbol(params.key)
 
     const { slPrice, qty, tpPrice } = prepareOrder(symbol, {
@@ -146,8 +148,8 @@ export default {
           aboveType: "TAKE_PROFIT_LIMIT",
           aboveStopPrice: tpPrice,
           abovePrice: tpPrice,
-          aboveClientOrderId: params.orderLinkId_Tp.replace(
-            /\./g, "_"),
+          // aboveClientOrderId: params.orderLinkId_Tp.replace(
+          //   /\./g, "_"),
           aboveTimeInForce: "GTC",
 
           // STOP LOSS (stop-limit)
@@ -155,8 +157,8 @@ export default {
           belowStopPrice: slPrice,
           belowPrice: slPrice,
           // stopLimitPrice: slPrice,
-          belowClientOrderId: params.orderLinkId_Sl.replace(
-            /\./g, "_"),
+          // belowClientOrderId: params.orderLinkId_Sl.replace(
+          //   /\./g, "_"),
 
           listClientOrderId: params.listClientOrderId.replace(
             /\./g, "_"),
@@ -167,13 +169,14 @@ export default {
 
     } catch (error) {
       console.error('Error oco:', error);
-      trade(params.key).Kill({
-        exitTrade: true,
-        exitReason: `
-              error place Order ${error?.message}
-              ${params.key}
-              ` })
+      // trade(params.key).Kill({
+      //   exitTrade: true,
+      //   exitReason: `
+      //         error place Order ${error?.message}
+      //         ${params.key}
+      //         ` })
       traderBoy().send(`error: oco:${error?.message}  ${params.key}, tp ${tpPrice}, sl:${slPrice}, qty${qty}`)
+      return null
     }
   },
   placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {
@@ -206,7 +209,7 @@ export default {
 
     } catch (error) {
       console.error('Error placeTakeProfit:', error);
-      await traderBoy().send(`error binance: placeTakeProfit:  ${JSON.stringify(error)}`)
+      await traderBoy().send(`error binance: placeTakeProfit:  ${JSON.stringify(error)},  , ${params.key}`)
     }
   },
 
@@ -244,6 +247,15 @@ export default {
     if (!params.sellOrderLinkId) return null
     try {
       const symbol = getSymbol(params.key)
+
+      const orderStatus = await new Binance(BinanceWsOptions).orderStatus(
+        symbol,
+        params.sellOrderLinkId,
+      )
+      console.log("🚀 ~ orderStatus:", orderStatus)
+
+      if (!orderStatus) return
+
       const order = await new Binance(BinanceWsOptions).cancel(
         symbol,
         undefined,
@@ -287,7 +299,7 @@ export default {
 
     } catch (error) {
       console.error(`exit error: ${error}`);
-      await traderBoy().send(`error exit: ${params.key} ${JSON.stringify(error)}`)
+      await traderBoy().send(`error exit: ${params.key} ${JSON.stringify(error)}, , ${params.key}`)
       return null
     }
   }

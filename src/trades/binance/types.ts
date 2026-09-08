@@ -2,7 +2,7 @@
  * Type definitions for execution module
  */
 
-import { Strategies } from "types";
+import { InstrumentsState, OHLC, Strategies } from "types";
 
 
 
@@ -23,12 +23,11 @@ export interface TradeValues {
   orderLinkId_tp?: string,
   orderLinkId_sl?: string,
   orderLinkId_oco?: string,
-  HTF_atr?: number
   size?: number;
   createTime?: number;
-  xPercent?: number;
   TP?: number,
-  SL?: number
+  SL?: number,
+  matchCandle?: InstrumentsState
 
 }
 

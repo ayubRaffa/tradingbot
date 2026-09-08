@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { Intervals, IntervalsBinance } from './types'
+import { Intervals, IntervalsBinance, OHLCT } from './types'
+import { BOT_CONFIG } from 'config';
 
 
 
@@ -380,7 +381,7 @@ export function MaxTp(i: number) {
 
 
 export function IntervalToMinutes(i: string): number {
-  return {
+  const m = {
     //binance
     "1m": 1,
     "3m": 3,
@@ -407,9 +408,68 @@ export function IntervalToMinutes(i: string): number {
     "360": 360,
     "720": 720,
     "D": 60 * 24,
-    "W": 60 * 24 * 7
+    "W": 60 * 24 * 7,
+    //d
+
   }[i]
+
+  return m || IntervalToMinutes(BOT_CONFIG.BINANCE_INTERVALS[0]) * +i.split('@')[0]
+
 }
 
 
 
+export function getSortDirection(arr) {
+  if (arr.length < 2) return null;
+
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] > arr[i - 1]) {
+      // Check ascending
+      for (let j = i + 1; j < arr.length; j++) {
+        if (arr[j] <= arr[j - 1]) return null;
+      }
+      return "ascending";
+    }
+
+    if (arr[i] < arr[i - 1]) {
+      // Check descending
+      for (let j = i + 1; j < arr.length; j++) {
+        if (arr[j] >= arr[j - 1]) return null;
+      }
+      return "descending";
+    }
+  }
+
+  return null; // all values are equal
+}
+
+
+
+function sumGroups(array, groupSize) {
+  if (groupSize <= 0 || !Number.isInteger(groupSize)) {
+    throw new Error("groupSize must be a positive integer");
+  }
+
+  const result = [];
+
+  for (let i = 0; i < array.length; i += groupSize) {
+    const group = array.slice(i, i + groupSize);
+    const sum = group.reduce((total, value) => total + value, 0);
+
+    result.push(sum);
+  }
+
+  return result;
+}
+
+
+export function aggregate(candles: OHLCT[]): OHLCT {
+  return {
+    t: candles[candles.length - 1].t,
+    o: candles[0].o,
+    h: Math.max(...candles.map(c => c.h)),
+    l: Math.min(...candles.map(c => c.l)),
+    c: candles[candles.length - 1].c,
+    v: candles.reduce((s, c) => s + c.v, 0),
+  };
+}

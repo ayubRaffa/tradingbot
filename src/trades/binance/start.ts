@@ -6,6 +6,7 @@ import { BOT_CONFIG } from '../../config';
 import { closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBinanceSymbols, subscribeToKlinesBinance, GetBinanceKlineHistory, loadBinanceCoinsInstruments, filterBinanceSymbols, } from './api';
 import { traderBoy } from '../../alerts/telegram';
 import { killAllTrades } from './trading';
+import { initializeBinancePrivateWebSocket } from './risk-manager';
 
 // const ENV_NODE = process.env.ENV_NODE
 
@@ -38,7 +39,7 @@ export async function startMonitoringBinance(): Promise<void> {
 
     // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
-    // initializePrivateWebSocket()
+    initializeBinancePrivateWebSocket()
 
 
     for (let index = BOT_CONFIG.BINANCE_INTERVALS.length - 1; index >= 0; index--) {

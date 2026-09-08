@@ -8,7 +8,7 @@ export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" 
 export interface Strategies {
   name: string
 }
-export interface strategyReturn { s: Strategies["name"], r: string }
+export interface strategyReturn { s: Strategies["name"], r: string,matchingCandle:InstrumentsState }
 
 export interface OHLC {
   o: number
@@ -49,14 +49,7 @@ export interface BollingerBand {
 
 
 export interface indicators {
-  // bb: BollingerBand,
-
-  // erll: number,
-  // er14: number,
-  // adx: number,
   atr: number,
-  atr28: number,
-  atr7: number,
   ma: {
     // s: {
     //   medium: number,
@@ -68,11 +61,11 @@ export interface indicators {
       l: number,
       m: number
     }
-    e: {
-      m: number,
-      l: number,
-      s: number,
-    },
+    // e: {
+    //   m: number,
+    //   l: number,
+    //   s: number,
+    // },
   },
 
   // ma: {
@@ -90,7 +83,6 @@ export interface InstrumentsState {
   inds?: indicators,
   ha?: OHLC,
   match?: boolean
-  match1?: boolean
 }
 
 // export interface SingleKAMAState {

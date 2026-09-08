@@ -5,24 +5,9 @@
 import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments, } from './api';
 import { getSymbols } from './api';
 import { traderBoy } from '../../alerts/telegram';
-import { initializePrivateWebSocket } from 'trades/bybit/trading';
 import { BOT_CONFIG } from 'config';
-// import { sleep, sleepUntilNOneMinuteBefore } from 'utils';
-// import { assetStore, tripleKamaStore } from 'candles_Process';
-// import { tradesState } from 'trades/risk-manager';
-// import { breakoutAnalyzed, detectedSignals, triggeredAlerts } from './strategies/entry';
+import { initializeBybitPrivateWebSocket } from './risk-manager';
 
-// const ENV_NODE = process.env.ENV_NODE
-
-// setInterval(() => {
-//   console.log("KAMA states:", tripleKamaStore.size)
-//   console.log("assetStore states:", assetStore.size)
-//   console.log("tradesState states:", tradesState.size)
-// }, 60_000)
-
-/**
- * Starts the monitoring process
- */
 export async function startMonitoringBybit(): Promise<void> {
   try {
     traderBoy().send('🚀 Starting bybit Monitor...');
@@ -44,7 +29,7 @@ export async function startMonitoringBybit(): Promise<void> {
 
     // Initialize WebSocket connection
     initializeWebSocket(wsEventHandlers);
-    initializePrivateWebSocket()
+    initializeBybitPrivateWebSocket()
 
 
     for (let index = BOT_CONFIG.BYBIT_INTERVALS.length - 1; index >= 0; index--) {

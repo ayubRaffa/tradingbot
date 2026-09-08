@@ -1,39 +1,47 @@
-import { TRADE_CONF } from "config";
-import { BinanceInstruments } from "./binance/api";
 import { traderBoy } from "alerts/telegram";
+import { InstrumentsState, OHLC } from "types";
 
 export function CalculateSL_TP(
-  symbol: string,
-  exchange: "bybit" | "binance",
-  triggerPrice: number,
-  close: number,
-  open: number,
-  atr: number,
+  key: string,
+  price: number,
+  matchingCandle: InstrumentsState,
   sl_tpRatioString: string,
 ) {
 
-  const [TP_MULTIPLIER, SL_MULTIPLIER, base] = sl_tpRatioString.split(",")
+  if (!sl_tpRatioString) {
 
-  // const TP_MULTIPLIER = ratio[0] || TRADE_CONF.TP_MULTIPLIER
-  // const SL_MULTIPLIER = ratio[1] || TRADE_CONF.SL_MULTIPLIER
-  // const { SL_MULTIPLIER, TP_MULTIPLIER } = TRADE_CONF;
-
-  // const filters = exchange === "binance" && BinanceInstruments[symbol]
-
-  // const MaxMultiplier = filters?.askMultiplierDown || .5
-
-  const BaseValuePrt = (base === "atr" ? atr : Math.abs(close - open)) / open
-  const TP = triggerPrice * (1 + BaseValuePrt * +TP_MULTIPLIER)
-  const SL = triggerPrice * (1 - Math.min(BaseValuePrt * +SL_MULTIPLIER, 100 /* MaxMultiplier */))
-
-  if (!TP || !SL) {
     traderBoy().send(`
-      symbol:${symbol}
-      exchange:${exchange}
-      baseValue: ${BaseValuePrt}
+      sl_tpRatioString nt set
+      key:${key}
       `)
-    return null
+
+    return {}
+
   }
+
+
+  const [tp_multiplier, sl_multiplayer, base] = sl_tpRatioString.split(",")
+
+
+  const { k, inds } = matchingCandle
+
+  let xPercent: number;
+  let xTp: number
+
+  if (base === "atr") {
+    xPercent = (inds.atr * +sl_multiplayer)
+    xTp = (inds.atr * +tp_multiplier)
+  } else {
+    const pch = Math.abs(k.c - k.o)
+    xPercent = (pch * +sl_multiplayer)
+    xTp = (pch * +tp_multiplier)
+  }
+
+  const TP = k.c + Math.min(xTp, k.c * .195)
+  const SL = k.c - Math.min(xPercent, k.c * .195)
+
+
+
 
   return {
     TP,

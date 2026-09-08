@@ -9,7 +9,7 @@ import orders from "./orders";
 // import { handleBinanceOrderBook } from "Handlers";
 import { assetStore } from "candles_Process";
 import { TRADE_CONF } from "config";
-import { Strategies } from "types";
+import { InstrumentsState, OHLC, Strategies } from "types";
 import { CalculateSL_TP } from "trades/sl_tp";
 import { handleBinanceOrderBook } from "Handlers";
 
@@ -117,104 +117,34 @@ export async function handleBinanceTickers(res) {
 
 
 
-  if (state.orderStatus === "Unfilled") {
-    // const [{ k, inds }] = assetStore.get(key).slice(-1);
-    //* liquidity checks
-    // traderBoy().send(`unfilled state ${key}`)
-    const spread = await handleBinanceOrderBook(
-      symbol,
-      // lastPrice,
-      // (Math.abs(k.c - k.o) || inds.atr / k.o) * 100,
-      // "toBuy",
-    )
 
-
-    if (spread / lastPrice > 0.005)
-      return trade(key).Kill({
-        exitReason: `${key} : wide spread ${(spread / lastPrice * 100).toFixed(5)}%`
-      })
-
-    const qty = state.size //Math.min(accumulatedSizes * lastPrice, state.size);
-
-    // if (qty < TRADE_CONF.MIN_SIZE)
-    //   return trade(key).Kill({
-    //     exitReason: `
-    //       ${key}
-    //       low liquidity size:${state.size * lastPrice}
-    //        accumulatedSizesValue:${accumulatedSizes * lastPrice} `
-    //   })
-
-    const clientOrderId = `${key}.buy.${(Date.now() / 10_000).toFixed(0)}`.replace(
-      /\./g, "_")
-
-    trade(key).update({
-      orderStatus: "Waiting",
-      size: qty,
-      orderLinkId: clientOrderId
-    });
-    const order = await orders.placeLimitOrder({
-      key,
-      qty,
-      clientOrderId,
-      price: assetStore.get(key).slice(-1)[0].k.c,//closing price of the last candle
-    });
-    console.log("🚀 ~ handleBinanceTickers ~ order:", order)
-
-    // if (!order) return
-
-
-
-    // const ke = getKeySects(order.clientOrderId.replace(/_/g, "."))
-
-    // const fee = order.fills.reduce(
-    //   (sum, f) => sum + Number(f.commission),
-    //   0
-    // )
-    // // todo const sellingQty = order.fills[0].commissionAsset ==="BNB"
-    // trade(getKey(ke.symbol, ke.interval))
-    //   .update({
-    //     triggerPrice: Number(order.cummulativeQuoteQty) / Number(order.executedQty),
-    //     orderStatus: "Filled",
-    //     // usdtValue: +execValue,
-    //     sellingQty: Number(order.executedQty) - fee, //todo
-    //   });
-
-
-
-  }
 
   else if (state.orderStatus === "Filled") {
-    //todo toggle stop loss on and off
-    const history = assetStore.get(key);
-    const { k, inds } = history[history.length - 1]
     const { SL, TP } = CalculateSL_TP(
-      symbol,
-      "binance",
-      state.triggerPrice,
-      k.c,
-      k.o,
-      inds.atr,
+      key,
+      lastPrice,
+      state.matchCandle,
       state.ratio
     )
 
+    if (!SL || !TP) return trade(key).update({ orderStatus: "Untriggered" })
+
 
     traderBoy().send(`
-      filled ${key} at ${state.triggerPrice}
+      filled ${key} at ${lastPrice}
       size ${state.size}
       sl:${SL}
       tp:${TP}
-      priceChangePrct:${(k.c - k.o) / k.o}
       ${state.strategy}_${state.ratio}`)
 
-    const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
-    const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
+
     const orderLinkId_oco = `${key}.oco.${(Date.now() / 1_000).toFixed(0)}`
 
-    orders.placeOCO({
+    const result = await orders.placeOCO({
       key,
       quantity: state.sellingQty,
-      orderLinkId_Tp: orderLinkId_tp,
-      orderLinkId_Sl: orderLinkId_sl,
+      // orderLinkId_Tp: orderLinkId_tp,
+      // orderLinkId_Sl: orderLinkId_sl,
       slPrice: SL,
       tpPrice: TP,
       listClientOrderId: orderLinkId_oco
@@ -225,7 +155,6 @@ export async function handleBinanceTickers(res) {
     //   orderLinkId: state.orderLinkId_sl,
     //   triggerPrice: state.SL
     // })
-
     // orders.placeTakeProfit({
     //   key,
     //   quantity: state.sellingQty,
@@ -234,25 +163,41 @@ export async function handleBinanceTickers(res) {
     // })
 
 
+
+
     trade(key).update({
       orderStatus: "Untriggered",
-      orderLinkId_sl,
-      orderLinkId_tp,
-      orderLinkId_oco,
+      // orderLinkId_sl,
+      // orderLinkId_tp,
+      orderLinkId_oco: result ? orderLinkId_oco : null,
       TP,
-      SL
+      SL,
+
     });
 
   }
 
   else if (state.orderStatus === "Untriggered") {
+    if (!state.orderLinkId_oco) {
+      // const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
+      // const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
 
-    // if ((lastPrice - state.triggerPrice) / state.triggerPrice >= MaxTp(IntervalToMinutes(interval))) {
-    //   trade(key).Kill({
-    //     exitTrade: true,
-    //     exitReason: `profit > MaxTp , ${MaxTp(IntervalToMinutes(interval))}: ${key}`
-    //   })
-    // }
+      if ((lastPrice - state.triggerPrice) / state.triggerPrice >= state.TP) {
+
+        trade(key).Kill({
+          exitTrade: true,
+          exitReason: `profit > tp , ${state.TP}: ${key}`
+        })
+      } else
+        if ((lastPrice - state.triggerPrice) / state.triggerPrice <= state.SL) {
+
+          trade(key).Kill({
+            exitTrade: true,
+            exitReason: `price < sl , ${state.SL}: ${key}`
+          })
+        }
+    }
+
 
     // if (lastPrice < state.SL) {
     //   orders.placeStopLoss({
@@ -311,8 +256,9 @@ export async function killAllTrades() {
 export async function TradeAtBinance(
   key: string,
   strategy: Strategies["name"],
-  ratio: string
+  ratio: string,
+  matchingCandle: InstrumentsState
 ) {
-  await trade(key).create(strategy, ratio)
+  await trade(key).create(strategy, ratio, matchingCandle)
 }
 

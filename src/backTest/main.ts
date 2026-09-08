@@ -7,13 +7,13 @@ import { GetBinanceKlineHistoryForTest } from "trades/binance/api";
 import { GetKlineHistoryForTest } from "trades/bybit/api";
 
 const { BACK_TEST_INTERVAL, MAX_INDICATOR_PERIOD } = BOT_CONFIG
-export const Candidates: { str: Strategies["name"], symbol: string }[] = []
-const baseDate = 1787054995584
+export const Candidates: { str: Strategies["name"], symbol: string, pch?: number }[] = []
+const baseDate = 1787530304416
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals | IntervalsBinance, next: number = 0) => baseDate - historyLength * IntervalToMinutes(interval) * 60 * 1000 * next
 
 
-type r = Record<string, { s: string, BE?: number, SL?: number, Both?: number, none?: { none?: number, above?: number, below?: number }, params: { TP: number, xPercent: number } }>
+type r = Record<string, { s: string, count?: { tp: number, sl: number, a: number, b: number }, BE?: number, SL?: number, Both?: number, none?: { none?: number, above?: number, below?: number }, params: { TP: number, SL: number } }>
 
 const ResultsState = new Map<string, r>()
 
@@ -28,7 +28,7 @@ console.log('🚀 Starting back Monitor...\n');
 
 async function getSymbols(key: "symbols" | "binance_sym", minimal?: boolean) {
     const symbols = await ReadJsonFile(key) as string[]
-    monitoredSymbols = minimal ? symbols.slice(0, 50) : symbols
+    monitoredSymbols = minimal ? symbols.slice(0, 25) : symbols
     console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols)
     return
 }
@@ -92,13 +92,12 @@ async function startBackTesting(nextMin: number, slice: string) {
                 });
             })
         }
-        console.log("[0]", tradeCount[0])
-        console.log("[1]", tradeCount[1])
+        console.log(tradeCount)
         return
     }
     const subjectIndexStart = -lengthForTest + nextMin
 
-    if (subjectIndexStart < -100) {
+    if (subjectIndexStart < -100 && subjectIndexStart > -2900) {
 
         for (const [key, c] of entries) {
 
@@ -110,15 +109,22 @@ async function startBackTesting(nextMin: number, slice: string) {
             const s = await StrategiesV2(symbol, subject)
 
             if (s.length && s[0])
-                s.forEach(e => { Candidates.push({ str: e, symbol }) });
+                s.forEach(e => {
+                    Candidates.push({ str: e, symbol, pch: +e.split('@')[1] })
+                });
         }
 
         if (Candidates.length) {
             Candidates.map(c => {
                 computeResults(c, subjectIndexStart, {
-                    TP: .5,
-                    xPercent: 1,
+                    TP: 3,
+                    SL: 3
                 })
+                computeResults(c, subjectIndexStart, {
+                    TP: 5,
+                    SL: 5
+                })
+
             })
         }
         Candidates.length = 0
@@ -131,12 +137,12 @@ async function startBackTesting(nextMin: number, slice: string) {
 
 
 const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart: number, params: {
-    xPercent: number,
+    SL: number,
     TP: number,
     // a?: any
 
 }) => {
-    const key = BACK_TEST_INTERVAL + params.TP + params.xPercent
+    const key = BACK_TEST_INTERVAL + params.TP + params.SL
     if (!ResultsState.has(key)) ResultsState.set(key, {})
 
     const results = ResultsState.get(key)
@@ -147,22 +153,23 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
         SL: 0,
         none: { above: 0, below: 0 },
         Both: 0,
+        count: { tp: 0, sl: 0, a: 0, b: 0 },
         params,
     }
 
     const history = entries.find(e => e[0] === getKey(candidate.symbol, BACK_TEST_INTERVAL))[1]
 
 
-    const futureCandles = history.slice(subjectIndexStart + 0)
+    const futureCandles = history.slice(subjectIndexStart)
 
     // const { c: entry, o } = history[history.length + subjectIndexStart].k
 
     const { k, inds } = history[history.length + subjectIndexStart - 1]
-    const entry = k.c /* * (1.004) */
+    const entry = k.c
     const pch = Math.abs(k.c - k.o)
 
-    const xPercent = (pch * params.xPercent)
-    const xTp = (pch * params.TP)
+    const xPercent = (inds.atr * params.SL)
+    const xTp = (inds.atr * params.TP)
 
     // xPercent = Math.min(xPercent, LL)
 
@@ -175,22 +182,23 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     //     else return i === 199
     // }
     // )
-    const slice = futureCandles.slice(0, 10)
+
+    const slice = futureCandles.slice(0, 100)
 
     let exitCandle: InstrumentsState;
 
     slice.some((e, i) => {
-        if (i > 0) {
-            if (
+        // if (i > 0) {
+        if (
 
-                (e.k.h >= entry + xTp)
-                ||
-                (e.k.l <= entry - xPercent)
+            (e.k.h >= entry + xTp)
+            ||
+            (e.k.l <= entry - xPercent)
 
-            ) {
-                exitCandle = e
-                return true
-            }
+        ) {
+            exitCandle = e
+            return true
+            // }
         }
     })
 
@@ -198,26 +206,35 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     if (!exitCandle) {
         // results[candidate.str].none++
         const lastCandle = slice[slice.length - 1]
-        if (lastCandle.k.c <= entry)
+        if (lastCandle.k.c <= entry) {
+            results[candidate.str].count.b++
             results[candidate.str].none.below = results[candidate.str].none.below + (entry - lastCandle.k.c) / entry
-        else if (lastCandle.k.c > entry)
+        }
+        else if (lastCandle.k.c > entry) {
+            results[candidate.str].count.a++
             results[candidate.str].none.above = results[candidate.str].none.above + (lastCandle.k.c - entry) / entry
+        }
         else results[candidate.str].none.none++
 
 
     } else
-        // if (exitCandle.k.h >= entry + xTp
-        //     && exitCandle.k.l <= Math.max(entry - xPercent, 0)) {
-        //     results[candidate.str].Both++
+        if (exitCandle.k.h >= entry + xTp
+            && exitCandle.k.l <= entry - xPercent) {
+            results[candidate.str].Both++
 
-        // } else
-        if (exitCandle.k.c > entry) {
-            results[candidate.str].BE = results[candidate.str].BE + (exitCandle.k.h - entry) / entry
+        } else
+            if (exitCandle.k.l <= entry - xPercent) {
+                // console.log(candidate.symbol)
+                results[candidate.str].SL = results[candidate.str].SL + (xPercent) / entry
+                results[candidate.str].count.sl++
+            } else if (exitCandle.k.h >= entry + xTp) {
 
-        } else {
-            results[candidate.str].SL = results[candidate.str].SL + (entry - exitCandle.k.l) / entry
+                results[candidate.str].BE = results[candidate.str].BE + (xTp) / entry
+                results[candidate.str].count.tp++
 
-        }
+            } else {
+                results[candidate.str].none.none++
+            }
 
 }
 
@@ -225,7 +242,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    const pages = 5
+    const pages = 3
     const minimal = false
     const plus = false
     const binance = (/h|d|m/).test(BOT_CONFIG.BACK_TEST_INTERVAL)

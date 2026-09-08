@@ -4,9 +4,9 @@
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { floorToStep, getSymbol } from "utils";
-import { trade } from "./risk-manager";
 import { BybitWsOptions } from "config";
 import { BybitInstruments } from "./api";
+import { trade } from "./trading";
 
 export function prepareOrder(symbol: string, options: {
   rawPrice?: number,
@@ -138,12 +138,12 @@ export default {
 
     } catch (error) {
       console.error('Error placeTakeProfit:', error);
-      await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg}`)
+      await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg},, ${params.key}`)
     }
   },
   LimitBuy: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
-    console.log("params.qty",params.qty)
-    console.log("params.price",params.Price)
+    console.log("params.qty", params.qty)
+    console.log("params.price", params.Price)
     try {
       const symbol = getSymbol(params.key)
 
@@ -160,12 +160,12 @@ export default {
         symbol,
         side: "Buy",
         orderType: "Limit",
-        qty: (qty).toString(),
+        qty: qty.toString(),
         price: price.toString(),
         orderLinkId: params.orderLinkId,
 
       });
-      console.info("🚀 ~ limit buy ~ order:", order)
+      console.log("🚀 ~ order:", order)
       if (!order.result?.orderId) throw order
       return order.result.orderId
 
@@ -214,13 +214,13 @@ export default {
         timeInForce: "GTC",
         orderLinkId: params.orderLinkId,
       });
-      console.info(`place sl order: ${JSON.stringify(order)}`);
+      console.info(`place sl order: ${JSON.stringify(order)},, ${params.key}`);
       if (!order.result?.orderId) throw order
       return order.result.orderId
 
     } catch (error) {
       console.error(`place sl error: ${error}`);
-      await traderBoy().send(`error: placeStopLoss,  ${error.retMsg}}`)
+      await traderBoy().send(`error: placeStopLoss,  ${error.retMsg}, ${params.key}}`)
     }
   },
   // amendOrder: async function (params: { key: string, nextSL: number }) {
@@ -246,6 +246,20 @@ export default {
     if (!params.OrderLinkId) return null
     try {
       const symbol = getSymbol(params.key)
+
+      const ActiveOrders = await new RestClientV5(BybitWsOptions).getActiveOrders({
+        category: "spot",
+        symbol,
+        orderLinkId: params.OrderLinkId,
+      })
+      console.log("🚀 ~ ActiveOrders:", ActiveOrders)
+      if (!ActiveOrders.result.list?.length) return
+
+      if (ActiveOrders.result.list[0].orderStatus === "PartiallyFilled")
+        traderBoy().send('PartiallyFilled: ' + params.key)
+
+
+
       const order = await new RestClientV5(BybitWsOptions).cancelOrder({
         category: "spot",
         symbol,
@@ -261,21 +275,21 @@ export default {
 
     }
   },
-  exit: async function (params: { key: string, qty: number, price: number }) {
+  exit: async function (params: { key: string, qty: number }) {
     console.log(`exit trade ${params.key}`)
     const symbol = getSymbol(params.key)
 
     try {
-      const { qty, price } = prepareOrder(symbol, { rawQty: params.qty, rawPrice: params.price })
+      const { qty } = prepareOrder(symbol, { rawQty: params.qty })
 
       const order = await new RestClientV5(BybitWsOptions).submitOrder({
         category: "spot",
         symbol: symbol,
         side: "Sell",
-        orderType: "Limit",
-        price: price.toString(),
+        orderType: "Market",
+        // price: price.toString(),
         orderLinkId: `${params.key}.sell.${(Date.now() / 1_000).toFixed(0)}`,
-        timeInForce: "GTC",
+        // timeInForce: "GTC",
         qty: qty.toString(),
       })
       console.info(`exit order: ${JSON.stringify(order)}`);
@@ -285,7 +299,7 @@ export default {
 
     } catch (error) {
       console.error(`exit error: ${error.retMsg}`);
-      await traderBoy().send(`error exit: ${params.key} ${JSON.stringify(error)}`)
+      await traderBoy().send(`error exit: ${params.key} ${JSON.stringify(error)}, ${params.key}`)
       return null
     }
   }

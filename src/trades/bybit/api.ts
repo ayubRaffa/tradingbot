@@ -6,10 +6,11 @@ import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { InstrumentsState, Intervals, TickerData } from '../../types';
 import { createRateLimitedRunner, getKey, IntervalToMinutes, ReadJsonFile } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
-import { handleBybitTickers, PrivateWsClient } from './trading';
+// import { handleBybitTickers } from './trading';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { onBybitClosedImCandle } from 'Handlers';
+import { PrivateWsClient } from './risk-manager';
 
 export let BybitInstruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
@@ -24,22 +25,22 @@ export const restClient = new RestClientV5({ testnet: false });
 /**
  * WebSocket event handlers
  */
-let isProcessing = false;
+// let isProcessing = false;
 
 export const wsEventHandlers = {
     update: async (res) => {
         if (!res.topic) { console.error('no topic'); return };
         if (res.topic.startsWith("kline")) {
-            if (isProcessing) return;
-            isProcessing = true;
-            try {
-                await handleBybitTickers(res);
-            } finally {
-                isProcessing = false;
-            }
+            // if (isProcessing) return;
+            // isProcessing = true;
+            // try {
+            //     await handleBybitTickers(res);
+            // } finally {
+            //     isProcessing = false;
+            // }
 
-            if ((res.topic as string).includes(`.${BOT_CONFIG.BYBIT_INTERVALS[0]}.`))
-                onBybitClosedImCandle(res);
+            // if ((res.topic as string).includes(`.${BOT_CONFIG.BYBIT_INTERVALS[0]}.`))
+            onBybitClosedImCandle(res);
         }
     },
 
@@ -94,7 +95,7 @@ export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: 
         if (response.retCode !== 0) {
             throw new Error(`API Error: ${response.retMsg}`);
         }
-        const stableCoins = ["USDCUSDT", "ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
+        const stableCoins = ["USDPUSDT", "USDCUSDT", "ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
         // Filter and process symbols based on criterias
         const symbolData = response.result.list

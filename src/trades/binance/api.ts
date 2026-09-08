@@ -13,17 +13,6 @@ import { InstrumentsState, IntervalsBinance } from '../../types';
 
 
 
-// const originalExit = process.exit;
-
-// process.exit = ((code?: number) => {
-//     throw new Error(`Process exit intercepted: ${code}`);
-// }) as any;
-
-// try {
-//     import("binance");
-// } finally {
-//     process.exit = originalExit;
-// }
 export let BinanceInstruments: Record<string, {
     quotePrecision: number
     tickSize: number;
@@ -57,8 +46,11 @@ export const wsEventHandlers = {
             } finally {
                 isProcessing = false;
             }
-            if (res.k.i === BOT_CONFIG.BINANCE_INTERVALS[0])
-                onBinanceClosedImCandle(res);
+            onBinanceClosedImCandle(res);
+            if (res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]) {
+                await traderBoy().send('res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]')
+                process.exit()
+            }
         }
     },
     open: () => {
@@ -119,7 +111,7 @@ export async function filterBinanceSymbols() {
         // if (response.retCode !== 0) {
         //     throw new Error(`API Error: ${response.retMsg}`);
         // }
-        const stableCoins = ["USDCUSDT","SHIBUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
+        const blacklist = ["BTTCUSDT", "USD1USDT", "USDPUSDT", "USDCUSDT", "SHIBUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
         // Filter and process symbols based on criterias
         // console.log("🚀 ~ getSymbols ~ response:", response)
@@ -128,7 +120,7 @@ export async function filterBinanceSymbols() {
                 const volume = parseFloat(ticker.quoteVolume || '0');
                 return volume >= minVolume
                     && ticker.lastPrice
-                    && !stableCoins.includes(ticker.symbol);
+                    && !blacklist.includes(ticker.symbol);
             })
             .map(ticker => ({
                 symbol: ticker.symbol,
@@ -138,9 +130,10 @@ export async function filterBinanceSymbols() {
             .sort((a, b) => b.quoteVolume - a.quoteVolume) // Sort by volume descending
             .slice(0, limit);
 
+
+
         monitoredBinanceSymbols = symbolData.map(e => e.symbol)
         console.log("🚀 ~ getSymbols ~ monitoredBinanceSymbols:", monitoredBinanceSymbols.length)
-
         // await addObjectToFile( "binance_sym", monitoredBinanceSymbols)
 
     } catch (error) {
@@ -156,14 +149,11 @@ export async function loadBinanceCoinsInstruments() {
         monitoredBinanceSymbols = symbols
             .filter((s) => s.status === "TRADING" && s.quoteAsset === "USDT")
             .map((s) => s.symbol);
-
         BinanceInstruments = {}
         symbols.map((e) => {
             BinanceInstruments[e.symbol] = {
                 quotePrecision: e.quotePrecision,
-                //@ts-expect-error filterType
                 askMultiplierUp: +e.filters.find((e) => e.filterType === "PERCENT_PRICE_BY_SIDE").askMultiplierUp,
-                //@ts-expect-error filterType
                 askMultiplierDown: + e.filters.find((e) => e.filterType === "PERCENT_PRICE_BY_SIDE").askMultiplierDown,
                 stepSize: +e.filters.find((e) => e.filterType === "LOT_SIZE").stepSize,
                 tickSize: +e.filters.find((e) => e.filterType === "PRICE_FILTER").tickSize,

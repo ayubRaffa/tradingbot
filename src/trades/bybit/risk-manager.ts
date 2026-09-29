@@ -1,11 +1,8 @@
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { TradeValues } from "./types";
-import orders from "./orders";
 import { getInterval, getSymbol, getKey, getKeySects, IntervalToMinutes } from "utils";
-import { assetStore } from "candles_Process";
 import { BybitWsOptions, TRADE_CONF } from "config";
-import { OHLC, Strategies } from "types";
 
 import { WebsocketClient } from "bybit-api";
 import { executionTopic, orderTopic } from "./types";
@@ -23,12 +20,12 @@ export const initializeBybitPrivateWebSocket = () => {
   try {
     PrivateWsClient = new WebsocketClient(BybitWsOptions)
     PrivateWsClient.on("update", async (res) => {
-      console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
+      // console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
       // if (res.topic === "wallet")
       //   AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
 
       if (res.topic === "execution") {
-        console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
+        // console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
         const { side, execPrice, execFee, execQty, orderLinkId } = (
           res as executionTopic
         ).data[0];
@@ -120,15 +117,17 @@ export async function decideSize(
   console.log("🚀 ~ decideSize ~ AvailableBalance:", AvailableBalance)
 
 
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE) * (1 - EXCHANGE_FEE) * (1 - .1)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.bybit) * (1 - EXCHANGE_FEE) * (1 - .1)
 
   if (size < MIN_SIZE.bybit) {
-    await traderBoy().send(`size<minSize ,
-      ${key}
+    console.log(`
+    size<minSize  ${key}
       size:${size},
       totalEquity: ${totalEquity},
       multiplier: ${multiplier}
-      AvailableBalance: ${AvailableBalance}`);
+      AvailableBalance: ${AvailableBalance}
+      `)
+    traderBoy().send(`size<minSize, ${key}`);
     return null;
   }
 

@@ -1,145 +1,98 @@
 import { traderBoy } from "alerts/telegram"
-import { BOT_CONFIG } from "config"
+import { BINANCE_INTERVALS } from "config"
+import { highVolumeBinanceSymbols } from "trades/binance/api"
+import { highVolumeBybitSymbols } from "trades/bybit/api"
 import { InstrumentsState, strategyReturn } from "types"
-import { aggregate, getKeySects, getSortDirection, getSymbol, IntervalToMinutes } from "utils"
+import { aggregate, getInterval, getKeySects, getSymbol, IntervalToMinutes } from "utils"
 
 
 const blackList = ["BTTCUSDT", "MOVEUSDT"]
 
 export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[]): strategyReturn {
 
-  const [lastHistory, secondHistory] = candleHistory.slice(-2).reverse()
+  const [lastHistory, secondHistory, third] = candleHistory.slice(-3).reverse()
   try {
 
     const { symbol, interval } = getKeySects(key)
 
-    const { c, o } = lastHistory.k
+    if (!isHighV(key)) return null
+
 
     if (blackList.includes(symbol)) return null
 
 
     const minutes = IntervalToMinutes(interval)
 
-    const slice = candleHistory.slice(-200).map((e) => e.k)
+    const Ks = candleHistory.map((e) => e.k)
 
 
 
-    const agg2 = aggregate(slice.slice(-200))
-    const agg = aggregate(slice.slice(-40))
+    const { c, o } = lastHistory.k
 
 
+    // if (minutes > 240) {
+    //   const agg4 = aggregate(Ks.slice(-20))
+    //   const agg3 = aggregate(Ks.slice(-4))
+
+    //   if (
+
+    //     (agg3.c - agg3.o) > lastHistory.inds.atr * 3 &&
+    //     (agg4.c - agg4.o) > lastHistory.inds.atr * 6
+    //     && (c - o) > 0// secondHistory.inds.atr
+
+    //   )
+    //     return { s: 'aggregate>=240', r: "5,5,atr", m: lastHistory }
+
+    // } else if (minutes >= 120) {
+    //   const agg2 = aggregate(Ks.slice(-200))
+    //   const agg = aggregate(Ks.slice(-40))
+    //   if (
+
+    //     (agg.c - agg.o) > lastHistory.inds.atr * 9 &&
+    //     (agg2.c - agg2.o) > lastHistory.inds.atr * 13
+    //     && (c - o) > 0// secondHistory.inds.atr
+
+    //   )
+    //     return { s: 'aggregate', r: "5,5,atr", m: lastHistory }
+    // }
+
+
+    // const threshold =
+    //   minutes <= 120
+    //     ? -20
+    //     : minutes <= 360
+    //       ? -15
+    //       : -10
+
+
+    // const { c: lowC, o: lowO } = aggregate(Ks.slice(-5))
+    // const { c: medC, o: medO, l: medL } = aggregate(Ks.slice(-20, -4))
+    // const { c: highC, o: highO } = aggregate(Ks.slice(-100, -21))
+
+
+    // if (minutes < 120) {
+    /*   if (
+        (medC - medO) / medO < -.05 &&
+        medL > lowC
+      )
+        return { s: "med_high_<120", r: "0,0,entry", m: lastHistory }
+
+    } */ /* else
+      if (minutes < 720) {
+        if (
+          (highC - highO) > (medC - medO) &&
+          (medC - medO) / medO > .25
+        )
+          return { s: "med_high", r: "15,15,atr", m: lastHistory }
+
+      } *//*  else {
     if (
-
-      (agg.c - agg.o) > secondHistory.inds.atr * 8 &&
-      (agg2.c - agg2.o) > secondHistory.inds.atr * 12
-      && (c - o) > 0// secondHistory.inds.atr
-
-    ) {
-
-
-      return { s: 'aggregate', r: "5,5,atr", matchingCandle: lastHistory }
-
-
-
-    }
-
-
-    return null
-
-
-    if ((c - o) / o < -.03 &&
-      candleHistory.slice(-3, -1).filter((e, i) => -(lastHistory.k.c - lastHistory.k.o) > 10 * Math.abs(e.k.c - e.k.o)).length >= 2
+      (medC - medO) / medO > 1 &&
+      lowC - lowO / lowO < 0
     )
-      return { s: 'filter', r: "1,1", matchingCandle: lastHistory }
+      return { s: "med_high_entry", r: "5,5,atr", m: lastHistory }
 
-
-
-    const threshold =
-      minutes <= 60
-        ? .15
-        : minutes <= 240
-          ? .22
-          : .3
-
-
-
-
-    if (minutes > 300) {
-      if (
-        !candleHistory.slice(-50, -1).find((e) => Math.abs(e.k.c - e.k.o) * 1.5 > Math.abs(c - o))
-        && (c - o) / o < -0.1
-      )
-        return { s: 'abs', r: ".2,1", matchingCandle: lastHistory }
-
-      if ((c - o) / o < -.2)
-        return { s: 'simple', r: ".2,1", matchingCandle: lastHistory }
-
-      if (
-        (c - o) < -secondHistory.inds.atr &&
-        (c - o) / 0 < -.08 &&
-        !candleHistory.slice(-5, -1).find((e) => Math.abs(e.k.c - e.k.o) * 1.5 > -(c - o))
-        &&
-        getSortDirection(candleHistory.slice(-5).map((e) => e.k.c)) === "descending"
-      ) {
-        // console.log(symbol)
-        return { s: 'getSortDirection', r: ".2,1", matchingCandle: lastHistory }
-
-      }
-
-      if (
-        (c - o) / o < -.1 &&
-        // (c - o) > -secondHistory.inds.atr &&
-        candleHistory.slice(-50, -1).filter((e) => Math.abs(e.k.c) > Math.abs(c)).length > 50 - 2
-
-      )
-        return { s: '4s', r: ".2,1", matchingCandle: lastHistory }
-
-      if (
-        (c - o) / o < -.1 &&
-        candleHistory.slice(-20, -1).filter((e) => Math.abs(e.k.c - e.k.o) < Math.abs(c - o)).length > 20 - 2
-      )
-        return { s: '1', r: ".2,1", matchingCandle: lastHistory }
-
-    }
-
-
-    // if (
-    //   secondHistory.inds.atr / secondHistory.k.c > .0025 &&
-    //   // secondHistory.inds.atr / secondHistory.k.c < .006 &&
-    //   (c - o) < -secondHistory.inds.atr * 5
-    //   // candleHistory.slice(-10).filter((e) => e.k.c - e.k.o === 0).length < 5
-    // )
-    //   return { s: '.0025_5', r: "1,1", matchingCandle: lastHistory}
-
-
-
-
-    // if (
-    //   (c - o) / o < -.06 &&
-    //   // (c - o) > -secondHistory.inds.atr &&
-    //   candleHistory.slice(-25, -1).filter((e) => Math.abs(e.k.c) > Math.abs(c)).length > 25 - 2
-    // )
-    //   return { s: '65', r: ".5,2", matchingCandle: lastHistory}
-
-
-
-    // if (
-    //   (c - o) / o < -threshold
-    // )
-    //   return { s: threshold.toString(), r: ".2,1", matchingCandle: lastHistory}
-
-    // if (
-    //   (c - o) / o < -.05 &&
-    //   candleHistory.slice(-25, -1).filter((e) => Math.abs(e.k.c) > Math.abs(c)).length > 25 - 2
-    // )
-    //   return { s: `02-25`, r: ".2,1", matchingCandle: lastHistory}
-
-    // if (
-    //   (c - o) / o < -.05 &&
-    //   candleHistory.slice(-20, -1).filter((e) => Math.abs(e.k.c - e.k.o) < Math.abs(c - o)).length > 20 - 2
-    // )
-    //   return { s: `02-20`, r: ".2,1", matchingCandle: lastHistory}
-
+  } */
 
 
 
@@ -159,4 +112,13 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
     return null
 
   }
+}
+
+
+function isHighV(key: string) {
+  const isBinance = BINANCE_INTERVALS.includes(getInterval(key))
+
+  if (isBinance) return highVolumeBinanceSymbols.includes(getSymbol(key))
+
+  return highVolumeBybitSymbols.includes(getSymbol(key))
 }

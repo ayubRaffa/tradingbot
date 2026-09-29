@@ -464,12 +464,19 @@ function sumGroups(array, groupSize) {
 
 
 export function aggregate(candles: OHLCT[]): OHLCT {
-  return {
-    t: candles[candles.length - 1].t,
-    o: candles[0].o,
-    h: Math.max(...candles.map(c => c.h)),
-    l: Math.min(...candles.map(c => c.l)),
-    c: candles[candles.length - 1].c,
-    v: candles.reduce((s, c) => s + c.v, 0),
-  };
+  if (!candles.length) console.count("empty")
+  try {
+
+    return {
+      t: candles[candles.length - 1].t,
+      o: candles[0].o,
+      h: Math.max(...candles.map(c => c.h)),
+      l: Math.min(...candles.map(c => c.l)),
+      c: candles[candles.length - 1].c,
+      v: candles.reduce((s, c) => s + c.v, 0),
+    };
+  } catch (error) {
+    console.log("🚀 ~ aggregate ~ candles:", candles)
+
+  }
 }

@@ -15,6 +15,7 @@ import { PrivateWsClient } from './risk-manager';
 export let BybitInstruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 export let monitoredBybitSymbols: string[] = [];
+export let highVolumeBybitSymbols: string[] = [];
 // export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 
 
@@ -99,13 +100,6 @@ export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: 
 
         // Filter and process symbols based on criterias
         const symbolData = response.result.list
-            .filter(ticker => {
-                const volume = parseFloat(ticker.turnover24h || '0');
-                return volume >= minVolume
-                    && ticker.lastPrice
-                    && ticker.price24hPcnt
-                    && !stableCoins.includes(ticker.symbol);
-            })
             .map(ticker => ({
                 symbol: ticker.symbol,
                 lastPrice: parseFloat(ticker.lastPrice),
@@ -114,9 +108,27 @@ export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: 
                 turnover24h: parseFloat(ticker.turnover24h || '0')
             }))
             .sort((a, b) => b.turnover24h - a.turnover24h) // Sort by volume descending
-            .slice(0, limit);
+            .slice(0, limit)
 
-        monitoredBybitSymbols = symbolData.map(e => e.symbol)
+
+        highVolumeBybitSymbols = symbolData
+            .filter(ticker => {
+                const volume = ticker.turnover24h;
+                return volume >= minVolume
+                    && ticker.lastPrice
+                    && !stableCoins.includes(ticker.symbol);
+            })
+            .map(e => e.symbol)
+
+
+        monitoredBybitSymbols = symbolData
+            .filter(ticker => {
+                return ticker.lastPrice
+                    && !stableCoins.includes(ticker.symbol);
+            })
+            .map(e => e.symbol)
+
+
         console.log("🚀 ~ getSymbols ~ monitoredBybitSymbols:", monitoredBybitSymbols.length)
 
 

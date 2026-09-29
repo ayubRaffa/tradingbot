@@ -3,7 +3,7 @@ import { InstrumentsState, OHLC } from "types";
 
 export function CalculateSL_TP(
   key: string,
-  price: number,
+  entry: number,
   matchingCandle: InstrumentsState,
   sl_tpRatioString: string,
 ) {
@@ -23,19 +23,37 @@ export function CalculateSL_TP(
   const [tp_multiplier, sl_multiplayer, base] = sl_tpRatioString.split(",")
 
 
+
+  if (!base || !+tp_multiplier || !+sl_multiplayer) {
+    traderBoy().send(`
+      base messing
+      ${sl_tpRatioString}
+      key:${key}
+      `)
+
+    return {}
+  }
+
   const { k, inds } = matchingCandle
 
   let xPercent: number;
   let xTp: number
 
-  if (base === "atr") {
-    xPercent = (inds.atr * +sl_multiplayer)
-    xTp = (inds.atr * +tp_multiplier)
-  } else {
-    const pch = Math.abs(k.c - k.o)
-    xPercent = (pch * +sl_multiplayer)
-    xTp = (pch * +tp_multiplier)
+  switch (base) {
+    case "atr":
+      xPercent = (inds.atr * +sl_multiplayer)
+      xTp = (inds.atr * +tp_multiplier)
+      break;
+    case "pch":
+      xPercent = (Math.abs(k.c - k.o) * +sl_multiplayer)
+      xTp = (Math.abs(k.c - k.o) * +tp_multiplier)
+      break;
+    case "entry":
+      xPercent = (entry * +sl_multiplayer)
+      xTp = (entry * +tp_multiplier)
+      break;
   }
+
 
   const TP = k.c + Math.min(xTp, k.c * .195)
   const SL = k.c - Math.min(xPercent, k.c * .195)

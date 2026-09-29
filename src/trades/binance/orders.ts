@@ -192,13 +192,14 @@ export default {
       // console.log("🚀 ~ qty:", qty)
 
       const order = await new Binance(BinanceWsOptions).order(
-        "LIMIT",
+        "STOP",
         "SELL",
         symbol,
         qty,
         price,
         {
-          // stopPrice: price,
+
+          stopPrice: price,
           newClientOrderId: params.orderLinkId.replace(
             /\./g, "_"),
         }

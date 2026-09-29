@@ -22,6 +22,7 @@ export let BinanceInstruments: Record<string, {
 }>
 
 export let monitoredBinanceSymbols: string[] = [];
+export let highVolumeBinanceSymbols: string[] = [];
 // export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 
 let wsClient: WebsocketClient = null
@@ -47,10 +48,10 @@ export const wsEventHandlers = {
                 isProcessing = false;
             }
             onBinanceClosedImCandle(res);
-            if (res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]) {
-                await traderBoy().send('res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]')
-                process.exit()
-            }
+            // if (res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]) {
+            //     await traderBoy().send('res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]')
+            //     process.exit()
+            // }
         }
     },
     open: () => {
@@ -116,23 +117,32 @@ export async function filterBinanceSymbols() {
         // Filter and process symbols based on criterias
         // console.log("🚀 ~ getSymbols ~ response:", response)
         const symbolData = response
-            .filter(ticker => {
-                const volume = parseFloat(ticker.quoteVolume || '0');
-                return volume >= minVolume
-                    && ticker.lastPrice
-                    && !blacklist.includes(ticker.symbol);
-            })
             .map(ticker => ({
                 symbol: ticker.symbol,
                 lastPrice: parseFloat(ticker.lastPrice),
                 quoteVolume: parseFloat(ticker.quoteVolume || '0')
             }))
             .sort((a, b) => b.quoteVolume - a.quoteVolume) // Sort by volume descending
-            .slice(0, limit);
+            .slice(0, limit)
+
+        highVolumeBinanceSymbols = symbolData
+            .filter(ticker => {
+                const volume = ticker.quoteVolume;
+                return volume >= minVolume
+                    && ticker.lastPrice
+                    && !blacklist.includes(ticker.symbol);
+            })
+            .map(e => e.symbol)
 
 
 
-        monitoredBinanceSymbols = symbolData.map(e => e.symbol)
+        monitoredBinanceSymbols = symbolData
+            .filter(ticker => {
+                return ticker.lastPrice
+                    && !blacklist.includes(ticker.symbol);
+            })
+            .map(e => e.symbol)
+
         console.log("🚀 ~ getSymbols ~ monitoredBinanceSymbols:", monitoredBinanceSymbols.length)
         // await addObjectToFile( "binance_sym", monitoredBinanceSymbols)
 

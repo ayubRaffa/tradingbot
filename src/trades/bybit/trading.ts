@@ -8,27 +8,31 @@ import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
 import { assetStore } from "candles_Process";
 import { TRADE_CONF } from "config";
-import { InstrumentsState, OHLC, Strategies } from "types";
+import { InstrumentsState, OHLC, Strategies, strategyReturn } from "types";
 import { CalculateSL_TP } from "trades/sl_tp";
 
 
 export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
+  traderBoy().send(`
+      filled ${key} at ${lastPrice}
+      size ${state.size}
+      ${state.strategyInfo.s}_${state.strategyInfo.r}`)
 
   const { SL, TP } = CalculateSL_TP(
     key,
     lastPrice,
-    state.matchingCandle,
-    state.ratio
+    state.strategyInfo.m,
+    state.strategyInfo.r
   )
 
-  if (!SL || !TP) return trade(key).update({ orderStatus: "Untriggered" })
+  if (!SL || !TP) {
+    trade(key).update({ orderStatus: "Untriggered" })
+    traderBoy().send(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
+    return
+  }
 
-  traderBoy().send(`
-      filled ${key} at ${lastPrice}
-      size ${state.size}
-      sl:${SL}
-      tp:${TP}
-      ${state.strategy}_${state.ratio}`)
+
+
 
   const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
   const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
@@ -66,7 +70,7 @@ export const trade = (key: string) => {
     const symbol = getSymbol(key)
     let t: NodeJS.Timeout
     return {
-      create: async (strategy: Strategies["name"], ratio: string, matchingCandle:InstrumentsState) => {
+      create: async (strategyInfo: strategyReturn) => {
         if (tradeState) {
           console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
           return
@@ -74,8 +78,10 @@ export const trade = (key: string) => {
 
         const symbolCount = Array.from(tradesState.keys()).filter((k) => getSymbol(k) === symbol).length
 
-        if (symbolCount >= 1)
-          return traderBoy().send(`trading twice forbidden  : ${symbol}`);
+        if (symbolCount >= 1) {
+          console.log(`trading twice forbidden  : ${symbol}`)
+          return
+        }
 
 
         const coin = assetStore.get(key)
@@ -93,25 +99,23 @@ export const trade = (key: string) => {
 
         const orderLinkId = `${key}.buy.${(Date.now() / 1_000).toFixed(0)}`
 
-        orders.LimitBuy({
-          key,
-          qty: size,
-          Price: matchingCandle.k.c,//closing price of the matching candle
-          orderLinkId,
-        });
-
 
         tradesState.set(key, {
           orderStatus: "Waiting",
           size,
           createTime,
-          strategy,
-          ratio,
           orderLinkId,
-          matchingCandle
+          strategyInfo
         })
 
-        traderBoy().send(`limit was set ${key}, price: ${matchingCandle.k.c}, qty: ${size}`)
+        await orders.LimitBuy({
+          key,
+          qty: size,
+          Price: strategyInfo.m.k.c,//closing price of the matching candle
+          orderLinkId,
+        });
+
+        traderBoy().send(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
 
 
 
@@ -126,6 +130,7 @@ export const trade = (key: string) => {
 
         }, 5 * 60 * 1000);
 
+        const TimeoutPeriod = (strategyInfo.p || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
         t = setTimeout(() => {
           if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
@@ -135,7 +140,7 @@ export const trade = (key: string) => {
             })
             trade(key).Kill({ exitReason: `timedOut ${key}` })
           }
-        }, TRADE_CONF.TIMEOUT_CANDLE_COUNT * 60 * 1000 * IntervalToMinutes(interval));
+        }, TimeoutPeriod);
 
       },
       update: (values: TradeValues) => {
@@ -152,7 +157,7 @@ export const trade = (key: string) => {
           }
         });
       },
-      Kill: async (options: { sellValue?: number, price?: number, exitReason?: string }) => {
+      Kill: async (options: { sellValue?: number, price?: number, exitReason?: string, }) => {
         if (!tradeState) {
           traderBoy().send(`no trade to kill for this key: ${key} `)
           return
@@ -197,10 +202,8 @@ export const trade = (key: string) => {
 
 export async function TradeAtBybit(
   key: string,
-  strategy: Strategies["name"],
-  ratio: string,
-  matchingCandle:InstrumentsState
+  strategyInfo: strategyReturn
 ) {
-  await trade(key).create(strategy, ratio, matchingCandle)
+  await trade(key).create(strategyInfo)
 }
 

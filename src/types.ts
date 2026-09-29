@@ -4,11 +4,11 @@
 export type exchanges = "bybit" | "Binance"
 
 export type Intervals = "1" | "3" | "5" | "15" | "30" | "60" | "120" | "360" | "240" | "720" | "D" | "W"
-export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" | "4h" | "6h" | "8h" | "12h" | "1d" | "1w"
+export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" | "4h" | "6h" | "8h" | "12h" | "1d" | "3d" | "1w"
 export interface Strategies {
   name: string
 }
-export interface strategyReturn { s: Strategies["name"], r: string,matchingCandle:InstrumentsState }
+export interface strategyReturn { s: Strategies["name"], r: string, m: InstrumentsState, p?: number }
 
 export interface OHLC {
   o: number
@@ -50,23 +50,23 @@ export interface BollingerBand {
 
 export interface indicators {
   atr: number,
-  ma: {
-    // s: {
-    //   medium: number,
-    //   long: number,
-    //   Short: number,
-    // },
-    ka: {
-      s: number,
-      l: number,
-      m: number
-    }
-    // e: {
-    //   m: number,
-    //   l: number,
-    //   s: number,
-    // },
-  },
+  // ma: {
+  //   // s: {
+  //   //   medium: number,
+  //   //   long: number,
+  //   //   Short: number,
+  //   // },
+  //   ka: {
+  //     s: number,
+  //     l: number,
+  //     m: number
+  //   }
+  //   // e: {
+  //   //   m: number,
+  //   //   l: number,
+  //   //   s: number,
+  //   // },
+  // },
 
   // ma: {
   //   short: number

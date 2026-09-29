@@ -15,6 +15,9 @@ export function traderBoy() {
   const send = async (text: string) => {
     console.log("🚀 ~ send ~ text:", text)
     try {
+      bot.on('polling_error', (error) => {
+        console.error('Polling error:', error?.code, error.message);
+      });
       // console.log(text)
       if (!bot) return /* console.log(text) */
       const { message_id } = await bot.sendMessage(chatId, text)

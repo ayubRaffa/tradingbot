@@ -4,22 +4,22 @@
 
 export const TRADE_CONF = {
   EXCHANGE_FEE: 0.002,
-  TIMEOUT_CANDLE_COUNT: 100,
+  TIMEOUT_CANDLE_COUNT: 24,
   MIN_SIZE: { binance: 5, bybit: 2 },// usdt
-  MAX_SIZE: 8,
+  MAX_SIZE: { binance: 7.5, bybit: 5 },
 } as const
 
 export const BOT_CONFIG = {
-  MINIMUM_VOLUME: 5_000_000,
-  MAX_MONITORED_SYMBOLS: 100,
-  BYBIT_INTERVALS: ['60'],
-  BINANCE_INTERVALS: ['1h'],
+  MINIMUM_VOLUME: 15_000_000,
+  MAX_MONITORED_SYMBOLS: 400,
+  BYBIT_INTERVALS: [/* '60', '120', '240', '360', */ '720', 'D'],
+  BINANCE_INTERVALS: [/* '1h', '2h', '4h', '6h', '8h',  */'12h', '1d', '3d'],
 
   // BYBIT_INTERVALS: ['3', '5', '15', '30', '60', '120'],
   // BINANCE_INTERVALS: ['3m', '5m', '15m', '30m', '1h', '2h'],
-  BACK_TEST_INTERVAL: "1h",
-  LIMIT_HISTORY: 201,
-  MAX_INDICATOR_PERIOD: 30,
+  BACK_TEST_INTERVAL: "12h",
+  LIMIT_HISTORY: 120,
+  MAX_INDICATOR_PERIOD: 120,
   INDICATORS: {
     ATR: 10,
     EMA: {
@@ -45,6 +45,7 @@ export const BINANCE_INTERVALS = [
   '1M'
 ]
 
+console.log("🚀 ~ process.env.TRADING_MODE_BINANCE:", process.env.TRADING_MODE_BINANCE)
 const BinanceApi =
   process.env.TRADING_MODE_BINANCE === "LIVE"
     ? {

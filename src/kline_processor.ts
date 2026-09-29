@@ -5,10 +5,12 @@ import { assetStore } from 'candles_Process';
 import { BINANCE_INTERVALS } from 'config';
 import { HighATR_Strategy } from 'strategies/highAtr';
 import { TradeAtBinance } from 'trades/binance/trading';
+import { strategyReturn } from 'types';
+import { agg_Strategy } from 'strategies/aggregation';
 // import { MA_Strategy } from 'strategies/ma';
 
 
-export function AnalyzeKline(intervals: string[]) {
+export async function AnalyzeKline(intervals: string[]) {
   console.log("🚀 ~ AnalyzeKline ~ intervals:", intervals)
   try {
 
@@ -23,27 +25,37 @@ export function AnalyzeKline(intervals: string[]) {
 
     console.log("🚀 ~ keysArray.length:", keysArray.length)
 
+    const c: (strategyReturn & { key: string })[] = []
 
     for (const key of keysArray) {
       const candleHistory = assetStore.get(key)
 
-      const match = HighATR_Strategy(key, candleHistory)
+      const match = agg_Strategy(key, candleHistory)
+        || HighATR_Strategy(key, candleHistory)
 
-      // if (!isBinance d&& !match) match = await MA_Strategy(key, candleHistory)
-
-      const isBinance = BINANCE_INTERVALS.includes(getInterval(key)) ||
-        key.includes('@')
 
       if (match) {
-        traderBoy().send(`match ${match.s} ${match.r} , ${key}`)
-
-        //! trades
-        if (isBinance) TradeAtBinance(key, match.s, match.r, match.matchingCandle)
-        else
-          TradeAtBybit(key, match.s, match.r, match.matchingCandle)
+        c.push({ ...match, key })
       }
-
     }
+
+
+
+    if (c.length) {
+
+      traderBoy().send(`match ${c.map((e) => JSON.stringify([e.r, e.s, e.p, e.key])).join(" ,  ")}`)
+      c.map(async (e) => {
+
+
+        const isBinance = BINANCE_INTERVALS.includes(getInterval(e.key))
+
+        if (isBinance) await TradeAtBinance(e.key, e)
+        else
+          await TradeAtBybit(e.key, e)
+      })
+    }
+
+
 
 
 

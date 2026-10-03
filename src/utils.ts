@@ -1,7 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Intervals, IntervalsBinance, OHLCT } from './types'
-import { BOT_CONFIG } from 'config';
+import { BINANCE_INTERVALS, BOT_CONFIG } from 'config';
+import { highVolumeBinanceSymbols } from 'trades/binance/api';
+import { highVolumeBybitSymbols } from 'trades/bybit/api';
+import { Candle } from 'node-binance-api';
 
 
 
@@ -201,7 +204,7 @@ export function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
   ]);
 }
 export function createRateLimitedRunner(
-  maxConcurrent: number,
+  Mexconcurrent: number,
   tokensPerInterval: number,
   intervalMs: number
 ) {
@@ -216,7 +219,7 @@ export function createRateLimitedRunner(
   }, intervalMs);
 
   function drain() {
-    while (active < maxConcurrent && tokens > 0 && queue.length > 0) {
+    while (active < Mexconcurrent && tokens > 0 && queue.length > 0) {
       const exec = queue.shift()!;
       tokens--;
       exec();
@@ -244,7 +247,7 @@ export function createRateLimitedRunner(
 
   return run;
 }
-// export function limitConcurrency(maxConcurrent: number) {
+// export function limitConcurrency(Mexconcurrent: number) {
 //   let active = 0;
 //   const queue: (() => void)[] = [];
 
@@ -261,7 +264,7 @@ export function createRateLimitedRunner(
 //           });
 //       };
 
-//       if (active < maxConcurrent) exec();
+//       if (active < Mexconcurrent) exec();
 //       else queue.push(exec);
 //     });
 //   }
@@ -409,7 +412,16 @@ export function IntervalToMinutes(i: string): number {
     "720": 720,
     "D": 60 * 24,
     "W": 60 * 24 * 7,
-    //d
+    //mexc
+    "Min1": 1,
+    "Min5": 5,
+    "Min15": 15,
+    "Min30": 30,
+    "Min60": 60,
+    "Hour4": 120,
+    "Hour8": 240,
+    "Day1": 60 * 24,
+    "Week1": 60 * 24 * 7,
 
   }[i]
 
@@ -445,16 +457,16 @@ export function getSortDirection(arr) {
 
 
 
-function sumGroups(array, groupSize) {
+export function sumGroups(array: OHLCT[], groupSize) {
   if (groupSize <= 0 || !Number.isInteger(groupSize)) {
     throw new Error("groupSize must be a positive integer");
   }
 
-  const result = [];
+  const result: OHLCT[] = [];
 
   for (let i = 0; i < array.length; i += groupSize) {
     const group = array.slice(i, i + groupSize);
-    const sum = group.reduce((total, value) => total + value, 0);
+    const sum = aggregate(group);
 
     result.push(sum);
   }
@@ -479,4 +491,13 @@ export function aggregate(candles: OHLCT[]): OHLCT {
     console.log("🚀 ~ aggregate ~ candles:", candles)
 
   }
+}
+
+
+export function isHighV(key: string) {
+  const isBinance = BINANCE_INTERVALS.includes(getInterval(key))
+
+  if (isBinance) return highVolumeBinanceSymbols.includes(getSymbol(key))
+
+  return highVolumeBybitSymbols.includes(getSymbol(key))
 }

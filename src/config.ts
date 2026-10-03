@@ -10,16 +10,16 @@ export const TRADE_CONF = {
 } as const
 
 export const BOT_CONFIG = {
-  MINIMUM_VOLUME: 15_000_000,
-  MAX_MONITORED_SYMBOLS: 400,
-  BYBIT_INTERVALS: [/* '60', '120', '240', '360', */ '720', 'D'],
-  BINANCE_INTERVALS: [/* '1h', '2h', '4h', '6h', '8h',  */'12h', '1d', '3d'],
-
+  MINIMUM_VOLUME: 1_000_000,
+  MAX_MONITORED_SYMBOLS: 150,
+  BYBIT_INTERVALS: ['120', '240', '360', '720' /* , 'D' */],
+  BINANCE_INTERVALS: ['2h', '4h', '6h', '12h',/* '1d' , '3d'  */],
+  Mexc_INTERVALS: [""],
   // BYBIT_INTERVALS: ['3', '5', '15', '30', '60', '120'],
   // BINANCE_INTERVALS: ['3m', '5m', '15m', '30m', '1h', '2h'],
-  BACK_TEST_INTERVAL: "12h",
-  LIMIT_HISTORY: 120,
-  MAX_INDICATOR_PERIOD: 120,
+  BACK_TEST_INTERVAL: "2h",
+  LIMIT_HISTORY: 300,
+  MAX_INDICATOR_PERIOD: 300,
   INDICATORS: {
     ATR: 10,
     EMA: {
@@ -43,6 +43,18 @@ export const BINANCE_INTERVALS = [
   '1d', '3d',
   '1w',
   '1M'
+]
+export const MEXC_INTERVALS = [
+  "Min1",
+  "Min5",
+  "Min15",
+  "Min30",
+  "Min60",
+  "Hour4",
+  "Hour8",
+  "Day1",
+  "Week1",
+  "Month1"
 ]
 
 console.log("🚀 ~ process.env.TRADING_MODE_BINANCE:", process.env.TRADING_MODE_BINANCE)
@@ -92,7 +104,23 @@ export const BybitWsOptions = {
   // enable_time_sync: false,
 };
 
+const MexcApi =
+  process.env.TRADING_MODE_Mexc === "LIVE"
+    ? {
+      demoTrading: false,
+      key: process.env.Mexc_LIVE_KEY,
+      secret: process.env.Mexc_LIVE_SECRET,
+    }
+    : {
+      demoTrading: true,
+      key: process.env.Mexc_DEMO_KEY,
+      secret: process.env.Mexc_DEMO_SECRET,
+    };
 
+export const MexcWsOptions = [
+  MexcApi.key,
+  MexcApi.secret
+]
 
 
 export const intervals = {

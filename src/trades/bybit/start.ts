@@ -2,7 +2,7 @@
 * Main application file for Kline-based breakout detection
 */
 
-import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments, } from './api';
+import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments, highVolumeBybitSymbols, } from './api';
 import { getSymbols } from './api';
 import { traderBoy } from '../../alerts/telegram';
 import { BOT_CONFIG } from 'config';
@@ -11,12 +11,11 @@ import { initializeBybitPrivateWebSocket } from './risk-manager';
 export async function startMonitoringBybit(): Promise<void> {
   try {
     traderBoy().send('🚀 Starting bybit Monitor...');
-    console.info('🚀 Starting Kline  Monitor...\n');
 
     // Get initial symbols
     await getSymbols();
 
-    console.log("🚀 ~ startMonitoring ~ initial:", monitoredBybitSymbols.length)
+    console.log("🚀 ~ monitoredBybitSymbols :", monitoredBybitSymbols.length)
 
     if (monitoredBybitSymbols.length === 0) {
       throw new Error('No symbols to monitor');
@@ -24,7 +23,6 @@ export async function startMonitoringBybit(): Promise<void> {
 
     await loadBybitCoinsInstruments();
 
-    // await sleepUntilNOneMinuteBefore([0, 15, 30, 45], 2)
 
 
     // Initialize WebSocket connection
@@ -36,19 +34,16 @@ export async function startMonitoringBybit(): Promise<void> {
       const i = BOT_CONFIG.BYBIT_INTERVALS[index];
 
       console.log("🚀 ~ startMonitoring ~ i:", i)
-      // fetch history candles
-      // await sleep(500)
 
       await GetBybitKlineHistory({
         interval: i,
         debug: true,
       })
-      // traderBoy().send(`  interval:${i}  ${monitoredBybitSymbols.length}    `)
-      // Subscribe to streams
     }
 
     subscribeToKlines(monitoredBybitSymbols, BOT_CONFIG.BYBIT_INTERVALS[0]);
 
+    console.log("🚀 ~ highVolumeBybitSymbols :", highVolumeBybitSymbols.length)
 
 
 

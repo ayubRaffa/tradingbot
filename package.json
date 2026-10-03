@@ -10,8 +10,11 @@
     "@types/node-telegram-bot-api": "^0.64.12",
     "binance": "^3.6.3",
     "bybit-api": "4.3.2",
+    "mexc-api": "^0.0.23",
+    "mexc-api-sdk": "^1.0.3",
     "node-binance-api": "^1.0.33",
     "node-telegram-bot-api": "^0.66.0",
+    "protobufjs": "^8.8.0",
     "typescript": "^5.9.3",
     "winston": "^3.18.3",
     "ws": "^8.19.0"

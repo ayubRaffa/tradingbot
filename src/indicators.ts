@@ -8,6 +8,44 @@ import { tripleKamaStore } from 'candles_Process';
 import { BollingerBand, OHLC, OHLCT, SingleKAMAState, TripleKAMAState } from './types';
 
 
+export function calculateRSI(prices: number[], period: number = 14): number | null {
+  if (prices.length < period + 1) {
+    return null;
+  }
+
+  const gains: number[] = [];
+  const losses: number[] = [];
+
+  // Calculate gains and losses
+  for (let i = 1; i < prices.length; i++) {
+    const change = prices[i] - prices[i - 1];
+
+    gains.push(change > 0 ? change : 0);
+    losses.push(change < 0 ? Math.abs(change) : 0);
+  }
+
+  // Initial averages
+  let avgGain =
+    gains.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
+
+  let avgLoss =
+    losses.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
+
+  // Wilder's smoothing
+  for (let i = period; i < gains.length; i++) {
+    avgGain = (avgGain * (period - 1) + gains[i]) / period;
+    avgLoss = (avgLoss * (period - 1) + losses[i]) / period;
+  }
+
+  // No losses = maximum RSI
+  if (avgLoss === 0) {
+    return 100;
+  }
+
+  const rs = avgGain / avgLoss;
+
+  return 100 - 100 / (1 + rs);
+}
 
 export function toHeikenAshy(candles: OHLCT[]): OHLC {
   if (candles.length === 0) throw new Error("No candle data");

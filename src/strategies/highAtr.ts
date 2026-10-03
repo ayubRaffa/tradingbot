@@ -3,7 +3,7 @@ import { BINANCE_INTERVALS } from "config"
 import { highVolumeBinanceSymbols } from "trades/binance/api"
 import { highVolumeBybitSymbols } from "trades/bybit/api"
 import { InstrumentsState, strategyReturn } from "types"
-import { aggregate, getInterval, getKeySects, getSymbol, IntervalToMinutes } from "utils"
+import { aggregate, getInterval, getKeySects, getSymbol, IntervalToMinutes, isHighV } from "utils"
 
 
 const blackList = ["BTTCUSDT", "MOVEUSDT"]
@@ -17,7 +17,6 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
 
     if (!isHighV(key)) return null
 
-
     if (blackList.includes(symbol)) return null
 
 
@@ -30,31 +29,31 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
     const { c, o } = lastHistory.k
 
 
-    // if (minutes > 240) {
-    //   const agg4 = aggregate(Ks.slice(-20))
-    //   const agg3 = aggregate(Ks.slice(-4))
+    if (minutes > 240) {
+      const agg4 = aggregate(Ks.slice(-20))
+      const agg3 = aggregate(Ks.slice(-4))
 
-    //   if (
+      if (
 
-    //     (agg3.c - agg3.o) > lastHistory.inds.atr * 3 &&
-    //     (agg4.c - agg4.o) > lastHistory.inds.atr * 6
-    //     && (c - o) > 0// secondHistory.inds.atr
+        (agg3.c - agg3.o) > lastHistory.inds.atr * 3 &&
+        (agg4.c - agg4.o) > lastHistory.inds.atr * 6
+        && (c - o) > 0// secondHistory.inds.atr
 
-    //   )
-    //     return { s: 'aggregate>=240', r: "5,5,atr", m: lastHistory }
+      )
+        return { s: 'aggregate>=240', r: "5,5,atr", p: 24, m: lastHistory }
 
-    // } else if (minutes >= 120) {
-    //   const agg2 = aggregate(Ks.slice(-200))
-    //   const agg = aggregate(Ks.slice(-40))
-    //   if (
+    } /* else if (minutes >= 120) {
+      const agg2 = aggregate(Ks.slice(-200))
+      const agg = aggregate(Ks.slice(-40))
+      if (
 
-    //     (agg.c - agg.o) > lastHistory.inds.atr * 9 &&
-    //     (agg2.c - agg2.o) > lastHistory.inds.atr * 13
-    //     && (c - o) > 0// secondHistory.inds.atr
+        (agg.c - agg.o) > lastHistory.inds.atr * 9 &&
+        (agg2.c - agg2.o) > lastHistory.inds.atr * 13
+        && (c - o) > 0// secondHistory.inds.atr
 
-    //   )
-    //     return { s: 'aggregate', r: "5,5,atr", m: lastHistory }
-    // }
+      )
+        return { s: 'aggregate', r: "5,5,atr", m: lastHistory }
+    } */
 
 
     // const threshold =
@@ -71,28 +70,28 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
 
 
     // if (minutes < 120) {
-    /*   if (
-        (medC - medO) / medO < -.05 &&
-        medL > lowC
-      )
-        return { s: "med_high_<120", r: "0,0,entry", m: lastHistory }
+    //   if (
+    //     (medC - medO) / medO < -.05 &&
+    //     medL > lowC
+    //   )
+    //     return { s: "med_high_<120", r: "0,0,entry", m: lastHistory }
 
-    } */ /* else
-      if (minutes < 720) {
-        if (
-          (highC - highO) > (medC - medO) &&
-          (medC - medO) / medO > .25
-        )
-          return { s: "med_high", r: "15,15,atr", m: lastHistory }
+    // } else
+    //   if (minutes < 720) {
+    //     if (
+    //       (highC - highO) > (medC - medO) &&
+    //       (medC - medO) / medO > .25
+    //     )
+    //       return { s: "med_high", r: "15,15,atr", m: lastHistory }
 
-      } *//*  else {
-    if (
-      (medC - medO) / medO > 1 &&
-      lowC - lowO / lowO < 0
-    )
-      return { s: "med_high_entry", r: "5,5,atr", m: lastHistory }
+    //   } else {
+    //     if (
+    //       (medC - medO) / medO > 1 &&
+    //       lowC - lowO / lowO < 0
+    //     )
+    //       return { s: "med_high_entry", r: "5,5,atr", m: lastHistory }
 
-  } */
+    //   }
 
 
 
@@ -115,10 +114,3 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
 }
 
 
-function isHighV(key: string) {
-  const isBinance = BINANCE_INTERVALS.includes(getInterval(key))
-
-  if (isBinance) return highVolumeBinanceSymbols.includes(getSymbol(key))
-
-  return highVolumeBybitSymbols.includes(getSymbol(key))
-}

@@ -75,7 +75,6 @@ export async function initializeBinancePrivateWebSocket() {
     });
 
   } catch (error) {
-    console.log("🚀 ~ initializeBinancePrivateWebSocket ~ error:", error)
     traderBoy().send("🚀 ~ initializeBinancePrivateWebSocket ~ error:")
     //todo
     await PrivateConnection?.disconnect()
@@ -94,7 +93,7 @@ export const trade = (key: string) => {
     const interval = getInterval(key)
     const symbol = getSymbol(key)
     return {
-      create: async (strategyInfo:strategyReturn) => {
+      create: async (strategyInfo: strategyReturn) => {
         if (tradeState) {
           console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
           return
@@ -184,7 +183,7 @@ export const trade = (key: string) => {
         }
 
         if (interval !== BOT_CONFIG.BINANCE_INTERVALS[0])
-        unsubscribeFromKlinesBinance([symbol], interval)
+          unsubscribeFromKlinesBinance([symbol], interval)
 
 
         await Promise.all([

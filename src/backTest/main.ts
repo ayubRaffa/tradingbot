@@ -97,7 +97,7 @@ async function startBackTesting(nextMin: number, slice: string) {
     }
     const subjectIndexStart = -lengthForTest + nextMin
 
-    if (subjectIndexStart < -200 && subjectIndexStart > -2900) {
+    if (subjectIndexStart < -300 && subjectIndexStart > -2900) {
 
         for (const [key, c] of entries) {
 
@@ -117,22 +117,16 @@ async function startBackTesting(nextMin: number, slice: string) {
         if (Candidates.length) {
             Candidates.map(c => {
                 computeResults(c, subjectIndexStart, {
-                    p: 1,
+                    p: 18,
                     base: "entry",
-                    TP: 1,
-                    SL: 1
+                    TP: 3,
+                    SL: 3
                 })
                 computeResults(c, subjectIndexStart, {
-                    p: 3,
+                    p: 9,
                     base: "entry",
-                    TP: 1,
-                    SL: 1
-                })
-                computeResults(c, subjectIndexStart, {
-                    p: 5,
-                    base: "entry",
-                    TP: 1,
-                    SL: 1
+                    TP: 3,
+                    SL: 3
                 })
             })
         }
@@ -152,7 +146,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     p: number
 
 }) => {
-    const key = BACK_TEST_INTERVAL + params.TP + params.SL + params.p
+    const key = BACK_TEST_INTERVAL + params.TP + params.SL + params.p + params.base
     if (!ResultsState.has(key)) ResultsState.set(key, {})
 
     const results = ResultsState.get(key)
@@ -257,7 +251,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    const pages = 1
+    const pages = 4
     const minimal = false
     const plus = false
     const binance = (/h|d|m/).test(BOT_CONFIG.BACK_TEST_INTERVAL)

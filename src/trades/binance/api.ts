@@ -102,7 +102,6 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 export async function filterBinanceSymbols() {
 
     const minVolume = BOT_CONFIG.MINIMUM_VOLUME
-    const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
     try {
         console.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
@@ -123,12 +122,10 @@ export async function filterBinanceSymbols() {
                 quoteVolume: parseFloat(ticker.quoteVolume || '0')
             }))
             .sort((a, b) => b.quoteVolume - a.quoteVolume) // Sort by volume descending
-            .slice(0, limit)
 
         highVolumeBinanceSymbols = symbolData
             .filter(ticker => {
-                const volume = ticker.quoteVolume;
-                return volume >= minVolume
+                return ticker.quoteVolume >= minVolume
                     && ticker.lastPrice
                     && !blacklist.includes(ticker.symbol);
             })
@@ -138,7 +135,10 @@ export async function filterBinanceSymbols() {
 
         monitoredBinanceSymbols = symbolData
             .filter(ticker => {
-                return ticker.lastPrice
+                // return ticker.lastPrice
+                //     && !blacklist.includes(ticker.symbol);
+                return ticker.quoteVolume >= minVolume
+                    && ticker.lastPrice
                     && !blacklist.includes(ticker.symbol);
             })
             .map(e => e.symbol)
@@ -432,8 +432,10 @@ export async function GetBinanceKlineHistory(
 export function subscribeToKlinesBinance(symbols: string[], interval: string): boolean {
     // if (!wsClient || !symbols.length) return false;
 
+    const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
+    const topics = (symbols as string[]).slice(0, limit).map(symbol => `${symbol.toLowerCase()}@kline_${interval}`);
+
     try {
-        const topics = (symbols as string[]).map(symbol => `${symbol.toLowerCase()}@kline_${interval}`);
         console.log("🚀 ~ subscribeToKlinesBinance ~ topics:", topics)
         wsClient.subscribe(topics.slice(0, 200), "main");
         if (topics.length > 200)
@@ -441,7 +443,7 @@ export function subscribeToKlinesBinance(symbols: string[], interval: string): b
         // for (let i = 0; i < symbols.length; i++) {
         //     const s = symbols[i];
         // }
-        console.info(`Subscribed to ${symbols.length} Kline streams`);
+        console.info(`Subscribed to ${topics.length} Kline streams`);
         return true;
     } catch (error) {
         console.error('Kline subscription error:', (error as Error).message);

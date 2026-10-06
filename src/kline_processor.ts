@@ -1,12 +1,12 @@
-import { getInterval, IntervalToMinutes } from './utils';
+import { getInterval, getKeySections, IntervalToMinutes } from './utils';
 import { TradeAtBybit } from './trades/bybit/trading';
 import { traderBoy } from './alerts/telegram';
 import { assetStore } from 'candles_Process';
-import { BINANCE_INTERVALS } from 'config';
 import { HighATR_Strategy } from 'strategies/highAtr';
 import { TradeAtBinance } from 'trades/binance/trading';
 import { strategyReturn } from 'types';
 import { agg_Strategy } from 'strategies/aggregation';
+import { TradeAtMexc } from 'trades/mexc/trading';
 // import { MA_Strategy } from 'strategies/ma';
 
 
@@ -14,6 +14,7 @@ export async function AnalyzeKline(intervals: string[]) {
   console.log("🚀 ~ AnalyzeKline ~ intervals:", intervals)
   try {
 
+    console.log("🚀 ~ AnalyzeKline ~ Array.from(assetStore.keys()):", Array.from(assetStore.keys()))
     const keysArray = Array.from(assetStore.keys())
       .filter((key) => {
         return intervals.includes(getInterval(key));
@@ -23,9 +24,10 @@ export async function AnalyzeKline(intervals: string[]) {
         IntervalToMinutes(getInterval(b)) - IntervalToMinutes(getInterval(a))
       )
 
+    console.log("🚀 ~ keysArray.length:", keysArray)
     console.log("🚀 ~ keysArray.length:", keysArray.length)
 
-    const c: (strategyReturn & { key: string })[] = []
+    const pairsToTrade: (strategyReturn & { key: string })[] = []
 
     for (const key of keysArray) {
       const candleHistory = assetStore.get(key)
@@ -35,24 +37,32 @@ export async function AnalyzeKline(intervals: string[]) {
 
 
       if (match) {
-        c.push({ ...match, key })
+        pairsToTrade.push({ ...match, key })
       }
     }
 
 
 
-    if (c.length) {
+    if (pairsToTrade.length) {
 
-      traderBoy().send(`match ${c.map((e) => JSON.stringify([e.r, e.s, e.p, e.key])).join(" ,  ")}`)
-      c.map(async (e) => {
+      traderBoy().send(`match ${pairsToTrade.map((e) => JSON.stringify([e.r, e.s, e.p, e.key])).join(" ,  ")}`)
+      for (const pair of pairsToTrade) {
+        const { exchange } = getKeySections(pair.key);
 
+        switch (exchange) {
+          case "bn":
+            await TradeAtBinance(pair.key, pair);
+            break;
 
-        const isBinance = BINANCE_INTERVALS.includes(getInterval(e.key))
+          case "by":
+            await TradeAtBybit(pair.key, pair);
+            break;
 
-        if (isBinance) await TradeAtBinance(e.key, e)
-        else
-          await TradeAtBybit(e.key, e)
-      })
+          case "mx":
+            await TradeAtMexc(pair.key, pair);
+            break;
+        }
+      }
     }
 
 
@@ -65,5 +75,4 @@ export async function AnalyzeKline(intervals: string[]) {
     traderBoy().send(`error at analyze kline ${error?.message}`)
   }
 }
-
 

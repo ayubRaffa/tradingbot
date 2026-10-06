@@ -2,14 +2,14 @@
  * API client for binance Kline data
  */
 
-import { addObjectToFile, createRateLimitedRunner, getKey, IntervalToMinutes, ReadJsonFile } from '../../utils';
+import { createKey, createRateLimitedRunner, IntervalToMinutes } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
 import { onBinanceClosedImCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { handleBinanceTickers } from './trading';
-import { InstrumentsState, IntervalsBinance } from '../../types';
+import { InstrumentsState } from '../../types';
 
 
 
@@ -176,140 +176,7 @@ export async function loadBinanceCoinsInstruments() {
     }
 }
 
-export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, symbols: string[],
-    options?: {
-        omitIndicators?: boolean
-        start?: number,
-        end?: number,
-        p?: number
-    }) {
 
-
-
-    try {
-        // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
-        let dataAvailable = false
-        const run = createRateLimitedRunner(5, 10, 500);
-        if (await ReadJsonFile(`${options.p}/${interval}.BTCUSDT`))
-            dataAvailable = true
-
-
-        // await f(S)
-        async function processSymbol(symbol: string) {
-
-            try {
-
-
-                // if (assetStore.has(getKey(symbol, interval))) {
-                //     console.error("🚀 ~ f ~ assetStore: ", symbol)
-                //     return
-                // }
-
-                const key = getKey(symbol, interval)
-
-                // process.exit()
-
-                // console.log(`${options.p}/${key}`)
-
-                if (dataAvailable) {
-                    const c = await ReadJsonFile(`${options.p}/${key}`) as InstrumentsState[][]
-                    if (!c) return
-                    console.log("🚀 ~ getting  ~ symbol:", symbol)
-
-                    c[0].forEach(kline => {
-                        updateHistory(key, kline.k, { limit: 3000, backTest: true, omitIndicators: options.omitIndicators })
-                    })
-                    return
-                }
-
-
-                console.log("🚀 ~ fetching ~ symbol:", symbol)
-
-
-                const [newer, older, oldest] = await Promise.all([
-                    restClient.getKlines({
-                        symbol,
-                        limit: 1000,
-                        interval,
-                        ...(options?.end && { endTime: options?.end }),
-                    }),
-                    restClient.getKlines({
-                        symbol,
-                        limit: 1000,
-                        interval,
-                        ...(options?.end && { endTime: options?.end - IntervalToMinutes(interval) * 60 * 1000 * 1000 }),
-                    }),
-                    restClient.getKlines({
-                        symbol,
-                        limit: 1000,
-                        interval,
-                        ...(options?.end && { endTime: options?.end - IntervalToMinutes(interval) * 60 * 1000 * 1000 * 2 }),
-                    }),
-                ])
-
-                const responseOldest = oldest
-                const responseOlder = older
-                const responseNewer = newer
-
-
-                if (responseNewer.length)//@ts-expect-error nothing matters
-                    if (!responseOlder.length) responseOlder[0] = [(+responseNewer[0]?.[0] - IntervalToMinutes(interval) * 60 * 1000).toString()]
-                if (responseOlder.length)//@ts-expect-error nothing matters
-                    if (!responseOldest.length) responseOldest[0] = [(+responseOlder[0]?.[0] - IntervalToMinutes(interval) * 60 * 1000).toString()]
-
-                if (
-
-                    !(+responseOlder[responseOlder.length - 1]?.[0] + IntervalToMinutes(interval) * 60 * 1000 === +responseNewer[0]?.[0])
-                    || !(+responseOldest[responseOldest.length - 1]?.[0] + IntervalToMinutes(interval) * 60 * 1000 === +responseOlder[0]?.[0])
-                ) {
-                    console.log(symbol, responseOldest.length, responseOlder.length, responseNewer.length)
-                } else {
-
-                    const candlesList = responseOldest.concat(responseOlder.concat(responseNewer))
-                    console.log("🚀 ~ processSymbol", symbol, candlesList.length)
-
-
-
-                    const klines = candlesList.map(k => ({
-                        t: k[0] + IntervalToMinutes(interval) - 1,
-                        o: +k[1],
-                        h: +k[2],
-                        l: +k[3],
-                        c: +k[4],
-                        v: +k[5],
-                        // turnover: parseFloat(k[6]),
-                    })).filter((e) => e.c)
-
-                    klines.forEach(kline => {
-                        updateHistory(key, kline, { limit: 3000, backTest: true, omitIndicators: options.omitIndicators })
-                    })
-
-                    await addObjectToFile(`${options.p}/${key}`, klines.map((e) => ({ k: e })))
-
-
-                }
-
-
-
-            } catch (error) {
-                console.log("🚀 ~ binance ~ error: test", error)
-            }
-            return
-        }
-
-
-        // Process each slice sequentially, but limit concurrency *inside* each slice
-
-        await Promise.allSettled(
-            symbols.map(symbol => run(() => processSymbol(symbol)))
-        );
-
-
-    } catch (error) {
-        console.error("🚀 ~ getVolumeFromClient ~ error:", error)
-        await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
-    }
-}
 export async function GetBinanceKlineHistory(
     options?: {
         interval: KlineInterval
@@ -366,7 +233,7 @@ export async function GetBinanceKlineHistory(
 
                 if (!options?.UnConfirmed) response?.pop()
 
-                const key = getKey(symbol, options.interval, options?.tag)
+                const key = createKey(symbol, "bn",options.interval, options?.tag)
 
                 if (options?.debug)
                     console.log("🚀 ~ f ~ response:", response?.length, key)

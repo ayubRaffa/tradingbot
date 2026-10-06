@@ -1,16 +1,16 @@
 import { TradeValues } from "./types";
 import {
   decideSize,
-  tradesState,
 } from "./risk-manager";
-import { getInterval, getSymbol, IntervalToMinutes } from "../../utils";
+import { getKeySections, IntervalToMinutes, KeyToLinkId } from "../../utils";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
 import { assetStore } from "candles_Process";
 import { TRADE_CONF } from "config";
-import { InstrumentsState, OHLC, Strategies, strategyReturn } from "types";
+import { strategyReturn } from "types";
 import { CalculateSL_TP } from "trades/sl_tp";
 
+export const TRADES_STATS = new Map<string, TradeValues>()
 
 export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
   traderBoy().send(`
@@ -34,8 +34,8 @@ export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
 
 
 
-  const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
-  const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
+  const orderLinkId_sl = KeyToLinkId(key, "sl")
+  const orderLinkId_tp = KeyToLinkId(key, "tp")
 
 
   trade(key).update({
@@ -65,9 +65,8 @@ export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
 
 export const trade = (key: string) => {
   try {
-    const tradeState = tradesState.get(key)
-    const interval = getInterval(key)
-    const symbol = getSymbol(key)
+    let tradeState = TRADES_STATS.get(key)
+    const { interval, symbol } = getKeySections(key)
     let t: NodeJS.Timeout
     return {
       create: async (strategyInfo: strategyReturn) => {
@@ -76,7 +75,7 @@ export const trade = (key: string) => {
           return
         }
 
-        const symbolCount = Array.from(tradesState.keys()).filter((k) => getSymbol(k) === symbol).length
+        const symbolCount = Array.from(TRADES_STATS.keys()).filter((k) => getKeySections(k).symbol === symbol).length
 
         if (symbolCount >= 1) {
           console.log(`trading twice forbidden  : ${symbol}`)
@@ -97,10 +96,10 @@ export const trade = (key: string) => {
 
 
 
-        const orderLinkId = `${key}.buy.${(Date.now() / 1_000).toFixed(0)}`
+        const orderLinkId = KeyToLinkId(key, "buy")
 
 
-        tradesState.set(key, {
+        TRADES_STATS.set(key, {
           orderStatus: "Waiting",
           size,
           createTime,
@@ -108,13 +107,18 @@ export const trade = (key: string) => {
           strategyInfo
         })
 
-        await orders.LimitBuy({
+        tradeState = TRADES_STATS.get(key)
+
+
+        const order = await orders.LimitBuy({
           key,
           qty: size,
           Price: strategyInfo.m.k.c,//closing price of the matching candle
           orderLinkId,
         });
-
+        if (!order) {
+          return trade(key).Kill({ exitReason: "buy order error" })
+        }
         traderBoy().send(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
 
 
@@ -123,23 +127,19 @@ export const trade = (key: string) => {
         //   subscribeToKlines([symbol], interval)
 
         setTimeout(() => {
-          const status = tradesState.get(key)?.orderStatus
+          const status = TRADES_STATS.get(key)?.orderStatus
           //if order did not execute after a period of time => cancel
           if (status === "Waiting")
             trade(key).Kill({ exitReason: `trade canceled ${key}` });
 
-        }, 5 * 60 * 1000);
+        }, 5 * 60 * 1000 + 2500);
 
         const TimeoutPeriod = (strategyInfo.p || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
         t = setTimeout(() => {
-          if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
-            orders.exit({
-              key,
-              qty: tradeState.sellingQty,
-            })
-            trade(key).Kill({ exitReason: `timedOut ${key}` })
-          }
+          // if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
+          trade(key).Kill({ exitTrade: true, exitReason: `timedOut ${key}` })
+          // }
         }, TimeoutPeriod);
 
       },
@@ -157,9 +157,9 @@ export const trade = (key: string) => {
           }
         });
       },
-      Kill: async (options: { sellValue?: number, price?: number, exitReason?: string, }) => {
+      Kill: async (options: { exitTrade?: boolean, sellValue?: number, price?: number, exitReason?: string, }) => {
         if (!tradeState) {
-          traderBoy().send(`no trade to kill for this key: ${key} `)
+          console.log(`no trade to kill for this key: ${key} `)
           return
         }
 
@@ -183,14 +183,21 @@ export const trade = (key: string) => {
           })
         ])
 
-
         const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
 
-        traderBoy().send(`exit: ${reason}
-          time: ${(Date.now() - tradeState.createTime) / (1000 * 60)}
-          `);
+        if (options.exitTrade) {
 
-        tradesState.delete(key);
+          const order = orders.exit({
+            key,
+            qty: tradeState.sellingQty
+          })
+          if (order)
+            traderBoy().send(`coin sold : ${reason}`)
+        } else {
+          traderBoy().send(`trade canceled : ${reason} `);
+        }
+
+        TRADES_STATS.delete(key);
       }
     }
   } catch (error) {

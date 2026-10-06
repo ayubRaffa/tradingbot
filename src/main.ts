@@ -1,32 +1,23 @@
 import { traderBoy } from "alerts/telegram";
-import { tradesState as binanceTradesState } from "trades/binance/risk-manager";
-import { startMonitoringBinance } from "trades/binance/start";
-import { tradesState as bybitTradesState } from "trades/bybit/risk-manager";
-import { startMonitoringBybit } from "trades/bybit/start";
-// const interfaces = require("os").networkInterfaces();
+import { TRADES_STATS as binanceTRADES_STATS } from "trades/binance/trading";
+import { TRADES_STATS as bybitTRADES_STATS } from "trades/bybit/trading";
+import { TRADES_STATS as mexcTRADES_STATS } from "trades/mexc/trading";
+import { startMonitoringMexc } from "trades/mexc/start";
 
-// for (const name of Object.keys(interfaces)) {
-//   for (const net of interfaces[name] ?? []) {
-//     if (net.family === "IPv4" && !net.internal) {
-//       console.log(`${name}: ${net.address}`);
-//     }
-//   }
-// }
-// process.exit()
 
 setInterval(() => {
   traderBoy().send(`
-    bybit open trades: ${bybitTradesState.size}
-    binance open trades: ${binanceTradesState.size}
+    bybit open trades: ${bybitTRADES_STATS?.size}
+    mexc open trades: ${mexcTRADES_STATS?.size}
+    binance open trades: ${binanceTRADES_STATS?.size}
     `)
-}, 1000 * 60 * 60 * 6);
+}, 1000 * 60 * 60 * 12);
 
 try {
-  startMonitoringBinance()
-  startMonitoringBybit()
+  // startMonitoringBinance()
+  // startMonitoringBybit()
+  startMonitoringMexc()
 } catch (error) {
   console.log("🚀 ~ error:", error)
   traderBoy().send(`error at main ${error?.message}`)
 }
-
-

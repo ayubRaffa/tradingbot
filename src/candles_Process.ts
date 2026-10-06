@@ -1,10 +1,6 @@
-import { adx } from "technicalindicators";
 import { BOT_CONFIG } from "./config";
 import {
   calculateATR_Wilders,
-  createTripleKAMAState,
-  getEMA,
-  nextTripleKAMA,
 } from "./indicators";
 import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
 import { getInterval } from "utils";
@@ -29,6 +25,10 @@ export function updateHistory(
   }
 
 ) {
+  // if (key.includes("undefined")) {
+  //   console.log("🚀 ~ updateHistory ~ kline:", kline)
+  //   process.exit()
+  // }
   if (!assetStore.has(key)) assetStore.set(key, []);
 
 

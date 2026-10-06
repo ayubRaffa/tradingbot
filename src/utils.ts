@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Intervals, IntervalsBinance, OHLCT } from './types'
-import { BINANCE_INTERVALS, BOT_CONFIG } from 'config';
+import { BINANCE_INTERVALS, BOT_CONFIG, MexcWsOptions } from 'config';
 import { highVolumeBinanceSymbols } from 'trades/binance/api';
 import { highVolumeBybitSymbols } from 'trades/bybit/api';
 import { Candle } from 'node-binance-api';
@@ -25,10 +25,7 @@ export function sleep(ms: number): Promise<void> {
 /**
  * Generates a random ID
  */
-export function generateClientId(key: string, tag: string): string {
-  return `${key}.${tag}.${(Date.now() / 1_000).toFixed(0)}`.replace(
-    /\./g, "_")
-}
+
 
 /**
  * Formats timestamp to readable time
@@ -102,14 +99,18 @@ export const addObjectToFile = async (key: string, newObject: object) => {
   }
 };
 
-export function getKey(symbol: string, interval: string, tag?: string) { return `${interval}.${symbol}${tag ? `.${tag}` : ""}` }
-export function getSymbol(key: string) { return key.split(".")[1] }
-export function getInterval(key: string): Intervals | IntervalsBinance { return key.split(".")[0] as Intervals }
+export function createKey(symbol: string, exchange: "bn" | "by" | "mx", interval: string, tag?: string) { return `${exchange}@${interval}.${symbol}${tag ? `.${tag}` : ""}` }
+export function getInterval(key: string): Intervals | IntervalsBinance { return key.match(/(?<=@)[^.]+(?=\.)/)[0] as Intervals }
 
-export function getKeySects(key: string) {
-  const [interval, symbol, tag] = key.split(".")
-  return { interval, symbol, tag }
+export function getKeySections(key: string) {
+  const [exI, symbol, tag] = key.split(".")
+  const [exchange, interval] = exI.split("@") as ["bn" | "by" | "mx", string]
+  return { exchange, symbol, interval, tag }
 }
+
+
+
+
 
 let timeoutId: NodeJS.Timeout | null = null;
 let count = 0
@@ -422,6 +423,7 @@ export function IntervalToMinutes(i: string): number {
     "Hour8": 240,
     "Day1": 60 * 24,
     "Week1": 60 * 24 * 7,
+    "60m": 60
 
   }[i]
 
@@ -494,10 +496,30 @@ export function aggregate(candles: OHLCT[]): OHLCT {
 }
 
 
-export function isHighV(key: string) {
-  const isBinance = BINANCE_INTERVALS.includes(getInterval(key))
+export function MexcWsIntervals(i: string) {
+  return {
+    "Min1": "1m",
+    "Min5": "5m",
+    "Min60": "60m",
+    "Hour4": "4h",
+    "1m": "Min1",
+    "5m": "Min5",
+    "60m": "Min60",
+    "4h": "Hour4",
+  }[i]
+}
 
-  if (isBinance) return highVolumeBinanceSymbols.includes(getSymbol(key))
 
-  return highVolumeBybitSymbols.includes(getSymbol(key))
+
+export function KeyToLinkId(key: string, type: "buy" | "sell" | "sl" | "tp" | 'oco') {
+  const newK = key
+    .replace(".", "_")
+    .replace("@", "-")
+  return `${newK}_${type}_${(Date.now() / 1_000).toFixed(0)}`
+}
+export function LinkIdToKey(LinkId: string) {
+  const newK = LinkId
+    .replace("-", "@")
+    .split("_")
+  return { key: `${newK[0]}.${newK[1]}`, tag: newK[2] }
 }

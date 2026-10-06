@@ -1,0 +1,286 @@
+import { traderBoy } from "alerts/telegram"
+import { assetStore } from "candles_Process"
+import { BOT_CONFIG, TRADE_CONF } from "config"
+import { TradeValues } from "trades/binance/types"
+import { CalculateSL_TP } from "trades/sl_tp"
+import { strategyReturn } from "types"
+import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId, MexcWsIntervals } from "utils"
+import { decideSize } from "./risk-manager"
+import orders from "./orders"
+import { marketWs } from "./start"
+export const TRADES_STATS = new Map<string, TradeValues>()
+
+
+export async function handleMexcTickers(res) {
+  if (!TRADES_STATS.has(createKey(res.s, "mx", MexcWsIntervals(res.i)))) return;
+
+
+  const interval = res.i;
+  const key = createKey(res.s, "mx", MexcWsIntervals(interval))
+
+
+
+  const lastPrice = +res.c
+
+
+  const state = TRADES_STATS.get(key);
+
+  if (!state.orderStatus) return;
+
+
+
+
+
+  else if (state.orderStatus === "Filled") {
+    traderBoy().send(`
+      filled ${key} at ${lastPrice}
+      size ${state.size}
+      ${state.strategyInfo.s}_${state.strategyInfo.r}`)
+
+
+
+
+    const { SL, TP } = CalculateSL_TP(
+      key,
+      lastPrice,
+      state.strategyInfo.m,
+      state.strategyInfo.r
+    )
+
+    if (!SL || !TP) {
+      trade(key).update({ orderStatus: "Untriggered" })
+      traderBoy().send(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
+      return
+    }
+
+
+
+
+    const orderLinkId_sl = KeyToLinkId(key, "sl")
+    const orderLinkId_tp = KeyToLinkId(key, "tp")
+
+
+
+
+    //! sl off
+    const slOrderId = null //todo:orders.placeStopLoss({
+    //   key,
+    //   quantity: state.sellingQty,
+    //   triggerPrice: SL,
+    //   orderLinkId: orderLinkId_sl
+    // })
+    const tpOrderId = null //todo orders.placeTakeProfit({
+    //   key,
+    //   quantity: state.sellingQty,
+    //   triggerPrice: TP,
+    //   orderLinkId: orderLinkId_tp
+    // })
+
+
+    trade(key).update({
+      orderStatus: "Untriggered",
+      orderLinkId_sl: slOrderId && orderLinkId_sl,
+      orderLinkId_tp: tpOrderId && orderLinkId_tp,
+      TP,
+      SL
+    });
+
+  }
+
+  else if (state.orderStatus === "Untriggered") {
+    if (!state.SL || !state.TP) return
+    if (!state.orderLinkId_sl)
+      if (lastPrice <= state.SL) {
+        console.log("🚀 ~ handleMexcTickers ~ lastPrice:", lastPrice)
+        console.log("🚀 ~ handleMexcTickers ~ state.SL:", state.SL)
+
+        trade(key).Kill({
+          exitTrade: true,
+          exitReason: `price < sl , ${state.SL}: ${key}`
+        })
+      }
+
+
+    if (!state.orderLinkId_tp)
+      if (lastPrice >= state.TP) {
+        console.log("🚀 ~ handleMexcTickers ~ state.TP:", state.TP)
+        console.log("🚀 ~ handleMexcTickers ~ lastPrice:", lastPrice)
+
+        trade(key).Kill({
+          exitTrade: true,
+          exitReason: `profit > tp , ${state.TP}: ${key}`
+        })
+      }
+
+    const TimeoutPeriod = (state.strategyInfo.p || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+
+    if (
+      state.createTime + TimeoutPeriod < Date.now()
+    ) {
+      trade(key).Kill({
+        exitTrade: true,
+        exitReason: `timedOut ${key}`
+      })
+    }
+  }
+
+
+
+
+
+
+
+
+}
+
+export const trade = (key: string) => {
+  try {
+    let tradeState = TRADES_STATS.get(key)
+    const { interval, symbol } = getKeySections(key)
+    let t: NodeJS.Timeout
+    return {
+      create: async (strategyInfo: strategyReturn) => {
+        if (tradeState) {
+          console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
+          return
+        }
+
+        const tradedSymbol = Array.from(TRADES_STATS.keys())
+          .find((k) => k.includes(symbol))
+
+        if (tradedSymbol) {
+          console.log(`trading twice forbidden  : ${symbol}`)
+          return
+        }
+
+
+        const coin = assetStore.get(key)
+        if (!coin) {
+          traderBoy().send(`coin not found ${key}: ${coin}`);
+          return
+        }
+
+        const size = await decideSize(key);
+        if (!size) return;
+
+        const createTime = Date.now();
+
+
+
+        const orderLinkId = KeyToLinkId(key, "buy")
+
+
+        TRADES_STATS.set(key, {
+          orderStatus: "Waiting",
+          size,
+          createTime,
+          orderLinkId,
+          strategyInfo
+        })
+
+        tradeState = TRADES_STATS.get(key)
+
+
+        const order = await orders.placeLimitOrder({
+          key,
+          qty: size,
+          price: strategyInfo.m.k.c,//closing price of the matching candle
+          clientOrderId: orderLinkId,
+        });
+
+        if (!order) {
+          return trade(key).Kill({ exitReason: "buy order error" })
+        }
+
+        traderBoy().send(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
+
+
+        if (interval !== BOT_CONFIG.Mexc_INTERVALS[0])
+          marketWs.subscribeKlines([symbol], interval)
+
+        setTimeout(() => {
+          const status = TRADES_STATS.get(key)?.orderStatus
+          //if order did not execute after a period of time => cancel
+          if (status === "Waiting")
+            trade(key).Kill({ exitReason: `trade canceled ${key}` });
+
+        }, 5 * 60 * 1000 + 5000);
+
+        const TimeoutPeriod = (strategyInfo.p || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+
+        t = setTimeout(() => {
+          // if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
+          trade(key).Kill({ exitTrade: true, exitReason: `timedOut ${key}` })
+          // }
+        }, TimeoutPeriod);
+
+      },
+      update: (values: TradeValues) => {
+        if (!tradeState) {
+          traderBoy().send(`no trade for this key: ${key} `)
+          return
+        }
+
+
+
+        Object.keys(values).forEach((v) => {
+          if (values[v]) {
+            tradeState[v] = values[v];
+          }
+        });
+      },
+      Kill: async (options: { exitTrade?: boolean, sellValue?: number, price?: number, exitReason?: string, }) => {
+        if (!tradeState) {
+          console.log(`no trade to kill for this key: ${key} `)
+          return
+        }
+
+        if (interval !== BOT_CONFIG.Mexc_INTERVALS[0])
+          marketWs.unsubscribeKlines([symbol], interval)
+
+        clearTimeout(t);
+
+        await Promise.all([
+          orders.cancelOrder({
+            key,
+            sellOrderLinkId: tradeState.orderLinkId
+          }),
+          orders.cancelOrder({
+            key,
+            sellOrderLinkId: tradeState.orderLinkId_sl
+          }),
+          orders.cancelOrder({
+            key,
+            sellOrderLinkId: tradeState.orderLinkId_tp
+          })
+        ])
+        const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
+
+        if (options.exitTrade) {
+
+          const order = orders.exit({
+            key,
+            qty: tradeState.sellingQty
+          })
+          if (order)
+            traderBoy().send(`coin sold : ${reason}`)
+        } else {
+          traderBoy().send(`trade canceled : ${reason} `);
+        }
+
+        TRADES_STATS.delete(key);
+      }
+    }
+  } catch (error) {
+    traderBoy().send(`trade error: ${JSON.stringify(error)}`);
+
+  }
+}
+
+
+export async function TradeAtMexc(
+  key: string,
+  strategyInfo: strategyReturn
+) {
+  await trade(key).create(strategyInfo)
+}

@@ -1,10 +1,10 @@
 import { traderBoy } from "alerts/telegram";
-import { adjustValue, getSymbol, precisionFromStep } from "utils";
-import { trade } from "./risk-manager";
+import { adjustValue, getKeySections, KeyToLinkId, precisionFromStep } from "utils";
 // import { WebsocketClient, MainClient } from 'binance';
 import Binance from 'node-binance-api';
 import { BinanceWsOptions } from "config";
 import { BinanceInstruments } from "./api";
+import { trade } from "./trading";
 
 
 
@@ -47,7 +47,8 @@ export function prepareOrder(symbol: string, options: {
 
 export default {
   placeMarketOrder: async function (params: { key: string, qty: number }) {
-    const symbol = getSymbol(params.key)
+    const { symbol } = getKeySections(params.key)
+
     const { qty: quoteOrderQty } = prepareOrder(symbol, { rawQty: params.qty })
     // console.log("🚀 ~ quoteOrderQty:", quoteOrderQty)
     try {
@@ -59,8 +60,7 @@ export default {
         undefined,
         {
           quoteOrderQty: quoteOrderQty,
-          newClientOrderId: `${params.key}.buy.${(Date.now() / 10_000).toFixed(0)}`.replace(
-            /\./g, "_"),
+          newClientOrderId: KeyToLinkId(params.key, "buy"),
           // timeInForce: "IOC",
         }
       )
@@ -82,7 +82,8 @@ export default {
     }
   },
   placeLimitOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
-    const symbol = getSymbol(params.key)
+    const { symbol } = getKeySections(params.key)
+
     const rawQty = params.qty / params.price
     const { qty, price } = prepareOrder(symbol, {
       rawQty,
@@ -123,7 +124,8 @@ export default {
     }
   },
   placeOCO: async function (params: { listClientOrderId: string, key: string, quantity: number, tpPrice: number, slPrice: number }) {
-    const symbol = getSymbol(params.key)
+    const { symbol } = getKeySections(params.key)
+
 
     const { slPrice, qty, tpPrice } = prepareOrder(symbol, {
       // rawPrice: params.slPrice,
@@ -160,8 +162,7 @@ export default {
           // belowClientOrderId: params.orderLinkId_Sl.replace(
           //   /\./g, "_"),
 
-          listClientOrderId: params.listClientOrderId.replace(
-            /\./g, "_"),
+          listClientOrderId: params.listClientOrderId,
           belowTimeInForce: "GTC"
         }
       )
@@ -181,7 +182,8 @@ export default {
   },
   placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {
     try {
-      const symbol = getSymbol(params.key)
+      const { symbol } = getKeySections(params.key)
+
 
       const { price, qty } = prepareOrder(symbol, {
         rawPrice: params.triggerPrice,
@@ -200,8 +202,7 @@ export default {
         {
 
           stopPrice: price,
-          newClientOrderId: params.orderLinkId.replace(
-            /\./g, "_"),
+          newClientOrderId: params.orderLinkId,
         }
       )
       // console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
@@ -216,7 +217,8 @@ export default {
 
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
     try {
-      const symbol = getSymbol(params.key)
+      const { symbol } = getKeySections(params.key)
+
       const { price, qty } = prepareOrder(symbol, {
         rawPrice: params.triggerPrice,
         rawQty: params.quantity,
@@ -231,8 +233,7 @@ export default {
         undefined,
         {
           stopPrice: price,
-          newClientOrderId: params.orderLinkId.replace(
-            /\./g, "_"),
+          newClientOrderId: params.orderLinkId,
         }
       )
       console.info(`place sl order: ${JSON.stringify(order)}`);
@@ -247,7 +248,8 @@ export default {
   cancelOrder: async function (params: { key: string, sellOrderLinkId: string }) {
     if (!params.sellOrderLinkId) return null
     try {
-      const symbol = getSymbol(params.key)
+      const { symbol } = getKeySections(params.key)
+
 
       const orderStatus = await new Binance(BinanceWsOptions).orderStatus(
         symbol,
@@ -261,8 +263,7 @@ export default {
         symbol,
         undefined,
         {
-          origClientOrderId: params.sellOrderLinkId.replace(
-            /\./g, "_"),
+          origClientOrderId: params.sellOrderLinkId,
         }
       )
       console.info(`cancel order: ${JSON.stringify(order)}`);
@@ -275,7 +276,8 @@ export default {
   },
   exit: async function (params: { key: string, qty: number }) {
     // console.log(`exit trade ${params.key}`)
-    const symbol = getSymbol(params.key)
+    const { symbol } = getKeySections(params.key)
+
 
     try {
       const { qty } = prepareOrder(symbol, {
@@ -289,8 +291,7 @@ export default {
         qty,
         undefined,
         {
-          newClientOrderId: `${params.key}.sell.${(Date.now() / 1_000).toFixed(0)}`.replace(
-            /\./g, "_"),
+          newClientOrderId: KeyToLinkId(params.key, "sell"),
           // timeInForce: "IOC",
         })
       // console.log("exit order:", order);

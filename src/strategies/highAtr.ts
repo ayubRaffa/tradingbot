@@ -1,9 +1,6 @@
 import { traderBoy } from "alerts/telegram"
-import { BINANCE_INTERVALS } from "config"
-import { highVolumeBinanceSymbols } from "trades/binance/api"
-import { highVolumeBybitSymbols } from "trades/bybit/api"
 import { InstrumentsState, strategyReturn } from "types"
-import { aggregate, getInterval, getKeySects, getSymbol, IntervalToMinutes, isHighV } from "utils"
+import { aggregate, getKeySections, IntervalToMinutes } from "utils"
 
 
 const blackList = ["BTTCUSDT", "MOVEUSDT"]
@@ -13,9 +10,8 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
   const [lastHistory, secondHistory, third] = candleHistory.slice(-3).reverse()
   try {
 
-    const { symbol, interval } = getKeySects(key)
+    const { symbol, interval } = getKeySections(key)
 
-    if (!isHighV(key)) return null
 
     if (blackList.includes(symbol)) return null
 
@@ -42,7 +38,7 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
       )
         return { s: 'aggregate>=240', r: "5,5,atr", p: 24, m: lastHistory }
 
-    } /* else if (minutes >= 120) {
+    } else if (minutes >= 120) {
       const agg2 = aggregate(Ks.slice(-200))
       const agg = aggregate(Ks.slice(-40))
       if (
@@ -52,8 +48,8 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
         && (c - o) > 0// secondHistory.inds.atr
 
       )
-        return { s: 'aggregate', r: "5,5,atr", m: lastHistory }
-    } */
+        return { s: 'aggregate', r: "5,5,atr", p: 24, m: lastHistory }
+    }
 
 
     // const threshold =
@@ -64,9 +60,9 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
     //       : -10
 
 
-    // const { c: lowC, o: lowO } = aggregate(Ks.slice(-5))
-    // const { c: medC, o: medO, l: medL } = aggregate(Ks.slice(-20, -4))
-    // const { c: highC, o: highO } = aggregate(Ks.slice(-100, -21))
+    const { c: lowC, o: lowO } = aggregate(Ks.slice(-5))
+    const { c: medC, o: medO, l: medL } = aggregate(Ks.slice(-20, -4))
+    const { c: highC, o: highO } = aggregate(Ks.slice(-100, -21))
 
 
     // if (minutes < 120) {
@@ -77,21 +73,21 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
     //     return { s: "med_high_<120", r: "0,0,entry", m: lastHistory }
 
     // } else
-    //   if (minutes < 720) {
-    //     if (
-    //       (highC - highO) > (medC - medO) &&
-    //       (medC - medO) / medO > .25
-    //     )
-    //       return { s: "med_high", r: "15,15,atr", m: lastHistory }
+    if (minutes < 720) {
+      if (
+        (highC - highO) > (medC - medO) &&
+        (medC - medO) / medO > .25
+      )
+        return { s: "med_high", r: "15,15,atr", p: 24, m: lastHistory }
 
-    //   } else {
-    //     if (
-    //       (medC - medO) / medO > 1 &&
-    //       lowC - lowO / lowO < 0
-    //     )
-    //       return { s: "med_high_entry", r: "5,5,atr", m: lastHistory }
+    } else {
+      if (
+        (medC - medO) / medO > 1 &&
+        lowC - lowO / lowO < 0
+      )
+        return { s: "med_high_entry", r: "5,5,atr", p: 24, m: lastHistory }
 
-    //   }
+    }
 
 
 

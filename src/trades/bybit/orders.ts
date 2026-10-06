@@ -3,7 +3,7 @@
 
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
-import { floorToStep, getSymbol } from "utils";
+import { floorToStep, getKeySections, KeyToLinkId } from "utils";
 import { BybitWsOptions } from "config";
 import { BybitInstruments } from "./api";
 import { trade } from "./trading";
@@ -61,7 +61,7 @@ export function prepareOrder(symbol: string, options: {
 
 export default {
   placeMarketOrder: async function (params: { key: string, qty: number }) {
-    const symbol = getSymbol(params.key)
+    const { symbol } = getKeySections(params.key)
     const { qty } = prepareOrder(symbol, { rawQty: params.qty })
     try {
       const order = await new RestClientV5(BybitWsOptions).submitOrder({
@@ -70,7 +70,7 @@ export default {
         symbol,
         side: "Buy",
         qty: qty.toString(),
-        orderLinkId: `${params.key}.buy.${(Date.now() / 1_000).toFixed(0)}`,
+        orderLinkId: KeyToLinkId(params.key, "buy"),
         // triggerDirection: 1,
         timeInForce: "IOC",
         // price: params.closePrice.toString()
@@ -97,7 +97,8 @@ export default {
   },
   placeTakeProfit: async function (params: { key: string, orderLinkId: string, quantity: number, triggerPrice: number }) {
     try {
-      const symbol = getSymbol(params.key)
+      const { symbol } = getKeySections(params.key)
+
 
       const { price, qty, tpTrigger } = prepareOrder(symbol, { rawPrice: params.triggerPrice, rawQty: params.quantity, tp: true })
 
@@ -145,7 +146,8 @@ export default {
     console.log("params.qty", params.qty)
     console.log("params.price", params.Price)
     try {
-      const symbol = getSymbol(params.key)
+      const { symbol } = getKeySections(params.key)
+
 
       const { price, qty, } = prepareOrder(symbol, {
         rawPrice: params.Price,
@@ -176,7 +178,8 @@ export default {
   },
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
     try {
-      const symbol = getSymbol(params.key)
+      const { symbol } = getKeySections(params.key)
+
       const { price, qty, slTrigger } = prepareOrder(symbol, {
         rawPrice: params.triggerPrice,
         rawQty: params.quantity,
@@ -245,7 +248,8 @@ export default {
   cancelOrder: async function (params: { key: string, OrderLinkId: string }) {
     if (!params.OrderLinkId) return null
     try {
-      const symbol = getSymbol(params.key)
+      const { symbol } = getKeySections(params.key)
+
 
       const ActiveOrders = await new RestClientV5(BybitWsOptions).getActiveOrders({
         category: "spot",
@@ -277,7 +281,8 @@ export default {
   },
   exit: async function (params: { key: string, qty: number }) {
     console.log(`exit trade ${params.key}`)
-    const symbol = getSymbol(params.key)
+    const { symbol } = getKeySections(params.key)
+
 
     try {
       const { qty } = prepareOrder(symbol, { rawQty: params.qty })
@@ -288,7 +293,7 @@ export default {
         side: "Sell",
         orderType: "Market",
         // price: price.toString(),
-        orderLinkId: `${params.key}.sell.${(Date.now() / 1_000).toFixed(0)}`,
+        orderLinkId: KeyToLinkId(params.key, "sell"),
         // timeInForce: "GTC",
         qty: qty.toString(),
       })

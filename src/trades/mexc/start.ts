@@ -3,20 +3,24 @@
 */
 
 import { BOT_CONFIG } from '../../config';
-import { traderBoy } from '../../alerts/telegram';
-import { filterMexcSymbols, GetMexcKlineHistory, highVolumeMexcSymbols, initializeMexcWebSocket, loadMexcCoinsInstruments, monitoredMexcSymbols, subscribeTOMexcKlines } from './api';
-import { initializeMexcPrivateWebSocket } from './risk-manager';
-
+// import { traderBoy } from '../../alerts/telegram';
+import { filterMexcSymbols, GetMexcKlineHistory, initializeMexcWebSocket, loadMexcCoinsInstruments, monitoredMexcSymbols } from './api';
+import { initializeMexcPrivateWebSocket } from './mexc-api-demo/userdata';
+import { MexcWsIntervals } from 'utils';
 // const ENV_NODE = process.env.ENV_NODE
 
-
+export let marketWs: {
+  subscribeKlines: (symbols, interval) => void;
+  unsubscribeKlines: (symbols, interval) => void;
+  close(): void;
+}
 
 /**
  * Starts the monitoring process
  */
 export async function startMonitoringMexc(): Promise<void> {
   try {
-    traderBoy().send('🚀 Starting Mexc Monitor...');
+    // traderBoy().send('🚀 Starting Mexc Monitor...');
 
 
     await loadMexcCoinsInstruments();
@@ -32,10 +36,7 @@ export async function startMonitoringMexc(): Promise<void> {
     }
 
 
-
-
-    // Initialize WebSocket connection
-    initializeMexcWebSocket();
+    // Private account data
     initializeMexcPrivateWebSocket()
 
 
@@ -50,9 +51,9 @@ export async function startMonitoringMexc(): Promise<void> {
       })
     }
 
-    subscribeTOMexcKlines(monitoredMexcSymbols, BOT_CONFIG.Mexc_INTERVALS[0]);
-
-    console.log("🚀 ~ highVolumeMexcSymbols :", highVolumeMexcSymbols.length)
+    // Initialize WebSocket connection
+    marketWs = await initializeMexcWebSocket();
+    marketWs.subscribeKlines(monitoredMexcSymbols, MexcWsIntervals(BOT_CONFIG.Mexc_INTERVALS[0]))
 
 
 
@@ -60,7 +61,7 @@ export async function startMonitoringMexc(): Promise<void> {
 
     // Handle graceful shutdown
     process.on('SIGINT', async () => {
-      await traderBoy().send(`\n🛑 Monitoring stopped`);
+      // await traderBoy().send(`\n🛑 Monitoring stopped`);
 
       // isMonitoring = false;
       // closeWebSocket();
@@ -74,7 +75,8 @@ export async function startMonitoringMexc(): Promise<void> {
     process.on("uncaughtException", console.error);
   } catch (error) {
     console.error('❌ Failed to start monitoring:', error);
-    await traderBoy().send(`startMonitoring error: ${JSON.stringify(error)}`)
+    // await traderBoy().send(`startMonitoring error: ${JSON.stringify(error)}`)
   }
 }
+
 

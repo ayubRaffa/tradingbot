@@ -17,7 +17,7 @@ export function traderBoy() {
     console.log("🚀 ~ send ~ text:", text)
     try {
       if (!bot?.on) return /* console.log(text) */
-      bot.on('polling_error', (error) => {
+      bot.on('polling_error', (error) => {//@ts-expect-error error?.code 
         console.error('Polling error:', error?.code, error.message);
       });
       // console.log(text)

@@ -1,135 +1,33 @@
 import { traderBoy } from 'alerts/telegram';
-import { BOT_CONFIG, MEXC_INTERVALS, MexcWsOptions } from 'config';
+import { BOT_CONFIG, intervals, MEXC_INTERVALS, MexcWsOptions } from 'config';
 import * as Mexc from 'mexc-api-sdk';
 import { MexcInstrument } from './types';
-import { createRateLimitedRunner, getKey, IntervalToMinutes } from 'utils';
+import { createKey, createRateLimitedRunner, IntervalToMinutes } from 'utils';
 import { updateHistory } from 'candles_Process';
+import { startKlineWs } from './mexc-api-demo/publicWs';
+import { onMexcClosedImCandle } from 'Handlers';
 
 
-const client = new Mexc.Spot(...MexcWsOptions);
+export const MexcClient = new Mexc.Spot(...MexcWsOptions);
+
 
 export let monitoredMexcSymbols: string[] = [];
-export let highVolumeMexcSymbols: string[] = [];
+// export let highVolumeMexcSymbols: string[] = [];
 
-let isProcessing = false
-export const wsEventHandlers = {
-  update: async (res) => {
-    console.log("🚀 ~ res update:", res)
-  },
-  message: async (res) => {
-    if (res.e === "kline") {
-      if (isProcessing) return;
-      isProcessing = true;
-      try {
-        await handleMexcTickers(res);
-      } finally {
-        isProcessing = false;
-      }
-      onMexcClosedImCandle(res);
-      // if (res.k.i !== BOT_CONFIG.Mexc_INTERVALS[0]) {
-      //     await traderBoy().send('res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]')
-      //     process.exit()
-      // }
-    }
-  },
-  open: () => {
-    console.info('✅ WebSocket connected to binance Kline stream');
-  },
-  response: (data) => {
-    if (data.op === 'subscribe') {
-      console.info('✅ Subscribed to Kline stream', { requestId: data.req_id });
-    }
-  },
-  error: (error: Error) => {
-    console.error('WebSocket error', { error: error.message });
-  },
-  close: () => {
-    console.warn('WebSocket connection closed');
-  },
-  formattedMessage: (data) => {
-    console.log('formattedMessage: ', data);
-  },
-  exception: (data) => {
-    console.log('ws saw error ', data?.wsKey);
-  },
-};
 
-const subscribed = new Set<string>();
 
-let ws: WebSocket
-export function initializeMexcWebSocket() {
-  ws = new WebSocket("wss://wbs-api.mexc.com/ws");
 
-  ws.onopen = () => {
-    console.log("Connected");
-  };
+export async function initializeMexcWebSocket() {
+  const marketWs = await startKlineWs({
 
-  ws.onmessage = (event) => {
-    const message = JSON.parse(event.data);
+    // Called exactly when the previous
+    // candle is detected as finished.
+    onCandleClosed: onMexcClosedImCandle,
 
-    if (message.channel === "push.kline") {
-      console.log(message);
-    }
-  };
-
-  ws.onerror = console.error;
-
-  ws.onclose = () => {
-    console.log("Disconnected");
-  };
+  });
+  return marketWs
 }
 
-function channel(symbol: string, interval: string) {
-  return `spot@public.kline.v3.api@${symbol}@${interval}`;
-}
-
-export function subscribeTOMexcKlines(
-  symbols: string[],
-  interval = "Min1"
-) {
-  const newSymbols = symbols.filter(
-    (symbol) => !subscribed.has(`${symbol}:${interval}`)
-  );
-
-  if (!newSymbols.length) return;
-
-  ws.send(
-    JSON.stringify({
-      method: "SUBSCRIPTION",
-      params: newSymbols.map((symbol) =>
-        channel(symbol, interval)
-      ),
-    })
-  );
-
-  for (const symbol of newSymbols) {
-    subscribed.add(`${symbol}:${interval}`);
-  }
-}
-
-function unsubscribeKlines(
-  symbols: string[],
-  interval = "Min1"
-) {
-  const existingSymbols = symbols.filter(
-    (symbol) => subscribed.has(`${symbol}:${interval}`)
-  );
-
-  if (!existingSymbols.length) return;
-
-  ws.send(
-    JSON.stringify({
-      method: "UNSUBSCRIPTION",
-      params: existingSymbols.map((symbol) =>
-        channel(symbol, interval)
-      ),
-    })
-  );
-
-  for (const symbol of existingSymbols) {
-    subscribed.delete(`${symbol}:${interval}`);
-  }
-}
 
 
 export async function filterMexcSymbols() {
@@ -140,25 +38,32 @@ export async function filterMexcSymbols() {
     console.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
 
-    const response = await client.ticker24hr();
+    const response = await MexcClient.ticker24hr();
     // if (response.retCode !== 0) {
     //     throw new Error(`API Error: ${response.retMsg}`);
     // }
+
     const blacklist = ["BTTCUSDT", "USD1USDT", "USDPUSDT", "USDCUSDT", "SHIBUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT"]
 
     // Filter and process symbols based on criterias
     // console.log("🚀 ~ getSymbols ~ response:", response)
     const symbolData = response
-      .filter((ticker) => ticker.symbol.endsWith("USDT") && !blacklist.includes(ticker.symbol))
+      .filter((ticker) => ticker.symbol.endsWith("USDT")
+        && !blacklist.includes(ticker.symbol)
+        && +ticker.quoteVolume >= minVolume
+        && monitoredMexcSymbols.includes(ticker.symbol)
+      )
       .sort(
         (a, b) =>
           Number(b.quoteVolume) - Number(a.quoteVolume)
       )
 
-    highVolumeMexcSymbols = symbolData
-      .filter((ticker) => Number(ticker.quoteVolume) > minVolume)
-      .slice(0, limit)
-      .map((ticker) => ticker.symbol);
+
+
+    // highVolumeMexcSymbols = symbolData
+    //   .filter((ticker) => Number(ticker.quoteVolume) > minVolume)
+    //   .slice(0, limit)
+    //   .map((ticker) => ticker.symbol);
 
 
     monitoredMexcSymbols = symbolData
@@ -176,52 +81,86 @@ export async function filterMexcSymbols() {
 
 
 
-export let monitoredMexcSymbols: string[] = [];
 export let MexcInstruments: Record<string, MexcInstrument> = {};
 
-export async function loadMexcCoinsInstruments() {
-  try {
-    const { symbols } = await client.exchangeInfo();
+// export async function loadMexcCoinsInstruments() {
+//   try {
+//     const response = await MexcClient.exchangeInfo();
 
-    monitoredMexcSymbols = symbols
-      .filter(
-        (s) =>
-          s.status === "1" &&
-          s.quoteAsset === "USDT" &&
-          s.isSpotTradingAllowed === true
-      )
-      .map((s) => s.symbol);
+//     const symbols = response.symbols ?? [];
+//     monitoredMexcSymbols = symbols
+//       .filter((s) =>
+//         s.status === "1" &&
+//         s.quoteAsset === "USDT" &&
+//         s.isSpotTradingAllowed === true
+//       )
+//       .map((s) => s.symbol);
 
-    MexcInstruments = {};
 
-    for (const s of symbols) {
-      const priceFilter = s.filters?.find(
-        (f) => f.filterType === "PRICE_FILTER"
-      );
+//     MexcInstruments = {};
 
-      MexcInstruments[s.symbol] = {
-        quotePrecision: s.quotePrecision,
+//     for (const s of symbols) {
 
-        // MEXC provides this directly
-        stepSize: Number(s.baseSizePrecision),
+//       const priceFilter = s.filters?.find(
+//         (f) => f.filterType === "PRICE_FILTER"
+//       );
 
-        // Need the actual PRICE_FILTER structure
-        tickSize: Number(priceFilter?.tickSize ?? 0),
-      };
-    }
-  } catch (error) {
-    console.log(
-      "🚀 ~ loadMexcCoinsInstruments ~ error:",
-      error
-    );
+//       /*
+//        * MEXC baseSizePrecision is the quantity precision.
+//        *
+//        * Example:
+//        *   baseSizePrecision = "0.000001"
+//        *
+//        * means quantity must be a multiple of:
+//        *
+//        *   0.000001
+//        */
+//       const stepSize = Number(s.baseSizePrecision);
 
-    await traderBoy().send(
-      `error at loadMexcCoinsInstruments ${error}`
-    );
+//       /*
+//        * PRICE_FILTER.tickSize gives the minimum price increment.
+//        */
+//       const tickSize = Number(
+//         priceFilter?.tickSize ?? 0
+//       );
 
-    process.exit(1);
-  }
-}
+//       /*
+//        * Do not add an instrument if MEXC did not give
+//        * valid precision information.
+//        */
+//       if (
+//         !Number.isFinite(stepSize) ||
+//         stepSize <= 0 ||
+//         !Number.isFinite(tickSize) ||
+//         tickSize <= 0
+//       ) {
+//         continue;
+//       }
+
+//       MexcInstruments[s.symbol] = {
+//         quotePrecision: Number(s.quotePrecision),
+//         stepSize,
+//         tickSize,
+//       };
+//     }
+
+
+//   } catch (error: unknown) {
+//     console.log(
+//       "🚀 ~ loadMexcCoinsInstruments ~ error:",
+//       error
+//     );
+
+//     await traderBoy().send(
+//       `error at loadMexcCoinsInstruments ${error instanceof Error
+//         ? error.message
+//         : String(error)
+//       }`
+//     );
+
+//     process.exit(1);
+//   }
+// }
 
 
 export async function GetMexcKlineHistory(
@@ -262,31 +201,37 @@ export async function GetMexcKlineHistory(
         : options.interval === BOT_CONFIG.Mexc_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
 
 
-      const response = await client.klines(
-        symbol,
-        options.interval,
-        { limit },
-      )
-      if (response)
-        console.log("🚀 ~ processSymbol ~ response:", response.length)
+      // const response = await MexcClient.klines(
+      //   symbol,
+      //   options.interval,
+      //   { limit },
+      // )
+      const response = await fetch(
+        `https://api.mexc.com/api/v3/klines?symbol=${symbol}&interval=${options.interval}&limit=${limit}`
+      );
+
+      const data = await response.json();
+
 
       if (
-        response.length < limit - 2
-        || response[response.length - 1][0] + (2 * millisecondsInterval) < Date.now()
+        data.length < limit - 2
+        || data[data.length - 1][0] + (2 * millisecondsInterval) < Date.now()
       ) {
-        monitoredMexcSymbols = monitoredMexcSymbols.filter(s => s !== symbol)
+        monitoredMexcSymbols = monitoredMexcSymbols.filter(s => {
+          return s !== symbol;
+        })
       } else {
 
 
-        if (!options?.UnConfirmed) response?.pop()
+        if (!options?.UnConfirmed) data?.pop()
 
-        const key = getKey(symbol, options.interval, options?.tag)
+        const key = createKey(symbol, "mx", options.interval, options?.tag)
 
         if (options?.debug)
-          console.log("🚀 ~ f ~ response:", response?.length, key)
+          console.log("🚀 ~ f ~ data:", data?.length, key)
 
 
-        const klines = response.map(k => ({
+        const klines = data.map(k => ({
           t: k[6],
           o: +k[1],
           h: +k[2],
@@ -328,4 +273,123 @@ export async function GetMexcKlineHistory(
 
 
 
+}
+
+
+export async function loadMexcCoinsInstruments() {
+  try {
+    const response = await MexcClient.exchangeInfo();
+    let symbols = response.symbols ?? [];
+
+    // Only monitor active USDT spot symbols.
+    symbols = symbols
+      .filter(
+        (s) =>
+          s.status === "1" &&
+          s.quoteAsset === "USDT" &&
+          s.isSpotTradingAllowed === true,
+      )
+
+
+    MexcInstruments = {};
+    for (const s of symbols) {
+      if (
+        s.status !== "1" ||
+        s.quoteAsset !== "USDT" ||
+        s.isSpotTradingAllowed !== true
+      ) {
+        continue;
+      }
+
+      // ------------------------------------------------------------
+      // QUANTITY
+      //
+      // MEXC baseSizePrecision is the minimum quantity increment.
+      //
+      // Example:
+      //   baseSizePrecision: "0.000001"
+      //   => quantity step = 0.000001
+      // ------------------------------------------------------------
+      const stepSize = Number(s.baseSizePrecision);
+
+      if (!Number.isFinite(stepSize) || stepSize <= 0) {
+        continue;
+      }
+
+      // ------------------------------------------------------------
+      // PRICE
+      //
+      // Prefer explicit PRICE_FILTER.tickSize if available.
+      //
+      // Some MEXC exchangeInfo responses don't contain PRICE_FILTER,
+      // like the BTCUSDT response you provided.
+      //
+      // In that case:
+      //
+      //   quotePrecision = 2
+      //   => price increment = 0.01
+      // ------------------------------------------------------------
+      const priceFilter = s.filters?.find(
+        (f) => f.filterType === "PRICE_FILTER",
+      );
+
+      let tickSize = Number(priceFilter?.tickSize ?? 0);
+
+      if (!Number.isFinite(tickSize) || tickSize <= 0) {
+        const quotePrecision = Number(s.quotePrecision);
+
+        if (
+          Number.isFinite(quotePrecision) &&
+          quotePrecision >= 0
+        ) {
+          tickSize = 10 ** -quotePrecision;
+        }
+      }
+
+      if (!Number.isFinite(tickSize) || tickSize <= 0) {
+        continue;
+      }
+
+      // ------------------------------------------------------------
+      // PRECISION
+      // ------------------------------------------------------------
+      const quotePrecision = Number(s.quotePrecision);
+
+      if (
+        !Number.isFinite(quotePrecision) ||
+        quotePrecision < 0
+      ) {
+        continue;
+      }
+
+      // ------------------------------------------------------------
+      // STORE
+      // ------------------------------------------------------------
+      MexcInstruments[s.symbol] = {
+        quotePrecision,
+        stepSize,
+        tickSize,
+      };
+      monitoredMexcSymbols.push(s.symbol)
+    }
+
+    console.log(
+      `Loaded ${Object.keys(MexcInstruments).length} MEXC USDT instruments`,
+    );
+
+  } catch (error: unknown) {
+    console.log(
+      "🚀 ~ loadMexcCoinsInstruments ~ error:",
+      error,
+    );
+
+    await traderBoy().send(
+      `error at loadMexcCoinsInstruments ${error instanceof Error
+        ? error.message
+        : String(error)
+      }`,
+    );
+
+    process.exit(1);
+  }
 }

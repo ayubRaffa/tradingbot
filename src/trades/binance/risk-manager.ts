@@ -1,15 +1,11 @@
 
 import { traderBoy } from "alerts/telegram";
-import { TradeValues } from "./types";
-import orders from "./orders";
-import { getInterval, getKey, getKeySects, getSymbol, IntervalToMinutes } from "utils";
-import { assetStore } from "candles_Process";
+import { LinkIdToKey } from "utils";
 import Binance from 'node-binance-api';
-import { BOT_CONFIG, BinanceWsOptions, TRADE_CONF, configurationWebsocketAPI } from 'config';
-import { InstrumentsState, OHLC, Strategies, strategyReturn } from "types";
+import { BinanceWsOptions, TRADE_CONF, configurationWebsocketAPI } from 'config';
 
 import { Spot, SpotWebsocketAPI } from '@binance/spot';
-import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "./api";
+import { trade, TRADES_STATS } from "./trading";
 
 
 let PrivateConnection: SpotWebsocketAPI.WebsocketAPIConnection = null
@@ -42,8 +38,7 @@ export async function initializeBinancePrivateWebSocket() {
           if (msg.S === "BUY") {
             console.log(msg)
             if (msg.X === "FILLED") {
-              const k = getKeySects(msg.c.replace(/_/g, "."))
-              const key = getKey(k.symbol, k.interval)
+              const key = LinkIdToKey(msg.c).key
               trade(key)
                 .update({
                   orderStatus: "Filled",
@@ -53,12 +48,11 @@ export async function initializeBinancePrivateWebSocket() {
             }
           }
           if (msg.S === "SELL") {
-            const k = getKeySects(msg.c.replace(/_/g, "."))
-            const key = getKey(k.symbol, k.interval)
+            const { key, tag } = LinkIdToKey(msg.c)
             if (msg.X === "FILLED")
               trade(key)
                 .Kill({
-                  ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
+                  ...(tag && !TRADES_STATS.get(key)?.exitReason && { exitReason: `conditional stop hit: ${tag} ${key}` })
                 });
 
             else if (msg.x === "Expired") {
@@ -84,142 +78,9 @@ export async function initializeBinancePrivateWebSocket() {
   }
 }
 
-export const tradesState = new Map<string, TradeValues>()
-
-
-export const trade = (key: string) => {
-  try {
-    const tradeState = tradesState.get(key)
-    const interval = getInterval(key)
-    const symbol = getSymbol(key)
-    return {
-      create: async (strategyInfo: strategyReturn) => {
-        if (tradeState) {
-          console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
-          return
-        }
-
-        const coin = assetStore.get(key)
-        if (!coin)
-          return traderBoy().send(`coin not found ${key}: ${coin}`);
 
 
 
-        const symbolCount = Array.from(tradesState.keys()).filter((k) => getSymbol(k) === symbol).length
-
-        if (symbolCount >= 1) {
-          console.log(`trading twice forbidden  : ${symbol}`)
-          return
-        }
-
-
-
-        tradesState.set(key, {
-          orderStatus: "idle"
-        })
-
-
-
-
-        const size = await decideSize(key);
-        if (!size)
-          return tradesState.delete(key)
-
-
-
-        const clientOrderId = `${key}.buy.${(Date.now() / 10_000).toFixed(0)}`.replace(
-          /\./g, "_")
-
-        const createTime = Date.now();
-
-
-        trade(key).update({
-          orderStatus: "Waiting",
-          createTime,
-          size,
-          orderLinkId: clientOrderId,
-          strategyInfo
-        });
-
-        await orders.placeLimitOrder({
-          key,
-          qty: size,
-          clientOrderId,
-          price: strategyInfo.m.k.c,//closing price of the matching candle
-        });
-        traderBoy().send(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
-
-
-
-        if (interval !== BOT_CONFIG.BINANCE_INTERVALS[0])
-          subscribeToKlinesBinance([symbol], interval)
-
-        setTimeout(() => {
-          const status = tradesState.get(key)?.orderStatus
-          //if order did not execute after a period of time => cancel
-          if (status === "Unfilled" || status === "Waiting") {
-            trade(key).update({ exitReason: `trade canceled ${key}` })
-            trade(key).Kill({});
-          }
-        }, 5 * 60 * 1000);
-
-      },
-      update: (values: TradeValues) => {
-        if (!tradeState) {
-          traderBoy().send(`no trade for this key: ${key} `)
-          return
-        }
-
-        Object.keys(values).forEach((v) => {
-          if (values[v]) {
-            tradeState[v] = values[v];
-          }
-        });
-      },
-      Kill: async (options: { exitTrade?: boolean, exitReason?: string }) => {
-        if (!tradeState) {
-          traderBoy().send(`no trade to kill for this key: ${key} `)
-          return
-        }
-
-        if (interval !== BOT_CONFIG.BINANCE_INTERVALS[0])
-          unsubscribeFromKlinesBinance([symbol], interval)
-
-
-        await Promise.all([
-          orders.cancelOrder({
-            key,
-            sellOrderLinkId: tradeState.orderLinkId_sl
-          }),
-          orders.cancelOrder({
-            key,
-            sellOrderLinkId: tradeState.orderLinkId_tp
-          })
-        ])
-        if (options.exitTrade)
-          orders.exit({
-            key,
-            qty: tradeState.sellingQty
-          })
-
-        const reason = options?.exitReason || tradeState?.exitReason || `stop hit ${key}`
-        traderBoy().send(`exit: ${reason}
-          minutes: ${(Date.now() - tradeState.createTime) / (1000 * 60)}
-          `);
-
-        tradesState.delete(key);
-
-        // if (!tradesState.size) {
-        //   await PrivateConnection.disconnect()
-        //   PrivateConnection = null
-        // }
-      }
-    }
-  } catch (error) {
-    traderBoy().send(`trade error: ${JSON.stringify(error)}`);
-
-  }
-}
 
 
 export const getBalance = async () => {
@@ -234,17 +95,6 @@ export const getBalance = async () => {
       AvailableBalance: +res.USDT.available
     }
 
-  } catch (error) {
-    console.error("🚀 ~ AvailableBalance ~ error:", error);
-    await traderBoy().send(`error available balance .retMsg: ${error}`);
-    return { AvailableBalance: 0 }
-  }
-};
-export const getSymbolStatus = async (symbol: string, orderId: string) => {
-  // if (b) return { AvailableBalance: b };
-  try {
-    const o = await new Binance(BinanceWsOptions).allOrders(symbol, { orderId })
-    console.log(o)
   } catch (error) {
     console.error("🚀 ~ AvailableBalance ~ error:", error);
     await traderBoy().send(`error available balance .retMsg: ${error}`);

@@ -1,17 +1,16 @@
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
 import { TradeValues } from "./types";
-import { getInterval, getSymbol, getKey, getKeySects, IntervalToMinutes } from "utils";
 import { BybitWsOptions, TRADE_CONF } from "config";
 
 import { WebsocketClient } from "bybit-api";
 import { executionTopic, orderTopic } from "./types";
-import { setSlTp, trade } from "./trading";
+import { setSlTp, trade, TRADES_STATS } from "./trading";
+import { createKey, getKeySections, LinkIdToKey } from "utils";
 
 
 
 
-export const tradesState = new Map<string, TradeValues>()
 
 export let PrivateWsClient: WebsocketClient = null
 
@@ -30,9 +29,8 @@ export const initializeBybitPrivateWebSocket = () => {
           res as executionTopic
         ).data[0];
         if (side === "Buy") {
-          const k = getKeySects(orderLinkId)
-          const key = getKey(k.symbol, k.interval)
-          const state = tradesState.get(key);
+          const { key } = LinkIdToKey(orderLinkId)
+          const state = TRADES_STATS.get(key);
 
           trade(key)
             .update({
@@ -42,7 +40,7 @@ export const initializeBybitPrivateWebSocket = () => {
               sellingQty: +execQty - +execFee, //todo
             });
           setSlTp(
-            getKey(k.symbol, k.interval),
+            key,
             +execPrice,
             state,
           )
@@ -51,14 +49,14 @@ export const initializeBybitPrivateWebSocket = () => {
       if (res.topic === "order") {
         const { orderStatus, side, cumExecValue, avgPrice, orderLinkId } = (res as orderTopic).data[0];
         if (side === "Sell") {
-          const k = getKeySects(orderLinkId)
-          const key = getKey(k.symbol, k.interval)
+          const { key, tag } = LinkIdToKey(orderLinkId)
           if (orderStatus === "Filled")
             trade(key)
               .Kill({
                 sellValue: +cumExecValue,
                 price: +avgPrice,
-                ...(k.tag && !tradesState.get(key)?.exitReason && { exitReason: `conditional stop hit: ${k.tag} ${key}` })
+                ...(tag && !TRADES_STATS.get(key)?.exitReason
+                  && { exitReason: `conditional stop hit: ${tag} ${key}` })
               });
           else if (orderStatus === "Rejected")
             traderBoy().send(`order rejected:
@@ -75,9 +73,6 @@ export const initializeBybitPrivateWebSocket = () => {
     traderBoy().send('erro initializeBybitPrivateWebSocket ' + error?.message)
   }
 }
-
-
-
 
 
 export const getBalance = async (b?: number) => {

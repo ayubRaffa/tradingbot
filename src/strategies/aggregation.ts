@@ -1,7 +1,7 @@
 import { traderBoy } from "alerts/telegram"
 import { calculateRSI } from "indicators"
 import { InstrumentsState, strategyReturn } from "types"
-import { aggregate, getKeySects, IntervalToMinutes, isHighV, sumGroups } from "utils"
+import { aggregate, getKeySections, IntervalToMinutes, sumGroups } from "utils"
 
 
 const blackList = ["BTTCUSDT", "MOVEUSDT"]
@@ -10,11 +10,7 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
 
   const [lastHistory] = candleHistory.slice(-1)
   try {
-
-    const { symbol, interval } = getKeySects(key)
-
-
-
+    const { symbol, interval } = getKeySections(key)
 
     if (blackList.includes(symbol)) return null
 

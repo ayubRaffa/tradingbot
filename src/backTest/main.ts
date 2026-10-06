@@ -1,10 +1,9 @@
 import { InstrumentsState, Intervals, IntervalsBinance, Strategies } from "types";
-import { addObjectToFile, combineValues, getKey, getSymbol, IntervalToMinutes, ReadJsonFile } from "utils";
+import { addObjectToFile, combineValues, IntervalToMinutes, ReadJsonFile } from "utils";
 import { StrategiesV2, tradeCount } from "./strategies";
 import { BOT_CONFIG } from "config";
 import { assetStore, updateHistory } from "candles_Process";
-import { GetBinanceKlineHistoryForTest } from "trades/binance/api";
-import { GetKlineHistoryForTest } from "trades/bybit/api";
+import { GetBinanceKlineHistoryForTest, GetKlineHistoryForTest } from "./klineHistory";
 
 const { BACK_TEST_INTERVAL, MAX_INDICATOR_PERIOD } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string, pch?: number }[] = []
@@ -12,6 +11,8 @@ const baseDate = 1787530304416
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals | IntervalsBinance, next: number = 0) => baseDate - historyLength * IntervalToMinutes(interval) * 60 * 1000 * next
 
+function getKey(symbol: string, interval: string) { return `${interval}.${symbol}` }
+function getSymbol(key: string) { return key.split(".")[1] }
 
 type r = Record<string, { s: string, count?: { tp: number, sl: number, a: number, b: number }, BE?: number, SL?: number, Both?: number, none?: { none?: number, above?: number, below?: number }, params: { TP: number, SL: number } }>
 

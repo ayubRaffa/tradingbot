@@ -83,7 +83,6 @@ export async function StrategiesV2(symbol: string, candleHistory: InstrumentsSta
       const rsi = calculateRSI(sum.map((e) => e.c))
       if (rsi < 25) {
         results.push("rsi")
-        return results
       }
     }
 

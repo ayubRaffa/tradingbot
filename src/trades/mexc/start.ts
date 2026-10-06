@@ -6,7 +6,7 @@ import { traderBoy } from 'alerts/telegram';
 import { BOT_CONFIG } from '../../config';
 // import { traderBoy } from '../../alerts/telegram';
 import { filterMexcSymbols, GetMexcKlineHistory, initializeMexcWebSocket, loadMexcCoinsInstruments, monitoredMexcSymbols } from './api';
-import { initializeMexcPrivateWebSocket } from './mexc-api-demo/userdata';
+import { initializeMexcPrivateWebSocket } from './mexc-api/userdata';
 import { MexcWsIntervals } from 'utils';
 // const ENV_NODE = process.env.ENV_NODE
 

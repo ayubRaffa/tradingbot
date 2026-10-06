@@ -14,7 +14,6 @@ export async function AnalyzeKline(intervals: string[]) {
   console.log("🚀 ~ AnalyzeKline ~ intervals:", intervals)
   try {
 
-    console.log("🚀 ~ AnalyzeKline ~ Array.from(assetStore.keys()):", Array.from(assetStore.keys()))
     const keysArray = Array.from(assetStore.keys())
       .filter((key) => {
         return intervals.includes(getInterval(key));
@@ -24,7 +23,6 @@ export async function AnalyzeKline(intervals: string[]) {
         IntervalToMinutes(getInterval(b)) - IntervalToMinutes(getInterval(a))
       )
 
-    console.log("🚀 ~ keysArray.length:", keysArray)
     console.log("🚀 ~ keysArray.length:", keysArray.length)
 
     const pairsToTrade: (strategyReturn & { key: string })[] = []
@@ -45,7 +43,10 @@ export async function AnalyzeKline(intervals: string[]) {
 
     if (pairsToTrade.length) {
 
-      traderBoy().send(`match ${pairsToTrade.map((e) => JSON.stringify([e.r, e.s, e.p, e.key])).join(" ,  ")}`)
+      traderBoy(`
+        match
+        ${pairsToTrade.map((e) => `s:${e.s} r:${e.r} p:${e.p} ${e.key}`).join(" ,       ")}
+        `)
       for (const pair of pairsToTrade) {
         const { exchange } = getKeySections(pair.key);
 
@@ -72,7 +73,7 @@ export async function AnalyzeKline(intervals: string[]) {
 
 
   } catch (error) {
-    traderBoy().send(`error at analyze kline ${error?.message}`)
+    traderBoy(`error at analyze kline ${error?.message}`)
   }
 }
 

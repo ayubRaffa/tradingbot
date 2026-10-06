@@ -10,7 +10,7 @@ export function CalculateSL_TP(
 
   if (!sl_tpRatioString) {
 
-    traderBoy().send(`
+    traderBoy(`
       sl_tpRatioString nt set
       key:${key}
       `)
@@ -25,7 +25,7 @@ export function CalculateSL_TP(
 
 
   if (!base || !+tp_multiplier || !+sl_multiplayer) {
-    traderBoy().send(`
+    traderBoy(`
       base messing
       ${sl_tpRatioString}
       key:${key}

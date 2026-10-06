@@ -96,7 +96,7 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
     console.log("key", key)
     console.log("candle.length", candleHistory.length)
     console.error('Error handling agg_Strategy:', error);
-    traderBoy().send(`
+    traderBoy(`
             ${key}
             error agg_Strategy: ${error}
             `)

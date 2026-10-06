@@ -10,7 +10,7 @@ import { initializeBybitPrivateWebSocket } from './risk-manager';
 
 export async function startMonitoringBybit(): Promise<void> {
   try {
-    traderBoy().send('🚀 Starting bybit Monitor...');
+    traderBoy('🚀 Starting bybit Monitor...');
 
     // Get initial symbols
     await getSymbols();
@@ -30,8 +30,8 @@ export async function startMonitoringBybit(): Promise<void> {
     initializeBybitPrivateWebSocket()
 
 
-    for (let index = BOT_CONFIG.BYBIT_INTERVALS.length - 1; index >= 0; index--) {
-      const i = BOT_CONFIG.BYBIT_INTERVALS[index];
+    for (let index = BOT_CONFIG.INTERVALS.BY.length - 1; index >= 0; index--) {
+      const i = BOT_CONFIG.INTERVALS.BY[index];
 
       console.log("🚀 ~ startMonitoring ~ i:", i)
 
@@ -41,7 +41,7 @@ export async function startMonitoringBybit(): Promise<void> {
       })
     }
 
-    subscribeToKlines(monitoredBybitSymbols, BOT_CONFIG.BYBIT_INTERVALS[0]);
+    subscribeToKlines(monitoredBybitSymbols, BOT_CONFIG.INTERVALS.BY[0]);
 
     console.log("🚀 ~ highVolumeBybitSymbols :", highVolumeBybitSymbols.length)
 
@@ -51,7 +51,7 @@ export async function startMonitoringBybit(): Promise<void> {
 
     // Handle graceful shutdown
     process.on('SIGINT', async () => {
-      await traderBoy().send(`\n🛑 Monitoring stopped`);
+      await traderBoy(`\n🛑 Monitoring stopped`);
 
       // isMonitoring = false;
       closeWebSocket();
@@ -65,7 +65,7 @@ export async function startMonitoringBybit(): Promise<void> {
     process.on("uncaughtException", console.error);
   } catch (error) {
     console.error('❌ Failed to start monitoring:', error);
-    await traderBoy().send(`startMonitoring error: ${JSON.stringify(error)}`)
+    await traderBoy(`startMonitoring error: ${JSON.stringify(error)}`)
   }
 }
 

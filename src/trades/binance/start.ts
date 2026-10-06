@@ -17,7 +17,7 @@ import { initializeBinancePrivateWebSocket } from './risk-manager';
  */
 export async function startMonitoringBinance(): Promise<void> {
   try {
-    traderBoy().send('🚀 Starting binance Monitor...');
+    traderBoy('🚀 Starting binance Monitor...');
 
 
     await loadBinanceCoinsInstruments();
@@ -40,8 +40,8 @@ export async function startMonitoringBinance(): Promise<void> {
     initializeBinancePrivateWebSocket()
 
 
-    for (let index = BOT_CONFIG.BINANCE_INTERVALS.length - 1; index >= 0; index--) {
-      const i = BOT_CONFIG.BINANCE_INTERVALS[index];
+    for (let index = BOT_CONFIG.INTERVALS.BN.length - 1; index >= 0; index--) {
+      const i = BOT_CONFIG.INTERVALS.BN[index];
 
       console.log("🚀 ~ startMonitoring ~ i:", i)
 
@@ -51,7 +51,7 @@ export async function startMonitoringBinance(): Promise<void> {
       })
     }
 
-    subscribeToKlinesBinance(monitoredBinanceSymbols, BOT_CONFIG.BINANCE_INTERVALS[0]);
+    subscribeToKlinesBinance(monitoredBinanceSymbols, BOT_CONFIG.INTERVALS.BN[0]);
 
     console.log("🚀 ~ highVolumeBinanceSymbols :", highVolumeBinanceSymbols.length)
 
@@ -61,7 +61,7 @@ export async function startMonitoringBinance(): Promise<void> {
 
     // Handle graceful shutdown
     process.on('SIGINT', async () => {
-      await traderBoy().send(`\n🛑 Monitoring stopped`);
+      await traderBoy(`\n🛑 Monitoring stopped`);
 
       // isMonitoring = false;
       closeWebSocket();
@@ -75,7 +75,7 @@ export async function startMonitoringBinance(): Promise<void> {
     process.on("uncaughtException", console.error);
   } catch (error) {
     console.error('❌ Failed to start monitoring:', error);
-    await traderBoy().send(`startMonitoring error: ${JSON.stringify(error)}`)
+    await traderBoy(`startMonitoring error: ${JSON.stringify(error)}`)
   }
 }
 

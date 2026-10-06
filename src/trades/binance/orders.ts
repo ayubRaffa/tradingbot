@@ -70,7 +70,7 @@ export default {
       return order
     } catch (error) {
       // console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy().send(`error placeMarketOrder: ${error} , ${params.key}`)
+      traderBoy(`error placeMarketOrder: ${error} , ${params.key}`)
       trade(params.key).Kill({
         exitReason: `
         error place Order ${JSON.stringify(error)}
@@ -112,10 +112,10 @@ export default {
       return order
     } catch (error) {
       // console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy().send(`error placeLimitOrder: ${error?.message}, ${params.key}`)
+      traderBoy(`error binance placeLimitOrder: ${error?.message}, ${params.key}`)
       trade(params.key).Kill({
         exitReason: `
-        error place limit Order ${JSON.stringify(error?.message)}
+        error bn place limit Order ${JSON.stringify(error?.message)}
         ${params.key}
         ${params.qty}
         ` })
@@ -176,7 +176,7 @@ export default {
       //         error place Order ${error?.message}
       //         ${params.key}
       //         ` })
-      traderBoy().send(`error: oco:${error?.message}  ${params.key}, tp ${tpPrice}, sl:${slPrice}, qty${qty}`)
+      traderBoy(`error: oco:${error?.message}  ${params.key}, tp ${tpPrice}, sl:${slPrice}, qty${qty}`)
       return null
     }
   },
@@ -211,7 +211,7 @@ export default {
 
     } catch (error) {
       console.error('Error placeTakeProfit:', error);
-      await traderBoy().send(`error binance: placeTakeProfit:  ${JSON.stringify(error)},  , ${params.key}`)
+      await traderBoy(`error binance: placeTakeProfit:  ${JSON.stringify(error)},  , ${params.key}`)
     }
   },
 
@@ -242,7 +242,7 @@ export default {
 
     } catch (error) {
       console.error(`place sl error: ${error}`);
-      await traderBoy().send(`error: placeStopLoss,  ${error.retMsg}}`)
+      await traderBoy(`error: placeStopLoss,  ${error.retMsg}}`)
     }
   },
   cancelOrder: async function (params: { key: string, sellOrderLinkId: string }) {
@@ -301,7 +301,7 @@ export default {
 
     } catch (error) {
       console.error(`exit error: ${error}`);
-      await traderBoy().send(`error exit: ${params.key} ${JSON.stringify(error)}, , ${params.key}`)
+      await traderBoy(`error exit: ${params.key} ${JSON.stringify(error)}, , ${params.key}`)
       return null
     }
   }

@@ -172,8 +172,7 @@ export default {
         "MARKET",
         {
           quoteOrderQty,
-          newClientOrderId: `${params.key}.buy.${(Date.now() / 10_000).toFixed(0)}`.replace(
-            /\./g, "_"),
+          newClientOrderId: KeyToLinkId(params.key, "buy"),
           newOrderRespType: "FULL",
         }
       );
@@ -193,7 +192,7 @@ export default {
 
     } catch (error) {
 
-      await traderBoy().send(
+      await traderBoy(
         `error placeMarketOrder: ${JSON.stringify(error)}, ${params.key}`
       );
 
@@ -252,8 +251,7 @@ ${params.qty}
           price,
 
           newClientOrderId:
-            params.clientOrderId.replace(
-              /\./g, "_"),
+            params.clientOrderId,
 
           timeInForce: "GTC",
 
@@ -271,13 +269,13 @@ ${params.qty}
 
     } catch (error) {
 
-      await traderBoy().send(
-        `error placeLimitOrder: ${error?.message ?? JSON.stringify(error)}, ${params.key}`
+      await traderBoy(
+        `error mexc placeLimitOrder: ${error?.message ?? JSON.stringify(error)}, ${params.key}`
       );
 
       trade(params.key).Kill({
         exitReason: `
-    error place limit Order
+    error bn place limit Order
     ${params.key}
     ${params.qty}
         `,
@@ -347,7 +345,7 @@ ${params.qty}
         error
       );
 
-      await traderBoy().send(
+      await traderBoy(
         `error MEXC: placeTakeProfit: ${JSON.stringify(error)
         }, ${params.key}`
       );
@@ -409,7 +407,7 @@ ${params.qty}
 
     } catch (error) {
 
-      await traderBoy().send(
+      await traderBoy(
         `error: MEXC placeStopLoss, ${error?.msg
         }`
       );
@@ -535,7 +533,7 @@ ${params.qty}
         `MEXC exit error: ${JSON.stringify(error)}`
       );
 
-      await traderBoy().send(
+      await traderBoy(
         `error MEXC exit: ${params.key} ${JSON.stringify(error)
         }`
       );

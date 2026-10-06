@@ -32,7 +32,7 @@ export async function initializeMexcWebSocket() {
 
 export async function filterMexcSymbols() {
 
-  const minVolume = BOT_CONFIG.MINIMUM_VOLUME
+  const minVolume = BOT_CONFIG.MINIMUM_VOLUME.MX
   const limit = BOT_CONFIG.MAX_MONITORED_SYMBOLS
   try {
     console.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
@@ -151,7 +151,7 @@ export let MexcInstruments: Record<string, MexcInstrument> = {};
 //       error
 //     );
 
-//     await traderBoy().send(
+//     await traderBoy(
 //       `error at loadMexcCoinsInstruments ${error instanceof Error
 //         ? error.message
 //         : String(error)
@@ -198,7 +198,7 @@ export async function GetMexcKlineHistory(
 
       const limit = options?.limit
         ? options.limit + 2
-        : options.interval === BOT_CONFIG.Mexc_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
+        : options.interval === BOT_CONFIG.INTERVALS.MX[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
 
 
       // const response = await MexcClient.klines(
@@ -383,7 +383,7 @@ export async function loadMexcCoinsInstruments() {
       error,
     );
 
-    await traderBoy().send(
+    await traderBoy(
       `error at loadMexcCoinsInstruments ${error instanceof Error
         ? error.message
         : String(error)

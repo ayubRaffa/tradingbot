@@ -76,6 +76,7 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 
     return wsClient;
 }
+
 export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
     if (backTesting) {
         const symbols = await ReadJsonFile(key) as string[]
@@ -83,7 +84,7 @@ export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: 
         console.log("🚀 ~ getSymbols ~ monitoredBybitSymbols:", monitoredBybitSymbols)
         return
     }
-    const minVolume = BOT_CONFIG.MINIMUM_VOLUME
+    const minVolume = BOT_CONFIG.MINIMUM_VOLUME.BY
     try {
         console.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
@@ -160,7 +161,7 @@ export async function loadBybitCoinsInstruments() {
         return !!map
     } catch (error) {
         console.log("🚀 ~ loadCoinsInstruments ~ error:", error)
-        await traderBoy().send(`error at loadCoinsInstruments ${error}`)
+        await traderBoy(`error at loadCoinsInstruments ${error}`)
         process.exit(1)
     }
 }
@@ -200,7 +201,7 @@ export async function GetBybitKlineHistory(
 
                 const limit = options?.limit
                     ? options.limit + 2
-                    : options.interval === BOT_CONFIG.BYBIT_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
+                    : options.interval === BOT_CONFIG.INTERVALS.BY[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
 
                 const response = await restClient.getKline({
                     symbol,
@@ -284,7 +285,7 @@ export async function GetBybitKlineHistory(
 
     } catch (error) {
         console.error("🚀 ~ getVolumeFromClient ~ error:", error?.message)
-        await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
+        await traderBoy(`error: at get kline history ${JSON.stringify(error?.message)}`)
     }
 }
 

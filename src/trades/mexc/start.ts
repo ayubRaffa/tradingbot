@@ -2,6 +2,7 @@
 * Main application file for Kline-based breakout detection
 */
 
+import { traderBoy } from 'alerts/telegram';
 import { BOT_CONFIG } from '../../config';
 // import { traderBoy } from '../../alerts/telegram';
 import { filterMexcSymbols, GetMexcKlineHistory, initializeMexcWebSocket, loadMexcCoinsInstruments, monitoredMexcSymbols } from './api';
@@ -20,7 +21,7 @@ export let marketWs: {
  */
 export async function startMonitoringMexc(): Promise<void> {
   try {
-    // traderBoy().send('🚀 Starting Mexc Monitor...');
+    traderBoy('🚀 Starting Mexc Monitor...');
 
 
     await loadMexcCoinsInstruments();
@@ -40,8 +41,8 @@ export async function startMonitoringMexc(): Promise<void> {
     initializeMexcPrivateWebSocket()
 
 
-    for (let index = BOT_CONFIG.Mexc_INTERVALS.length - 1; index >= 0; index--) {
-      const i = BOT_CONFIG.Mexc_INTERVALS[index];
+    for (let index = BOT_CONFIG.INTERVALS.MX.length - 1; index >= 0; index--) {
+      const i = BOT_CONFIG.INTERVALS.MX[index];
 
       console.log("🚀 ~ startMonitoring mexc ~ i:", i)
 
@@ -53,15 +54,16 @@ export async function startMonitoringMexc(): Promise<void> {
 
     // Initialize WebSocket connection
     marketWs = await initializeMexcWebSocket();
-    marketWs.subscribeKlines(monitoredMexcSymbols, MexcWsIntervals(BOT_CONFIG.Mexc_INTERVALS[0]))
+    marketWs.subscribeKlines(monitoredMexcSymbols, MexcWsIntervals(BOT_CONFIG.INTERVALS.MX[0]))
 
+    console.log("🚀 ~Subscribed to monitoredMexcSymbols :", monitoredMexcSymbols.length)
 
 
     console.info('\n✅ Monitoring started! Press Ctrl+C to stop.');
 
     // Handle graceful shutdown
     process.on('SIGINT', async () => {
-      // await traderBoy().send(`\n🛑 Monitoring stopped`);
+      // await traderBoy(`\n🛑 Monitoring stopped`);
 
       // isMonitoring = false;
       // closeWebSocket();
@@ -75,7 +77,7 @@ export async function startMonitoringMexc(): Promise<void> {
     process.on("uncaughtException", console.error);
   } catch (error) {
     console.error('❌ Failed to start monitoring:', error);
-    // await traderBoy().send(`startMonitoring error: ${JSON.stringify(error)}`)
+    // await traderBoy(`startMonitoring error: ${JSON.stringify(error)}`)
   }
 }
 

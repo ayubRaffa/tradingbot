@@ -244,6 +244,6 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
 
   } catch (error) {
     console.error("🚀 ~ getVolumeFromClient ~ error:", error?.message)
-    await traderBoy().send(`error: at get kline history ${JSON.stringify(error?.message)}`)
+    await traderBoy(`error: at get kline history ${JSON.stringify(error?.message)}`)
   }
 }

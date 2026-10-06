@@ -34,7 +34,7 @@ export async function handleBinanceTickers(res) {
 
 
   else if (state.orderStatus === "Filled") {
-    traderBoy().send(`
+    traderBoy(`
       filled ${key} at ${lastPrice}
       size ${state.size}
       ${state.strategyInfo.s}_${state.strategyInfo.r}`)
@@ -49,7 +49,7 @@ export async function handleBinanceTickers(res) {
 
     if (!SL || !TP) {
       trade(key).update({ orderStatus: "Untriggered" })
-      traderBoy().send(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
+      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
       return
     }
 
@@ -147,7 +147,7 @@ export const trade = (key: string) => {
 
         const coin = assetStore.get(key)
         if (!coin)
-          return traderBoy().send(`coin not found ${key}: ${coin}`);
+          return traderBoy(`coin not found ${key}: ${coin}`);
 
 
 
@@ -173,7 +173,7 @@ export const trade = (key: string) => {
 
 
 
-        const clientOrderId = `${key}.buy.${(Date.now() / 10_000).toFixed(0)}`
+        const clientOrderId = KeyToLinkId(key, "buy")
 
         const createTime = Date.now();
 
@@ -196,9 +196,9 @@ export const trade = (key: string) => {
         if (!order) {
           return trade(key).Kill({ exitReason: "buy order error" })
         }
-        traderBoy().send(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
+        traderBoy(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
 
-        if (interval !== BOT_CONFIG.BINANCE_INTERVALS[0])
+        if (interval !== BOT_CONFIG.INTERVALS.BN[0])
           subscribeToKlinesBinance([symbol], interval)
 
         setTimeout(() => {
@@ -214,7 +214,7 @@ export const trade = (key: string) => {
       },
       update: (values: TradeValues) => {
         if (!tradeState) {
-          traderBoy().send(`no trade for this key: ${key} `)
+          traderBoy(`no trade for this key: ${key} `)
           return
         }
 
@@ -230,7 +230,7 @@ export const trade = (key: string) => {
           return
         }
 
-        if (interval !== BOT_CONFIG.BINANCE_INTERVALS[0])
+        if (interval !== BOT_CONFIG.INTERVALS.BN[0])
           unsubscribeFromKlinesBinance([symbol], interval)
 
 
@@ -254,9 +254,9 @@ export const trade = (key: string) => {
             qty: tradeState.sellingQty
           })
           if (order)
-            traderBoy().send(`coin sold : ${reason}`)
+            traderBoy(`coin sold : ${reason}`)
         } else {
-          traderBoy().send(`trade canceled : ${reason} `);
+          traderBoy(`trade canceled : ${reason} `);
         }
 
         TRADES_STATS.delete(key);
@@ -268,14 +268,14 @@ export const trade = (key: string) => {
       }
     }
   } catch (error) {
-    traderBoy().send(`trade error: ${JSON.stringify(error)}`);
+    traderBoy(`trade error: ${JSON.stringify(error)}`);
 
   }
 }
 
 export async function killAllTrades() {
   //todo sell all assets
-  traderBoy().send('killing all trades ...')
+  traderBoy('killing all trades ...')
   // Array.from(TRADES_STATS.entries()).forEach(([k, c]) => {
   //   if (c.orderStatus === "Untriggered") {
   //     orders.exit({

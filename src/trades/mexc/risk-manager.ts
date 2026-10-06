@@ -48,7 +48,7 @@ export const getBalance = async () => {
     return usdt?.free as number
   } catch (error) {
     console.error("🚀 ~ AvailableBalance ~ error:", error);
-    await traderBoy().send(`error available balance .retMsg: ${error}`);
+    await traderBoy(`error available balance .retMsg: ${error}`);
     return 0
   }
 };
@@ -68,16 +68,16 @@ export async function decideSize(
   const AvailableBalance = await getBalance()
 
 
-  const size = Math.min(AvailableBalance, MAX_SIZE.mexc) * (1 - EXCHANGE_FEE) * (1 - .1)
+  const size = Math.min(AvailableBalance, MAX_SIZE.MX) * (1 - EXCHANGE_FEE) * (1 - .1)
 
-  if (size < MIN_SIZE.mexc) {
+  if (size < MIN_SIZE.MX) {
     console.log(`
     size<minSize  ${key}
       size:${size},
       multiplier: ${multiplier}
       AvailableBalance: ${AvailableBalance}
       `)
-    traderBoy().send(`size<minSize, ${key}`);
+    traderBoy(`size<minSize, ${key}`);
     return null;
   }
 

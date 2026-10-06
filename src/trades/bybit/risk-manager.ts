@@ -59,7 +59,7 @@ export const initializeBybitPrivateWebSocket = () => {
                   && { exitReason: `conditional stop hit: ${tag} ${key}` })
               });
           else if (orderStatus === "Rejected")
-            traderBoy().send(`order rejected:
+            traderBoy(`order rejected:
                              ${key}
                              data: ${JSON.stringify(res[0])}`)
 
@@ -70,7 +70,7 @@ export const initializeBybitPrivateWebSocket = () => {
 
   } catch (error) {
     console.log('erro initializeBybitPrivateWebSocket', error)
-    traderBoy().send('erro initializeBybitPrivateWebSocket ' + error?.message)
+    traderBoy('erro initializeBybitPrivateWebSocket ' + error?.message)
   }
 }
 
@@ -88,7 +88,7 @@ export const getBalance = async (b?: number) => {
     };
   } catch (error) {
     console.error("🚀 ~ AvailableBalance ~ error:", error);
-    await traderBoy().send(`error available balance .retMsg: ${error}`);
+    await traderBoy(`error available balance .retMsg: ${error}`);
     return { AvailableBalance: 0 }
   }
 };
@@ -112,9 +112,9 @@ export async function decideSize(
   console.log("🚀 ~ decideSize ~ AvailableBalance:", AvailableBalance)
 
 
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.bybit) * (1 - EXCHANGE_FEE) * (1 - .1)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BY) * (1 - EXCHANGE_FEE) * (1 - .1)
 
-  if (size < MIN_SIZE.bybit) {
+  if (size < MIN_SIZE.BY) {
     console.log(`
     size<minSize  ${key}
       size:${size},
@@ -122,7 +122,7 @@ export async function decideSize(
       multiplier: ${multiplier}
       AvailableBalance: ${AvailableBalance}
       `)
-    traderBoy().send(`size<minSize, ${key}`);
+    traderBoy(`size<minSize, ${key}`);
     return null;
   }
 

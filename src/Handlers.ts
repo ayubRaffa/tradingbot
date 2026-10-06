@@ -20,7 +20,7 @@ function processBinanceRawKline(res): { symbol: string, klineData?: OHLCT, } | n
   try {
 
     if (!k.c) {
-      traderBoy().send(`k missing,${symbol} ${k?.toString()}`)
+      traderBoy(`k missing,${symbol} ${k?.toString()}`)
       return null
     }
 
@@ -63,7 +63,7 @@ function processBybitRawKline(res): { symbol: string, klineData: OHLCT } | null 
 
 
     if (!kline.close && !kline[4] || (!kline.high && !kline.h && !kline[2])) {
-      traderBoy().send(`kline missing,${symbol} ${kline?.toString()}`)
+      traderBoy(`kline missing,${symbol} ${kline?.toString()}`)
       return null
     }
 
@@ -105,7 +105,8 @@ function processMexcRawKline(res): { symbol: string, klineData: OHLCT } | null {
 
 
 export function onBinanceClosedImCandle(candleImRes) {
-
+  const exchange = "bn"
+const intervals = BOT_CONFIG.INTERVALS.BN
   try {
     const candleIm = processBinanceRawKline(candleImRes)
 
@@ -113,22 +114,22 @@ export function onBinanceClosedImCandle(candleImRes) {
 
 
     // Im candle itself
-    processCandle(candleIm.symbol, "bn", candleIm.klineData, BOT_CONFIG.BINANCE_INTERVALS[0])
+    processCandle(candleIm.symbol, exchange, candleIm.klineData, intervals[0])
 
 
     // drive higher timeFrames
-    for (const tf of BOT_CONFIG.BINANCE_INTERVALS) {
-      if (tf === BOT_CONFIG.BINANCE_INTERVALS[0]) continue;
+    for (const tf of intervals) {
+      if (tf === intervals[0]) continue;
       const minutes = IntervalToMinutes(tf)
       if (!isTimeFrameClosed(candleIm.klineData.t, minutes)) continue;
-      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.BINANCE_INTERVALS[0])
-      const StoreIm = assetStore.get(createKey(candleIm.symbol, "bn", BOT_CONFIG.BINANCE_INTERVALS[0]))
+      const CandlesCount = minutes / IntervalToMinutes(intervals[0])
+      const StoreIm = assetStore.get(createKey(candleIm.symbol, exchange, intervals[0]))
       if (StoreIm.length < CandlesCount) continue;
 
       const slice = StoreIm.slice(-CandlesCount);
       const tfCandle = aggregate(slice.map((e) => e.k));
 
-      processCandle(candleIm.symbol, "mx", tfCandle, tf)
+      processCandle(candleIm.symbol, exchange, tfCandle, tf)
 
     }
 
@@ -138,6 +139,8 @@ export function onBinanceClosedImCandle(candleImRes) {
   }
 }
 export function onBybitClosedImCandle(candleImRes) {
+  const exchange = "by"
+  const intervals = BOT_CONFIG.INTERVALS.BY
 
   try {
     const candleIm = processBybitRawKline(candleImRes)
@@ -145,22 +148,22 @@ export function onBybitClosedImCandle(candleImRes) {
     if (!candleIm) return;
 
     // Im candle itself
-    processCandle(candleIm.symbol, "by", candleIm.klineData, BOT_CONFIG.BYBIT_INTERVALS[0])
+    processCandle(candleIm.symbol, exchange, candleIm.klineData, intervals[0])
 
 
     // drive higher timeFrames
-    for (const tf of BOT_CONFIG.BYBIT_INTERVALS) {
-      if (tf === BOT_CONFIG.BYBIT_INTERVALS[0]) continue;
+    for (const tf of intervals) {
+      if (tf === intervals[0]) continue;
       const minutes = IntervalToMinutes(tf)
       if (!isTimeFrameClosed(candleIm.klineData.t, minutes)) continue;
-      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.BYBIT_INTERVALS[0])
-      const StoreIm = assetStore.get(createKey(candleIm.symbol, "by", BOT_CONFIG.BYBIT_INTERVALS[0]))
+      const CandlesCount = minutes / IntervalToMinutes(intervals[0])
+      const StoreIm = assetStore.get(createKey(candleIm.symbol, exchange, intervals[0]))
       if (StoreIm.length < CandlesCount) continue;
 
       const slice = StoreIm.slice(-CandlesCount);
       const tfCandle = aggregate(slice.map((e) => e.k));
 
-      processCandle(candleIm.symbol, "mx", tfCandle, tf)
+      processCandle(candleIm.symbol, exchange, tfCandle, tf)
 
     }
 
@@ -170,6 +173,8 @@ export function onBybitClosedImCandle(candleImRes) {
   }
 }
 export function onMexcClosedImCandle(candleImRes) {
+  const exchange = "mx"
+  const intervals = BOT_CONFIG.INTERVALS.MX
 
   try {
     const candleIm = processMexcRawKline(candleImRes)
@@ -177,22 +182,22 @@ export function onMexcClosedImCandle(candleImRes) {
     if (!candleIm) return;
 
     // Im candle itself
-    processCandle(candleIm.symbol, "mx", candleIm.klineData, BOT_CONFIG.Mexc_INTERVALS[0])
+    processCandle(candleIm.symbol, exchange, candleIm.klineData, intervals[0])
 
 
     // drive higher timeFrames
-    for (const tf of BOT_CONFIG.Mexc_INTERVALS) {
-      if (tf === BOT_CONFIG.Mexc_INTERVALS[0]) continue;
+    for (const tf of intervals) {
+      if (tf === intervals[0]) continue;
       const minutes = IntervalToMinutes(tf)
       if (!isTimeFrameClosed(candleIm.klineData.t, minutes)) continue;
-      const CandlesCount = minutes / IntervalToMinutes(BOT_CONFIG.Mexc_INTERVALS[0])
-      const StoreIm = assetStore.get(createKey(candleIm.symbol, "mx", BOT_CONFIG.Mexc_INTERVALS[0]))
+      const CandlesCount = minutes / IntervalToMinutes(intervals[0])
+      const StoreIm = assetStore.get(createKey(candleIm.symbol, exchange, intervals[0]))
       if (StoreIm.length < CandlesCount) continue;
 
       const slice = StoreIm.slice(-CandlesCount);
       const tfCandle = aggregate(slice.map((e) => e.k));
 
-      processCandle(candleIm.symbol, "mx", tfCandle, tf)
+      processCandle(candleIm.symbol, exchange, tfCandle, tf)
 
     }
 

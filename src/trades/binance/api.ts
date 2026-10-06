@@ -49,7 +49,7 @@ export const wsEventHandlers = {
             }
             onBinanceClosedImCandle(res);
             // if (res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]) {
-            //     await traderBoy().send('res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]')
+            //     await traderBoy('res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]')
             //     process.exit()
             // }
         }
@@ -101,7 +101,7 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
 // });
 export async function filterBinanceSymbols() {
 
-    const minVolume = BOT_CONFIG.MINIMUM_VOLUME
+    const minVolume = BOT_CONFIG.MINIMUM_VOLUME.BN
     try {
         console.info(`Fetching symbols with volume > $${minVolume.toLocaleString()}...`);
 
@@ -171,7 +171,7 @@ export async function loadBinanceCoinsInstruments() {
         })
     } catch (error) {
         console.log("🚀 ~ loadCoinsInstruments ~ error:", error)
-        await traderBoy().send(`error at loadCoinsInstruments ${error}`)
+        await traderBoy(`error at loadCoinsInstruments ${error}`)
         process.exit(1)
     }
 }
@@ -212,7 +212,7 @@ export async function GetBinanceKlineHistory(
 
             const limit = options?.limit
                 ? options.limit + 2
-                : options.interval === BOT_CONFIG.BINANCE_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
+                : options.interval === BOT_CONFIG.INTERVALS.BN[0] ? BOT_CONFIG.LIMIT_HISTORY + 2 : BOT_CONFIG.MAX_INDICATOR_PERIOD + 2
 
 
             const response = await restClient.getKlines({
@@ -233,7 +233,7 @@ export async function GetBinanceKlineHistory(
 
                 if (!options?.UnConfirmed) response?.pop()
 
-                const key = createKey(symbol, "bn",options.interval, options?.tag)
+                const key = createKey(symbol, "bn", options.interval, options?.tag)
 
                 if (options?.debug)
                     console.log("🚀 ~ f ~ response:", response?.length, key)

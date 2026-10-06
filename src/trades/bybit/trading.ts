@@ -13,7 +13,7 @@ import { CalculateSL_TP } from "trades/sl_tp";
 export const TRADES_STATS = new Map<string, TradeValues>()
 
 export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
-  traderBoy().send(`
+  traderBoy(`
       filled ${key} at ${lastPrice}
       size ${state.size}
       ${state.strategyInfo.s}_${state.strategyInfo.r}`)
@@ -27,7 +27,7 @@ export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
 
   if (!SL || !TP) {
     trade(key).update({ orderStatus: "Untriggered" })
-    traderBoy().send(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
+    traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
     return
   }
 
@@ -85,7 +85,7 @@ export const trade = (key: string) => {
 
         const coin = assetStore.get(key)
         if (!coin) {
-          traderBoy().send(`coin not found ${key}: ${coin}`);
+          traderBoy(`coin not found ${key}: ${coin}`);
           return
         }
 
@@ -119,7 +119,7 @@ export const trade = (key: string) => {
         if (!order) {
           return trade(key).Kill({ exitReason: "buy order error" })
         }
-        traderBoy().send(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
+        traderBoy(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
 
 
 
@@ -145,7 +145,7 @@ export const trade = (key: string) => {
       },
       update: (values: TradeValues) => {
         if (!tradeState) {
-          traderBoy().send(`no trade for this key: ${key} `)
+          traderBoy(`no trade for this key: ${key} `)
           return
         }
 
@@ -192,16 +192,16 @@ export const trade = (key: string) => {
             qty: tradeState.sellingQty
           })
           if (order)
-            traderBoy().send(`coin sold : ${reason}`)
+            traderBoy(`coin sold : ${reason}`)
         } else {
-          traderBoy().send(`trade canceled : ${reason} `);
+          traderBoy(`trade canceled : ${reason} `);
         }
 
         TRADES_STATS.delete(key);
       }
     }
   } catch (error) {
-    traderBoy().send(`trade error: ${JSON.stringify(error)}`);
+    traderBoy(`trade error: ${JSON.stringify(error)}`);
 
   }
 }

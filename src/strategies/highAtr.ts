@@ -73,19 +73,19 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
     //     return { s: "med_high_<120", r: "0,0,entry", m: lastHistory }
 
     // } else
-    if (minutes < 720) {
-      if (
-        (highC - highO) > (medC - medO) &&
-        (medC - medO) / medO > .25
-      )
-        return { s: "med_high", r: "15,15,atr", p: 24, m: lastHistory }
-
-    } else {
+    if (minutes > 240) {
       if (
         (medC - medO) / medO > 1 &&
         lowC - lowO / lowO < 0
       )
         return { s: "med_high_entry", r: "5,5,atr", p: 24, m: lastHistory }
+
+    } else if (minutes >= 720) {
+      if (
+        (highC - highO) > (medC - medO) &&
+        (medC - medO) / medO > .25
+      )
+        return { s: "med_high", r: "15,15,atr", p: 24, m: lastHistory }
 
     }
 
@@ -100,7 +100,7 @@ export function HighATR_Strategy(key: string, candleHistory: InstrumentsState[])
     console.log("candleHistory.reverse()[0]", candleHistory.reverse()[0])
     console.log("candleHistory.reverse()[1]", candleHistory.reverse()[1])
     console.error('Error handling HighATR_Strategy:', error);
-    traderBoy().send(`
+    traderBoy(`
             ${key}
             error Er_Strategy: ${error}
             `)

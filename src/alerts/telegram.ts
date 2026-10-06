@@ -11,22 +11,19 @@ console.log("🚀 ~ backTesting:", backTesting)
 
 const bot = !backTesting && new TelegramBot(token, { polling: true });
 
-export function traderBoy() {
+export async function traderBoy(text: string) {
 
-  const send = async (text: string) => {
-    console.log("🚀 ~ send ~ text:", text)
-    try {
-      if (!bot?.on) return /* console.log(text) */
-      bot.on('polling_error', (error) => {//@ts-expect-error error?.code 
-        console.error('Polling error:', error?.code, error.message);
-      });
-      // console.log(text)
-      const { message_id } = await bot.sendMessage(chatId, text)
-      console.log('message_id', message_id)
-    } catch (error) {
-      console.log("🚀 ~ traderBoy ~ error:", error)
-      return null
-    }
+  console.log("🚀 ~ send ~ text:", text)
+  try {
+    if (!bot?.on) return /* console.log(text) */
+    bot.on('polling_error', (error) => {//@ts-expect-error error?.code
+      console.error('Polling error:', error?.code, error.message);
+    });
+    // console.log(text)
+    const { message_id } = await bot.sendMessage(chatId, text)
+    console.log('message_id', message_id)
+  } catch (error) {
+    console.log("🚀 ~ traderBoy ~ error:", error)
+    return null
   }
-  return { send }
 }

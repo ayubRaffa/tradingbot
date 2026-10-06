@@ -1,11 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Intervals, IntervalsBinance, OHLCT } from './types'
-import { BINANCE_INTERVALS, BOT_CONFIG, MexcWsOptions } from 'config';
-import { highVolumeBinanceSymbols } from 'trades/binance/api';
-import { highVolumeBybitSymbols } from 'trades/bybit/api';
-import { Candle } from 'node-binance-api';
-
+import { BOT_CONFIG } from 'config';
 
 
 /**
@@ -427,7 +423,7 @@ export function IntervalToMinutes(i: string): number {
 
   }[i]
 
-  return m || IntervalToMinutes(BOT_CONFIG.BINANCE_INTERVALS[0]) * +i.split('@')[0]
+  return m//todo || IntervalToMinutes(BOT_CONFIG.BINANCE_INTERVALS[0]) * +i.split('@')[0]
 
 }
 
@@ -515,7 +511,7 @@ export function KeyToLinkId(key: string, type: "buy" | "sell" | "sl" | "tp" | 'o
   const newK = key
     .replace(".", "_")
     .replace("@", "-")
-  return `${newK}_${type}_${(Date.now() / 1_000).toFixed(0)}`
+  return `${newK}_${type}_${(Date.now() / 10_000).toFixed(0)}`
 }
 export function LinkIdToKey(LinkId: string) {
   const newK = LinkId

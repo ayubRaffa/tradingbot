@@ -5,18 +5,22 @@
 export const TRADE_CONF = {
   EXCHANGE_FEE: 0.002,
   TIMEOUT_CANDLE_COUNT: 24,
-  MIN_SIZE: { binance: 5, bybit: 2, mexc: 2 },// usdt
-  MAX_SIZE: { binance: 7.5, bybit: 5, mexc: 5 },
+  MIN_SIZE: { BN: 5, BY: 2, MX: 2 },// usdt
+  MAX_SIZE: { BN: 7.5, BY: 5, MX: 5 },
 } as const
 
 export const BOT_CONFIG = {
-  MINIMUM_VOLUME: 1_000_000,
+  MINIMUM_VOLUME: {
+    BN: 2_500_000,
+    BY: 1_000_000,
+    MX: 500_000
+  },
   MAX_MONITORED_SYMBOLS: 150,
-  BYBIT_INTERVALS: ['120', '240', '360', '720' /* , 'D' */],
-  BINANCE_INTERVALS: ['2h', '4h', '6h', '12h',/* '1d' , '3d'  */],
-  Mexc_INTERVALS: ["60m", "4h", "8h", "1d"],// ["4h", "12h", "1d"],
-  // BYBIT_INTERVALS: ['3', '5', '15', '30', '60', '120'],
-  // BINANCE_INTERVALS: ['3m', '5m', '15m', '30m', '1h', '2h'],
+  INTERVALS: {
+    BN: ['2h', '4h', '6h', '12h',/* '1d' , '3d'  */],
+    BY: ['120', '240', '360', '720' /* , 'D' */],
+    MX: ["60m", "4h", "8h", "1d"]
+  },
   BACK_TEST_INTERVAL: "2h",
   LIMIT_HISTORY: 300,
   MAX_INDICATOR_PERIOD: 300,

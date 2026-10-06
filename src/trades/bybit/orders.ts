@@ -84,7 +84,7 @@ export default {
       return order.result.orderId
     } catch (error) {
       console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy().send(`error placeMarketOrder: ${error.retMsg.toString()}`)
+      traderBoy(`error placeMarketOrder: ${error.retMsg.toString()}`)
       trade(params.key).Kill({
         exitReason: `
         error place Order ${error.retMsg.toString()}
@@ -139,7 +139,7 @@ export default {
 
     } catch (error) {
       console.error('Error placeTakeProfit:', error);
-      await traderBoy().send(`error: placeTakeProfit:  ${error.retMsg},, ${params.key}`)
+      await traderBoy(`error: placeTakeProfit:  ${error.retMsg},, ${params.key}`)
     }
   },
   LimitBuy: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
@@ -173,7 +173,7 @@ export default {
 
     } catch (error) {
       console.error('Error limit buy:', error);
-      await traderBoy().send(`error: limit buy:  ${error.retMsg}`)
+      await traderBoy(`error: limit buy:  ${error.retMsg}`)
     }
   },
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
@@ -223,7 +223,7 @@ export default {
 
     } catch (error) {
       console.error(`place sl error: ${error}`);
-      await traderBoy().send(`error: placeStopLoss,  ${error.retMsg}, ${params.key}}`)
+      await traderBoy(`error: placeStopLoss,  ${error.retMsg}, ${params.key}}`)
     }
   },
   // amendOrder: async function (params: { key: string, nextSL: number }) {
@@ -242,7 +242,7 @@ export default {
   //     return order.result.orderId
   //   } catch (error) {
   //     console.error(`amend order error: ${error}`);
-  //     await traderBoy().send(`error amendOrder:   ${error.retMsg}`)
+  //     await traderBoy(`error amendOrder:   ${error.retMsg}`)
   //   }
   // },
   cancelOrder: async function (params: { key: string, OrderLinkId: string }) {
@@ -260,7 +260,7 @@ export default {
       if (!ActiveOrders.result.list?.length) return
 
       if (ActiveOrders.result.list[0].orderStatus === "PartiallyFilled")
-        traderBoy().send('PartiallyFilled: ' + params.key)
+        traderBoy('PartiallyFilled: ' + params.key)
 
 
 
@@ -274,7 +274,7 @@ export default {
       if (!order.result?.orderId) throw order
       return order.result.orderId
     } catch (error) {
-      traderBoy().send(`error cancel order: ${error?.retMsg}`)
+      traderBoy(`error cancel order: ${error?.retMsg}`)
       console.error(`cancel order error: ${error.retMsg}`);
 
     }
@@ -304,7 +304,7 @@ export default {
 
     } catch (error) {
       console.error(`exit error: ${error.retMsg}`);
-      await traderBoy().send(`error exit: ${params.key} ${JSON.stringify(error)}, ${params.key}`)
+      await traderBoy(`error exit: ${params.key} ${JSON.stringify(error)}, ${params.key}`)
       return null
     }
   }

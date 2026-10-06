@@ -57,7 +57,7 @@ export async function initializeBinancePrivateWebSocket() {
 
             else if (msg.x === "Expired") {
               console.log("🚀 ~ order Expired", msg)
-              traderBoy().send(`order Expired:
+              traderBoy(`order Expired:
               ${key}
               msg: ${JSON.stringify(msg)}`)
             }
@@ -69,7 +69,7 @@ export async function initializeBinancePrivateWebSocket() {
     });
 
   } catch (error) {
-    traderBoy().send("🚀 ~ initializeBinancePrivateWebSocket ~ error:")
+    traderBoy("🚀 ~ initializeBinancePrivateWebSocket ~ error:")
     //todo
     await PrivateConnection?.disconnect()
     PrivateConnection = null
@@ -97,7 +97,7 @@ export const getBalance = async () => {
 
   } catch (error) {
     console.error("🚀 ~ AvailableBalance ~ error:", error);
-    await traderBoy().send(`error available balance .retMsg: ${error}`);
+    await traderBoy(`error available balance .retMsg: ${error}`);
     return { AvailableBalance: 0 }
   }
 };
@@ -116,9 +116,9 @@ export async function decideSize(
 
   const { AvailableBalance, totalEquity } = await getBalance()
 
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.binance) * (1 - EXCHANGE_FEE) * (1 - .1)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BN) * (1 - EXCHANGE_FEE) * (1 - .1)
 
-  if (size <= MIN_SIZE.binance) {
+  if (size <= MIN_SIZE.BN) {
     console.log(`
     size<minSize  ${key}
       size:${size},
@@ -126,7 +126,7 @@ export async function decideSize(
       multiplier: ${multiplier}
       AvailableBalance: ${AvailableBalance}
       `)
-    traderBoy().send(`size<minSize, ${key}`);
+    traderBoy(`size<minSize, ${key}`);
     return null;
   }
 

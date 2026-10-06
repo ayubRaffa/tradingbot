@@ -55,12 +55,12 @@ export function updateHistory(
   //   }));
 
 
-  const limit = options?.backTest ?
-    MAX_INDICATOR_PERIOD :
-    options?.limit
-      ? 14
-      : getInterval(key) === BOT_CONFIG.BINANCE_INTERVALS[0] ? BOT_CONFIG.LIMIT_HISTORY - 3 : BOT_CONFIG.MAX_INDICATOR_PERIOD - 3
-
+  // const limit = options?.backTest ?
+  //   MAX_INDICATOR_PERIOD :
+  //   options?.limit
+  //     ? 14
+  //     :  getInterval(key) === BOT_CONFIG.INTERVALS.BN[0] ? BOT_CONFIG.LIMIT_HISTORY - 3 : BOT_CONFIG.MAX_INDICATOR_PERIOD - 3
+  const limit = 14
 
   if (history.length >= limit) {
     const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline

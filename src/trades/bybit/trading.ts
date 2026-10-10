@@ -8,7 +8,7 @@ import orders from "./orders";
 import { assetStore } from "candles_Process";
 import { TRADE_CONF } from "config";
 import { strategyReturn } from "types";
-import { CalculateSL_TP } from "trades/sl_tp";
+import { CalculateSL_TP } from "trades/exitStrategies";
 
 export const TRADES_STATS = new Map<string, TradeValues>()
 
@@ -16,18 +16,18 @@ export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
   traderBoy(`
       filled ${key} at ${lastPrice}
       size ${state.size}
-      ${state.strategyInfo.s}_${state.strategyInfo.r}`)
+      ${state.strategyInfo.Strategies}_${state.strategyInfo.ration}`)
 
   const { SL, TP } = CalculateSL_TP(
     key,
     lastPrice,
-    state.strategyInfo.m,
-    state.strategyInfo.r
+    state.strategyInfo.candle,
+    state.strategyInfo.ration
   )
 
   if (!SL || !TP) {
     trade(key).update({ orderStatus: "Untriggered" })
-    traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
+    traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.ration}`)
     return
   }
 
@@ -113,13 +113,13 @@ export const trade = (key: string) => {
         const order = await orders.LimitBuy({
           key,
           qty: size,
-          Price: strategyInfo.m.k.c,//closing price of the matching candle
+          Price: strategyInfo.candle.k.c,//closing price of the matching candle
           orderLinkId,
         });
         if (!order) {
           return trade(key).Kill({ exitReason: "buy order error" })
         }
-        traderBoy(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
+        traderBoy(`limit was set ${key}, price: ${strategyInfo.candle.k.c}, qty: ${size}`)
 
 
 
@@ -134,7 +134,7 @@ export const trade = (key: string) => {
 
         }, 5 * 60 * 1000 + 2500);
 
-        const TimeoutPeriod = (strategyInfo.p || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+        const TimeoutPeriod = (strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
         t = setTimeout(() => {
           // if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
@@ -187,7 +187,7 @@ export const trade = (key: string) => {
 
         if (options.exitTrade) {
 
-          const order = orders.exit({
+          const order = await orders.exit({
             key,
             qty: tradeState.sellingQty
           })
@@ -206,7 +206,10 @@ export const trade = (key: string) => {
   }
 }
 
+export async function ExitTrade(key: string, reason: string) {
+  await trade(key).Kill({ exitTrade: true, exitReason: reason })
 
+}
 export async function TradeAtBybit(
   key: string,
   strategyInfo: strategyReturn

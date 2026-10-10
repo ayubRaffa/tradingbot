@@ -4,7 +4,7 @@ import orders from "./orders";
 // import { handleBinanceOrderBook } from "Handlers";
 import { BOT_CONFIG, TRADE_CONF } from "config";
 import { strategyReturn } from "types";
-import { CalculateSL_TP } from "trades/sl_tp";
+import { CalculateSL_TP } from "trades/exitStrategies";
 import { TradeValues } from "./types";
 import { assetStore } from "candles_Process";
 import { decideSize } from "./risk-manager";
@@ -37,19 +37,19 @@ export async function handleBinanceTickers(res) {
     traderBoy(`
       filled ${key} at ${lastPrice}
       size ${state.size}
-      ${state.strategyInfo.s}_${state.strategyInfo.r}`)
+      ${state.strategyInfo.Strategies}_${state.strategyInfo.ration}`)
 
 
     const { SL, TP } = CalculateSL_TP(
       key,
       lastPrice,
-      state.strategyInfo.m,
-      state.strategyInfo.r
+      state.strategyInfo.candle,
+      state.strategyInfo.ration
     )
 
     if (!SL || !TP) {
       trade(key).update({ orderStatus: "Untriggered" })
-      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
+      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.ration}`)
       return
     }
 
@@ -116,7 +116,7 @@ export async function handleBinanceTickers(res) {
     }
 
 
-    const TimeoutPeriod = (state.strategyInfo.p || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+    const TimeoutPeriod = (state.strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
     if (
       state.createTime + TimeoutPeriod < Date.now()
@@ -190,13 +190,13 @@ export const trade = (key: string) => {
           key,
           qty: size,
           clientOrderId,
-          price: strategyInfo.m.k.c,//closing price of the matching candle
+          price: strategyInfo.candle.k.c,//closing price of the matching candle
         });
 
         if (!order) {
           return trade(key).Kill({ exitReason: "buy order error" })
         }
-        traderBoy(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
+        traderBoy(`limit was set ${key}, price: ${strategyInfo.candle.k.c}, qty: ${size}`)
 
         if (interval !== BOT_CONFIG.INTERVALS.BN[0])
           subscribeToKlinesBinance([symbol], interval)
@@ -249,7 +249,7 @@ export const trade = (key: string) => {
 
         if (options.exitTrade) {
 
-          const order = orders.exit({
+          const order = await orders.exit({
             key,
             qty: tradeState.sellingQty
           })
@@ -273,18 +273,9 @@ export const trade = (key: string) => {
   }
 }
 
-export async function killAllTrades() {
-  //todo sell all assets
-  traderBoy('killing all trades ...')
-  // Array.from(TRADES_STATS.entries()).forEach(([k, c]) => {
-  //   if (c.orderStatus === "Untriggered") {
-  //     orders.exit({
-  //       symbol: getSymbol(k),
-  //       qty: c.sellingQty
-  //     })
-  //   }
-  // }
-  // )
+export async function ExitTrade(key: string, reason: string) {
+  await trade(key).Kill({ exitTrade: true, exitReason: reason })
+
 }
 export async function TradeAtBinance(
   key: string,

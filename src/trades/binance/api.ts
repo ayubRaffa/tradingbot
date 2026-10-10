@@ -2,7 +2,7 @@
  * API client for binance Kline data
  */
 
-import { createKey, createRateLimitedRunner, IntervalToMinutes } from '../../utils';
+import { addObjectToFile, createKey, createRateLimitedRunner, IntervalToMinutes } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
 import { onBinanceClosedImCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
@@ -22,7 +22,7 @@ export let BinanceInstruments: Record<string, {
 }>
 
 export let monitoredBinanceSymbols: string[] = [];
-export let highVolumeBinanceSymbols: string[] = [];
+// export let highVolumeBinanceSymbols: string[] = [];
 // export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 
 let wsClient: WebsocketClient = null
@@ -123,13 +123,13 @@ export async function filterBinanceSymbols() {
             }))
             .sort((a, b) => b.quoteVolume - a.quoteVolume) // Sort by volume descending
 
-        highVolumeBinanceSymbols = symbolData
-            .filter(ticker => {
-                return ticker.quoteVolume >= minVolume
-                    && ticker.lastPrice
-                    && !blacklist.includes(ticker.symbol);
-            })
-            .map(e => e.symbol)
+        // highVolumeBinanceSymbols = symbolData
+        //     .filter(ticker => {
+        //         return ticker.quoteVolume >= minVolume
+        //             && ticker.lastPrice
+        //             && !blacklist.includes(ticker.symbol);
+        //     })
+        //     .map(e => e.symbol)
 
 
 
@@ -144,7 +144,7 @@ export async function filterBinanceSymbols() {
             .map(e => e.symbol)
 
         console.log("🚀 ~ getSymbols ~ monitoredBinanceSymbols:", monitoredBinanceSymbols.length)
-        // await addObjectToFile( "binance_sym", monitoredBinanceSymbols)
+        // await addObjectToFile( "bns", monitoredBinanceSymbols)
 
     } catch (error) {
         console.log("🚀 ~ getSymbols ~ error:", error)
@@ -159,6 +159,7 @@ export async function loadBinanceCoinsInstruments() {
         monitoredBinanceSymbols = symbols
             .filter((s) => s.status === "TRADING" && s.quoteAsset === "USDT")
             .map((s) => s.symbol);
+
         BinanceInstruments = {}
         symbols.map((e) => {
             BinanceInstruments[e.symbol] = {

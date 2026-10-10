@@ -1,11 +1,18 @@
 import { traderBoy } from "alerts/telegram";
 import { InstrumentsState, OHLC } from "types";
+import { getKeySections } from "utils";
+import { trade } from "./binance/trading";
+
+
+
 
 export function CalculateSL_TP(
+
   key: string,
   entry: number,
   matchingCandle: InstrumentsState,
   sl_tpRatioString: string,
+
 ) {
 
   if (!sl_tpRatioString) {
@@ -66,5 +73,7 @@ export function CalculateSL_TP(
     SL,
   };
 }
+
+
 
 

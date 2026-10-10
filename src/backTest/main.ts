@@ -1,13 +1,14 @@
 import { InstrumentsState, Intervals, IntervalsBinance, Strategies } from "types";
 import { addObjectToFile, combineValues, IntervalToMinutes, ReadJsonFile } from "utils";
-import { StrategiesV2, tradeCount } from "./strategies";
+import { ExitStrategiesV2, StrategiesV2, tradeCount } from "./strategies";
 import { BOT_CONFIG } from "config";
 import { assetStore, updateHistory } from "candles_Process";
 import { GetBinanceKlineHistoryForTest, GetKlineHistoryForTest } from "./klineHistory";
+import { filterBinanceSymbols, loadBinanceCoinsInstruments } from "trades/binance/api";
 
 const { BACK_TEST_INTERVAL, MAX_INDICATOR_PERIOD } = BOT_CONFIG
 export const Candidates: { str: Strategies["name"], symbol: string, pch?: number }[] = []
-const baseDate = 1787530304416
+const baseDate = 1791556230369
 const historyLength = 3000
 const nextBackTestPeriod = (interval: Intervals | IntervalsBinance, next: number = 0) => baseDate - historyLength * IntervalToMinutes(interval) * 60 * 1000 * next
 
@@ -18,7 +19,7 @@ type r = Record<string, { s: string, count?: { tp: number, sl: number, a: number
 
 const ResultsState = new Map<string, r>()
 
-let entries: [string, InstrumentsState[]][] = null
+export let entries: [string, InstrumentsState[]][] = null
 
 const lengthForTest = historyLength - MAX_INDICATOR_PERIOD
 
@@ -27,7 +28,7 @@ export let monitoredSymbols: string[] = [];
 
 console.log('🚀 Starting back Monitor...\n');
 
-async function getSymbols(key: "symbols" | "binance_sym", minimal?: boolean) {
+async function getSymbols(key: "symbols" | "bns", minimal?: boolean) {
     const symbols = await ReadJsonFile(key) as string[]
     monitoredSymbols = minimal ? symbols.slice(0, 25) : symbols
     console.log("🚀 ~ getSymbols ~ monitoredSymbols:", monitoredSymbols)
@@ -43,7 +44,7 @@ async function fetchHistory(page: number, minimal: boolean, exchange: "bn" | "by
 
         // fetch history candles
         if (exchange === "bn") {
-            await getSymbols("binance_sym", minimal);
+            await getSymbols("bns", minimal);
             await GetBinanceKlineHistoryForTest(
                 BACK_TEST_INTERVAL as IntervalsBinance,
                 monitoredSymbols,
@@ -98,8 +99,13 @@ async function startBackTesting(nextMin: number, slice: string) {
     }
     const subjectIndexStart = -lengthForTest + nextMin
 
-    if (subjectIndexStart < -300 && subjectIndexStart > -2900) {
-
+    if (subjectIndexStart < -300 && subjectIndexStart > -2950) {
+        // entries.sort((a, b) => {
+        //     if (a[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`) return -1;
+        //     if (b[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`) return 1;
+        //     return 0;
+        // });
+        // console.log(entries[entries.length - 1][0])
         for (const [key, c] of entries) {
 
             const subject = c.slice(0, subjectIndexStart)
@@ -114,20 +120,21 @@ async function startBackTesting(nextMin: number, slice: string) {
                     Candidates.push({ str: e, symbol })
                 });
         }
+        // if (Candidates.slice(0).find((e) => e.symbol === "BTCUSDT"))
 
         if (Candidates.length) {
             Candidates.map(c => {
                 computeResults(c, subjectIndexStart, {
-                    p: 18,
-                    base: "entry",
-                    TP: 3,
-                    SL: 3
+                    p: 40,
+                    base: "mean",
+                    TP: 1,
+                    SL: 1
                 })
                 computeResults(c, subjectIndexStart, {
-                    p: 9,
-                    base: "entry",
-                    TP: 3,
-                    SL: 3
+                    p: 30,
+                    base: "mean",
+                    TP: 0,
+                    SL: 0
                 })
             })
         }
@@ -143,7 +150,7 @@ async function startBackTesting(nextMin: number, slice: string) {
 const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart: number, params: {
     SL: number,
     TP: number,
-    base: "entry" | "atr" | "pch",
+    base: "entry" | "atr" | "pch" | "mean",
     p: number
 
 }) => {
@@ -198,19 +205,38 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     let exitCandle: InstrumentsState;
 
-    slice.some((e, i) => {
-        if (
+    if (params.base === "mean")
+        slice.some((e, i) => {
+            const result = ExitStrategiesV2(candidate.symbol, e.k.t)
+            if (
+                result === "sell"
+                /*       (e.k.h >= entry + xTp)
+                  ||
+                  (e.k.l <= entry - xPercent)
+       */
+            ) {
+                exitCandle = e
+                return true
+            } else if (
+                result === "forget"
 
-            (e.k.h >= entry + xTp)
-            ||
-            (e.k.l <= entry - xPercent)
+            )
+                return true
 
-        ) {
-            exitCandle = e
-            return true
-        }
-    })
+        })
+    else
+        slice.some((e, i) => {
+            if (
+                (e.k.h >= entry + xTp)
+                ||
+                (e.k.l <= entry - xPercent)
 
+            ) {
+                exitCandle = e
+                return true
+            }
+
+        })
 
     if (!exitCandle) {
         // results[candidate.str].none++
@@ -228,23 +254,35 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
     } else
-        if (exitCandle.k.h >= entry + xTp
-            && exitCandle.k.l <= entry - xPercent) {
-            results[candidate.str].Both++
-
-        } else
-            if (exitCandle.k.l <= entry - xPercent) {
+        if (params.base === "mean") {
+            if (exitCandle.k.c <= entry) {
                 // console.log(candidate.symbol)
-                results[candidate.str].SL = results[candidate.str].SL + (xPercent) / entry
+                results[candidate.str].SL = results[candidate.str].SL + (entry - exitCandle.k.c) / entry
                 results[candidate.str].count.sl++
-            } else if (exitCandle.k.h >= entry + xTp) {
+            } else if (exitCandle.k.c > entry) {
 
-                results[candidate.str].BE = results[candidate.str].BE + (xTp) / entry
+                results[candidate.str].BE = results[candidate.str].BE + (exitCandle.k.c - entry) / entry
                 results[candidate.str].count.tp++
-
-            } else {
-                results[candidate.str].none.none++
             }
+        } else {
+            if (exitCandle.k.h >= entry + xTp
+                && exitCandle.k.l <= entry - xPercent) {
+                results[candidate.str].Both++
+
+            } else
+                if (exitCandle.k.l <= entry - xPercent) {
+                    // console.log(candidate.symbol)
+                    results[candidate.str].SL = results[candidate.str].SL + (xPercent) / entry
+                    results[candidate.str].count.sl++
+                } else if (exitCandle.k.h >= entry + xTp) {
+
+                    results[candidate.str].BE = results[candidate.str].BE + (xTp) / entry
+                    results[candidate.str].count.tp++
+
+                } else {
+                    results[candidate.str].none.none++
+                }
+        }
 
 }
 
@@ -252,7 +290,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    const pages = 4
+    const pages = 2
     const minimal = false
     const plus = false
     const binance = (/h|d|m/).test(BOT_CONFIG.BACK_TEST_INTERVAL)

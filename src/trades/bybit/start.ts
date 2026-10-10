@@ -2,7 +2,7 @@
 * Main application file for Kline-based breakout detection
 */
 
-import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments, highVolumeBybitSymbols, } from './api';
+import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments,  } from './api';
 import { getSymbols } from './api';
 import { traderBoy } from '../../alerts/telegram';
 import { BOT_CONFIG } from 'config';
@@ -43,7 +43,7 @@ export async function startMonitoringBybit(): Promise<void> {
 
     subscribeToKlines(monitoredBybitSymbols, BOT_CONFIG.INTERVALS.BY[0]);
 
-    console.log("🚀 ~ highVolumeBybitSymbols :", highVolumeBybitSymbols.length)
+    // console.log("🚀 ~ highVolumeBybitSymbols :", highVolumeBybitSymbols.length)
 
 
 

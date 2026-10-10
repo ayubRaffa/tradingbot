@@ -3,9 +3,8 @@
 */
 
 import { BOT_CONFIG } from '../../config';
-import { closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBinanceSymbols, subscribeToKlinesBinance, GetBinanceKlineHistory, loadBinanceCoinsInstruments, filterBinanceSymbols, highVolumeBinanceSymbols, } from './api';
+import { closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBinanceSymbols, subscribeToKlinesBinance, GetBinanceKlineHistory, loadBinanceCoinsInstruments, filterBinanceSymbols, } from './api';
 import { traderBoy } from '../../alerts/telegram';
-import { killAllTrades } from './trading';
 import { initializeBinancePrivateWebSocket } from './risk-manager';
 
 // const ENV_NODE = process.env.ENV_NODE
@@ -53,7 +52,6 @@ export async function startMonitoringBinance(): Promise<void> {
 
     subscribeToKlinesBinance(monitoredBinanceSymbols, BOT_CONFIG.INTERVALS.BN[0]);
 
-    console.log("🚀 ~ highVolumeBinanceSymbols :", highVolumeBinanceSymbols.length)
 
 
 
@@ -66,7 +64,7 @@ export async function startMonitoringBinance(): Promise<void> {
       // isMonitoring = false;
       closeWebSocket();
 
-      await killAllTrades()
+      // await killAllTrades()
 
       console.log('\n🛑 Monitoring stopped');
       process.exit(0);

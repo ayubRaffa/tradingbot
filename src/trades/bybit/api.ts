@@ -15,7 +15,7 @@ import { PrivateWsClient } from './risk-manager';
 export let BybitInstruments: Record<string, { quotePrecision: number, tickSize: number, basePrecision: number, maxOrderQty: number, minOrderQty: number, minOrderAmt: number, maxOrderAmt: number }>
 
 export let monitoredBybitSymbols: string[] = [];
-export let highVolumeBybitSymbols: string[] = [];
+// export let highVolumeBybitSymbols: string[] = [];
 // export function updateMonitoredSymbol(newList: string[]) { monitoredSymbols = newList }
 
 
@@ -77,7 +77,7 @@ export function initializeWebSocket(eventHandlers: { [key: string]: (...args: un
     return wsClient;
 }
 
-export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
+export async function getSymbols(key?: "symbols" | "bns", backTesting?: boolean, minimal?: boolean): Promise<TickerData[]> {
     if (backTesting) {
         const symbols = await ReadJsonFile(key) as string[]
         monitoredBybitSymbols = minimal ? symbols.slice(0, 50) : symbols
@@ -110,13 +110,13 @@ export async function getSymbols(key?: "symbols" | "binance_sym", backTesting?: 
             .sort((a, b) => b.turnover24h - a.turnover24h) // Sort by volume descending
 
 
-        highVolumeBybitSymbols = symbolData
-            .filter(ticker => {
-                return ticker.turnover24h >= minVolume
-                    && ticker.lastPrice
-                    && !stableCoins.includes(ticker.symbol);
-            })
-            .map(e => e.symbol)
+        // highVolumeBybitSymbols = symbolData
+        //     .filter(ticker => {
+        //         return ticker.turnover24h >= minVolume
+        //             && ticker.lastPrice
+        //             && !stableCoins.includes(ticker.symbol);
+        //     })
+        //     .map(e => e.symbol)
 
 
         monitoredBybitSymbols = symbolData

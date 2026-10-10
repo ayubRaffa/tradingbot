@@ -17,7 +17,7 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
 
     const minutes = IntervalToMinutes(interval)
 
-
+    if (minutes <= 60) return null
 
     // const Ks = candleHistory.map((e) => e.k)
 
@@ -69,23 +69,33 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
         .slice(-20 * multi, -3 * multi - 1)
         .find((e) => e.inds.atr * f(multi) > (lowO - lowC))
     ) {
-      return { s: f(multi).toString(), r: "0,0,", p: 3 * multi, m: lastHistory }
+      return {
+        Strategies: f(multi).toString(),
+        ration: "0,0,",
+        periods: 3 * multi,
+        candle: lastHistory,
+        exitStrategy: "sl/tp"
+      }
     }
 
 
     if (
       lowO > lowC &&
       !candleHistory.slice(-20 * multi, -3 * multi - 1)
-        .find((e) => e.inds?.atr * 5 > (lowO - lowC))
+        .find((e) => e.inds.atr * 5 > (lowO - lowC))
       &&
       medL > lowC
     ) {
       const sum = sumGroups(Ks, Math.min(18, 2 * multi))
       const rsi = calculateRSI(sum.map((e) => e.c))
       if (rsi < 25) {
-        return { s: `${f(multi)} + Rsi`, r: "0,0,", p: 3 * multi, m: lastHistory }
-
-
+        return {
+          Strategies: `${f(multi)} + Rsi`,
+          ration: "0,0,",
+          periods: 3 * multi,
+          candle: lastHistory,
+          exitStrategy: "sl/tp"
+        }
       }
     }
 

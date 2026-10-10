@@ -8,7 +8,13 @@ export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" 
 export interface Strategies {
   name: string
 }
-export interface strategyReturn { s: Strategies["name"], r: string, m: InstrumentsState, p?: number }
+export interface strategyReturn {
+  Strategies: Strategies["name"],
+  ration: string,
+  candle: InstrumentsState,
+  periods?: number,
+  exitStrategy: "reversion" | "sl/tp"
+}
 
 export interface OHLC {
   o: number

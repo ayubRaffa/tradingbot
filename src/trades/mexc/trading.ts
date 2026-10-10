@@ -2,7 +2,7 @@ import { traderBoy } from "alerts/telegram"
 import { assetStore } from "candles_Process"
 import { BOT_CONFIG, TRADE_CONF } from "config"
 import { TradeValues } from "trades/binance/types"
-import { CalculateSL_TP } from "trades/sl_tp"
+import { CalculateSL_TP } from "trades/exitStrategies"
 import { strategyReturn } from "types"
 import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId, MexcWsIntervals } from "utils"
 import { decideSize } from "./risk-manager"
@@ -35,7 +35,7 @@ export async function handleMexcTickers(res) {
     traderBoy(`
       filled ${key} at ${lastPrice}
       size ${state.size}
-      ${state.strategyInfo.s}_${state.strategyInfo.r}`)
+      ${state.strategyInfo.Strategies}_${state.strategyInfo.ration}`)
 
 
 
@@ -43,13 +43,13 @@ export async function handleMexcTickers(res) {
     const { SL, TP } = CalculateSL_TP(
       key,
       lastPrice,
-      state.strategyInfo.m,
-      state.strategyInfo.r
+      state.strategyInfo.candle,
+      state.strategyInfo.ration
     )
 
     if (!SL || !TP) {
       trade(key).update({ orderStatus: "Untriggered" })
-      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.r}`)
+      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.ration}`)
       return
     }
 
@@ -112,7 +112,7 @@ export async function handleMexcTickers(res) {
         })
       }
 
-    const TimeoutPeriod = (state.strategyInfo.p || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+    const TimeoutPeriod = (state.strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
     if (
       state.createTime + TimeoutPeriod < Date.now()
@@ -184,7 +184,7 @@ export const trade = (key: string) => {
         const order = await orders.placeLimitOrder({
           key,
           qty: size,
-          price: strategyInfo.m.k.c,//closing price of the matching candle
+          price: strategyInfo.candle.k.c,//closing price of the matching candle
           clientOrderId: orderLinkId,
         });
 
@@ -192,7 +192,7 @@ export const trade = (key: string) => {
           return trade(key).Kill({ exitReason: "buy order error" })
         }
 
-        traderBoy(`limit was set ${key}, price: ${strategyInfo.m.k.c}, qty: ${size}`)
+        traderBoy(`limit was set ${key}, price: ${strategyInfo.candle.k.c}, qty: ${size}`)
 
 
         if (interval !== BOT_CONFIG.INTERVALS.MX[0])
@@ -206,7 +206,7 @@ export const trade = (key: string) => {
 
         }, 5 * 60 * 1000 + 5000);
 
-        const TimeoutPeriod = (strategyInfo.p || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+        const TimeoutPeriod = (strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
         t = setTimeout(() => {
           // if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
@@ -258,7 +258,7 @@ export const trade = (key: string) => {
 
         if (options.exitTrade) {
 
-          const order = orders.exit({
+          const order = await orders.exit({
             key,
             qty: tradeState.sellingQty
           })
@@ -277,6 +277,10 @@ export const trade = (key: string) => {
   }
 }
 
+export async function ExitTrade(key: string, reason: string) {
+  await trade(key).Kill({ exitTrade: true, exitReason: reason })
+
+}
 
 export async function TradeAtMexc(
   key: string,

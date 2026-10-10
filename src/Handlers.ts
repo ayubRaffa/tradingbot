@@ -2,12 +2,12 @@
 import { AnalyzeKline } from "./kline_processor";
 import { aggregate, createKey, IntervalToMinutes, isTimeFrameClosed, resetTimeout } from "./utils";
 import { traderBoy } from "./alerts/telegram";
-import { OHLCT } from "types";
+import { OHLCT, exchanges } from "types";
 import { assetStore, updateHistory } from "candles_Process";
 import { BOT_CONFIG } from "config";
 
 
-const is = []
+const streamedSymbolsKeys: string[] = []
 
 function processBinanceRawKline(res): { symbol: string, klineData?: OHLCT, } | null {
   if (!res.k.x) return null
@@ -106,7 +106,7 @@ function processMexcRawKline(res): { symbol: string, klineData: OHLCT } | null {
 
 export function onBinanceClosedImCandle(candleImRes) {
   const exchange = "bn"
-const intervals = BOT_CONFIG.INTERVALS.BN
+  const intervals = BOT_CONFIG.INTERVALS.BN
   try {
     const candleIm = processBinanceRawKline(candleImRes)
 
@@ -114,7 +114,8 @@ const intervals = BOT_CONFIG.INTERVALS.BN
 
 
     // Im candle itself
-    processCandle(candleIm.symbol, exchange, candleIm.klineData, intervals[0])
+    const key = createKey(candleIm.symbol, exchange, intervals[0])
+    processCandle(key, candleIm.klineData)
 
 
     // drive higher timeFrames
@@ -128,8 +129,9 @@ const intervals = BOT_CONFIG.INTERVALS.BN
 
       const slice = StoreIm.slice(-CandlesCount);
       const tfCandle = aggregate(slice.map((e) => e.k));
+      const key = createKey(candleIm.symbol, exchange, tf)
 
-      processCandle(candleIm.symbol, exchange, tfCandle, tf)
+      processCandle(key, tfCandle)
 
     }
 
@@ -148,7 +150,8 @@ export function onBybitClosedImCandle(candleImRes) {
     if (!candleIm) return;
 
     // Im candle itself
-    processCandle(candleIm.symbol, exchange, candleIm.klineData, intervals[0])
+    const IKey = createKey(candleIm.symbol, exchange, intervals[0])
+    processCandle(IKey, candleIm.klineData,)
 
 
     // drive higher timeFrames
@@ -162,8 +165,9 @@ export function onBybitClosedImCandle(candleImRes) {
 
       const slice = StoreIm.slice(-CandlesCount);
       const tfCandle = aggregate(slice.map((e) => e.k));
+      const key = createKey(candleIm.symbol, exchange, tf)
 
-      processCandle(candleIm.symbol, exchange, tfCandle, tf)
+      processCandle(key, tfCandle)
 
     }
 
@@ -182,7 +186,8 @@ export function onMexcClosedImCandle(candleImRes) {
     if (!candleIm) return;
 
     // Im candle itself
-    processCandle(candleIm.symbol, exchange, candleIm.klineData, intervals[0])
+    const IKey = createKey(candleIm.symbol, exchange, intervals[0])
+    processCandle(IKey, candleIm.klineData)
 
 
     // drive higher timeFrames
@@ -196,9 +201,9 @@ export function onMexcClosedImCandle(candleImRes) {
 
       const slice = StoreIm.slice(-CandlesCount);
       const tfCandle = aggregate(slice.map((e) => e.k));
+      const key = createKey(candleIm.symbol, exchange, tf)
 
-      processCandle(candleIm.symbol, exchange, tfCandle, tf)
-
+      processCandle(key, tfCandle)
     }
 
 
@@ -206,16 +211,16 @@ export function onMexcClosedImCandle(candleImRes) {
     console.log("error at onClosed1mCandle", error)
   }
 }
-export async function processCandle(symbol: string, exchange: "bn" | "by" | "mx", kline: OHLCT, closedInterval: string) {
+export async function processCandle(key: string, kline: OHLCT) {
 
 
-  updateHistory(createKey(symbol, exchange, closedInterval), kline)
+  updateHistory(key, kline)
 
-  if (!is.includes(closedInterval)) is.push(closedInterval)
+  if (!streamedSymbolsKeys.includes(key)) streamedSymbolsKeys.push(key)
 
-  resetTimeout((1_000), () => {
-    AnalyzeKline(is)
-    is.length = 0
+  resetTimeout((1_250), () => {
+    AnalyzeKline(streamedSymbolsKeys)
+    streamedSymbolsKeys.length = 0
   })
 
 }

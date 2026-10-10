@@ -2,7 +2,7 @@
  * Type definitions for execution module
  */
 
-import { InstrumentsState, OHLC, Strategies, strategyReturn } from "types";
+import {  strategyReturn } from "types";
 
 
 

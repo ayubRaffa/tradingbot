@@ -3,9 +3,8 @@ import {
   calculateATR_Wilders,
 } from "./indicators";
 import { InstrumentsState, OHLCT, TripleKAMAState } from "./types";
-import { getInterval } from "utils";
 
-const { LIMIT_HISTORY, MAX_INDICATOR_PERIOD, INDICATORS: { KAMA } } = BOT_CONFIG
+const { LIMIT_HISTORY } = BOT_CONFIG
 
 export const assetStore = new Map<string, InstrumentsState[]>();
 
@@ -25,10 +24,8 @@ export function updateHistory(
   }
 
 ) {
-  // if (key.includes("undefined")) {
-  //   console.log("🚀 ~ updateHistory ~ kline:", kline)
-  //   process.exit()
-  // }
+
+
   if (!assetStore.has(key)) assetStore.set(key, []);
 
 
@@ -70,7 +67,6 @@ export function updateHistory(
 
     // const { kama1, kama2, kama3 } = nextTripleKAMA(key, c);
     // const closes = klinesHistory.map((e) => e.c)
-    const atr = calculateATR_Wilders(klinesHistory)
     // const atr10 = calculateATR_Wilders(klinesHistory, 10)
 
     history.push({
@@ -78,7 +74,7 @@ export function updateHistory(
       // erRange: rangeEfficiencyRatio(klinesHistory, 30),
       // ha: toHeikenAshy(klinesHistory),
       inds: {
-        atr,
+        atr: calculateATR_Wilders(klinesHistory),
         // atr10,
         // ma: {
         //   // e: {

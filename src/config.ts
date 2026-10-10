@@ -11,17 +11,17 @@ export const TRADE_CONF = {
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: {
-    BN: 1_000_000,
-    BY: 5_000_000,
-    MX: 250_000
+    BN: 250_000,
+    BY: 200_000,
+    MX: 100_000
   },
-  MAX_MONITORED_SYMBOLS: 200,
+  MAX_MONITORED_SYMBOLS: 300,
   INTERVALS: {
-    BN: ['2h', '4h', '6h', '12h',/* '1d' , '3d'  */],
+    BN: ['2h', '4h', '6h', '8h', '12h',/* '1d' , '3d'  */],
     BY: ['120', '240', '360', '720' /* , 'D' */],
-    MX: ["60m", "4h", "8h", "1d"]
+    MX: ["4h", "8h", "1d"]
   },
-  BACK_TEST_INTERVAL: "1h",
+  BACK_TEST_INTERVAL: "2h",
   LIMIT_HISTORY: 302,
   MAX_INDICATOR_PERIOD: 302,
   INDICATORS: {

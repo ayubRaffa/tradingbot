@@ -71,7 +71,7 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
     ) {
       return {
         Strategies: f(multi).toString(),
-        ration: "0,0,",
+        ratio: "0,0,",
         periods: 3 * multi,
         candle: lastHistory,
         exitStrategy: "sl/tp"
@@ -91,7 +91,7 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
       if (rsi < 25) {
         return {
           Strategies: `${f(multi)} + Rsi`,
-          ration: "0,0,",
+          ratio: "0,0,",
           periods: 3 * multi,
           candle: lastHistory,
           exitStrategy: "sl/tp"

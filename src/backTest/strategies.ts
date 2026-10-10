@@ -105,49 +105,66 @@ const whitelist = [/* "BTCUSDT", */  "ETHUSDT", "XRPUSDT", "SOLUSDT", "BNBUSDT",
 // }
 let btc: OHLCT[]
 const entryZ = 4
-const exitZ = 3.5
 const candleLength = 300
+
+const ZScores: Record<string, number> = {}
 export async function StrategiesV2(symbol: string, candleHistory: InstrumentsState[]): Promise<Strategies["name"][]> {
   if (blackList.includes(symbol)) return []
   // if (!whitelist.includes(symbol)) return []
-
-  const btcHistory = entries.slice(0).find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
-  if (!btcHistory) {
-    console.count("btc not found")
-    return []
-  }
-  const btcIndex = btcHistory.findIndex((e) => Math.floor(e.k.t / 1_000) === Math.floor(candleHistory[candleHistory.length - 1].k.t / 1_000))
-
-  if (btcIndex === -1) {
-    console.count("timestamp not match")
-    return []
-  }
-
-  btc = btcHistory.slice(0, btcIndex + 1).map((e) => e.k)
-
   const results = []
-
-
   try {
+
+    const btcHistory = entries.slice(0).find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
+    if (!btcHistory) {
+      console.count("btc not found")
+      return []
+    }
+
+    const lastCandle = candleHistory[candleHistory.length - 1]
+
+    const btcIndex = btcHistory.findIndex((e) => Math.floor(e.k.t / 1_000) === Math.floor(lastCandle.k.t / 1_000))
+
+    if (btcIndex === -1) {
+      console.count("timestamp not match")
+      return []
+    }
+
+    btc = btcHistory.slice(0, btcIndex + 1).map((e) => e.k)
+
+
 
     if (candleHistory.length < candleLength) return []
 
 
-    // const result = filterCoinsFollowingBTC(
-    //   { symbol: "BTCUSDT", candles: btc.slice(-30, -3) },
-    //   [
-    //     { symbol, candles: candleHistory.slice(-30, -3).map((a) => a.k) }
-    //   ],
-    //   {
-    //     minCorrelation: 0.8,
-    //     maxSpreadAutocorrelation: 0.95,
-    //     maxHalfLifeCandles: 5,
-    //     minCandles: 25,
-    //   }
-    // );
-    // if (result.accepted.length) {
-    //   // console.log(result);
-
+    const result = filterCoinsFollowingBTC(
+      { symbol: "BTCUSDT", candles: btc.slice(-25, -5) },
+      [
+        { symbol, candles: candleHistory.slice(-25, -5).map((a) => a.k) }
+      ],
+      {
+        minCorrelation: 0.75,
+        maxSpreadAutocorrelation: 0.95,
+        maxHalfLifeCandles: 10,
+        // minCandles: 22,
+      }
+    );
+    if (result.accepted.length) {
+      const entry2 = findMeanReversionEntry2(
+        { symbol: "BTCUSDT", candles: btc.slice(-candleLength) },
+        { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
+        "USDT",
+        {
+          window: candleLength - 5,
+          entryZ: entryZ - 1,
+        }
+      );
+      if (entry2.signal === "BUY_B") {
+        ZScores[`${symbol}.${lastCandle.k.t}`] = entry2.zScore
+        // console.log("🚀 ~ StrategiesV2 ~ entry2:", entry2)
+        // console.log(symbol);
+        return ["CoinsFollowingBTC"]
+      }
+    }
 
 
     const entry2 = findMeanReversionEntry2(
@@ -157,32 +174,24 @@ export async function StrategiesV2(symbol: string, candleHistory: InstrumentsSta
       {
         window: candleLength - 5,
         entryZ: entryZ,
-        exitZ: exitZ,
       }
     );
     if (entry2.signal === "BUY_B") {
-      // console.log("Entry opportunity:", entry.asset);
-      // console.log("Z-score:", entry.zScore);
-      results.push("MeanReversionEntry2222")
+      ZScores[`${symbol}.${lastCandle.k.t}`] = entry2.zScore
+      // console.log(symbol);
+      // console.log("🚀 ~ StrategiesV2 ~ entry2:", entry2)
+      return ["MeanReversionEntry"]
     }
-
-
-
-    // }
 
     return results
 
   } catch (error) {
-
-    // console.log("🚀 ~ StrategiesV2 ~ lastHistory:", lastHistory)
-
     console.error('Error handling movingAverageXStrategy:', error);
     return results
-
   }
 }
 
-export function ExitStrategiesV2(symbol: string, t: number): Strategies["name"] {
+export function ExitStrategiesV2(symbol: string, t: number, entryCandleT: number): "forget" | "sell" {
   // if (!whitelist.includes(symbol)) return []
 
   const assetHistory = entries.find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.${symbol}`)?.[1]
@@ -210,7 +219,12 @@ export function ExitStrategiesV2(symbol: string, t: number): Strategies["name"] 
       return "forget"
     }
 
+    const zScore = ZScores[`${symbol}.${entryCandleT}`]
 
+    if (!zScore) {
+      console.error("ZScore not found")
+      return "forget"
+    }
 
     const entry2 = findMeanReversionEntry2(
       { symbol: "BTCUSDT", candles: btc.slice(-candleLength) },
@@ -218,27 +232,30 @@ export function ExitStrategiesV2(symbol: string, t: number): Strategies["name"] 
       "ASSET_B",
       {
         window: candleLength - 5,
-        entryZ: entryZ,
-        exitZ: exitZ,
+        exitZ: zScore - .5,
       }
     );
+
+
     if (entry2.signal == "SELL_B") {
       return "sell"
     }
 
-    /*    const entry3 = findMeanReversionEntry2(
-         { symbol: "BTCUSDT", candles: btc.slice(-candleLength) },
-         { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
-         "USDT",
-         {
-           window: 210,
-           entryZ: entryZ + 1,
-           exitZ: exitZ,
-         }
-       );
-       if (entry3.signal == "BUY_B") {
-         return "sell"
-       } */
+    const entry3 = findMeanReversionEntry2(
+      { symbol: "BTCUSDT", candles: btc.slice(-candleLength) },
+      { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
+      "USDT",
+      {
+        window: candleLength - 5,
+        entryZ: zScore + .5,
+      }
+    );
+    if (entry3.signal == "BUY_B") {
+      return "sell"
+    }
+
+
+    // ZScores[`${symbol}.${entryCandleT}`] = undefined
 
 
 
@@ -290,7 +307,7 @@ function filterCoinsFollowingBTC(
     minCorrelation = 0.5,
     maxSpreadAutocorrelation = 0.95,
     maxHalfLifeCandles = 50,
-    minCandles = 100,
+    minCandles = 10,
   } = options;
 
   if (
@@ -542,7 +559,7 @@ function findMeanReversionEntry2(
 ): EntrySignal2 {
   const {
     window = 30,
-    entryZ = 2,
+    entryZ = 50,
     exitZ = 0.5,
     hedgeRatio = 1,
   } = options;
@@ -558,6 +575,8 @@ function findMeanReversionEntry2(
     exitZ < 0 ||
     exitZ >= entryZ
   ) {
+    console.log("🚀 ~ findMeanReversionEntry2 ~ exitZ:", exitZ)
+    console.log("🚀 ~ findMeanReversionEntry2 ~ entryZ:", entryZ)
     throw new Error("Require entryZ > exitZ >= 0");
   }
 

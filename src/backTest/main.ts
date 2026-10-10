@@ -125,13 +125,19 @@ async function startBackTesting(nextMin: number, slice: string) {
         if (Candidates.length) {
             Candidates.map(c => {
                 computeResults(c, subjectIndexStart, {
-                    p: 40,
-                    base: "mean",
+                    p: 15,
+                    base: "entry",
                     TP: 1,
                     SL: 1
                 })
                 computeResults(c, subjectIndexStart, {
-                    p: 30,
+                    p: 10,
+                    base: "entry",
+                    TP: 1,
+                    SL: 1
+                })
+                computeResults(c, subjectIndexStart, {
+                    p: 20,
                     base: "mean",
                     TP: 0,
                     SL: 0
@@ -207,7 +213,7 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     if (params.base === "mean")
         slice.some((e, i) => {
-            const result = ExitStrategiesV2(candidate.symbol, e.k.t)
+            const result = ExitStrategiesV2(candidate.symbol, e.k.t, k.t)
             if (
                 result === "sell"
                 /*       (e.k.h >= entry + xTp)

@@ -1,7 +1,7 @@
 /**
  * Type definitions for Kline-based trading bot
  */
-export type exchanges = "bybit" | "Binance"
+export type exchanges = "by" | "bn" | "mx"
 
 export type Intervals = "1" | "3" | "5" | "15" | "30" | "60" | "120" | "360" | "240" | "720" | "D" | "W"
 export type IntervalsBinance = "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" | "4h" | "6h" | "8h" | "12h" | "1d" | "3d" | "1w"
@@ -10,10 +10,10 @@ export interface Strategies {
 }
 export interface strategyReturn {
   Strategies: Strategies["name"],
-  ration: string,
+  ratio: string,
   candle: InstrumentsState,
-  periods?: number,
-  exitStrategy: "reversion" | "sl/tp"
+    periods ?: number,
+    exitStrategy: "reversion" | "sl/tp"
 }
 
 export interface OHLC {
@@ -26,16 +26,6 @@ export interface OHLCT extends OHLC { t: number, v: number }
 
 
 
-export interface KlineAlert {
-  symbol: string;
-  timestamp: number;
-  interval: string;
-  breakoutType: 'volume' | 'price' | 'combined';
-  strength: number;
-  confirmed: boolean;
-  confirmationTime?: number;
-  priceIncrease?: number;
-}
 export interface TickerData {
   symbol: string;
   lastPrice: number;
@@ -82,7 +72,6 @@ export interface indicators {
 
 }
 
-export interface TradeBuffer { side: "Buy" | "Sell"; price: number; ts: number, size: number }
 
 export interface InstrumentsState {
   k: OHLCT,
@@ -91,19 +80,9 @@ export interface InstrumentsState {
   match?: boolean
 }
 
-// export interface SingleKAMAState {
-//   c: number;
-//   fSC: number;
-//   sSC: number;
-//   lK: number | undefined;
-//   prices: number[];
-// }
 
-export interface DualKAMAState {
-  s: SingleKAMAState;
-  l: SingleKAMAState;
-  log: boolean;
-}
+
+
 export interface SingleKAMAState {
   k: number | null
   prev: number | null

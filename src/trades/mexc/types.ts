@@ -28,22 +28,6 @@ export interface MexcOrderUpdate {
     lastDealQuantity: "0.57",
   },
 }
-export interface MexcDealsUpdate {
-
-  channel: "spot@private.orders.v3.api.pb",
-  symbol: "MXUSDT",
-  sendTime: 1791152537578,
-  privateOrders: {
-    price: "1.8854",
-    quantity: "0.58",
-    amount: "1.093532",
-    tradeType: number,
-    tradeId: "735561549069897728X1",
-    orderId: "C02__735561549069897728030",
-    feeAmount: "0.000546766",
-    feeCurrency: "USDT",
-  }
-}
 
 export interface mexcUserData {
   symbol: "MXUSDT",

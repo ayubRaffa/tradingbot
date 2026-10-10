@@ -1,7 +1,6 @@
 import { getInterval, getKeySections, IntervalToMinutes } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { assetStore } from 'candles_Process';
-import { HighATR_Strategy } from 'strategies/highAtr';
 import { strategyReturn } from 'types';
 import { agg_Strategy } from 'strategies/aggregation';
 import { TradeValues } from 'trades/bybit/types';
@@ -12,26 +11,23 @@ import { TradeAtBinance, TRADES_STATS as bnTradeStats, ExitTrade as exitFromBn }
 // import { MA_Strategy } from 'strategies/ma';
 
 
-export async function AnalyzeKline(intervals: string[]) {
-  console.log("🚀 ~ AnalyzeKline ~ intervals:", intervals)
+export async function AnalyzeKline(keys: string[]) {
+  console.log("🚀 ~ keysArray.length:", keys.length)
+  console.log("🚀 ~ AnalyzeKline ~ intervals:", [...new Set(keys.map((e) => e.split(/@|\./)[1]))])
+  console.log("🚀 ~ AnalyzeKline ~ exchange:", [...new Set(keys.map((e) => e.split(/@|\./)[0]))])
   try {
 
-    const keysArray = Array.from(assetStore.keys())
-      .filter((key) => {
-        return intervals.includes(getInterval(key));
-      }
-      )
+    const keysArray = keys
       .sort((a, b) =>
         IntervalToMinutes(getInterval(b)) - IntervalToMinutes(getInterval(a))
       )
-      .sort((a, b) => {
-        if (a.includes("BTCUSDT")) return -1;
-        if (b.includes("BTCUSDT")) return 1;
-        return 0;
-      })
+    // .sort((a, b) => {
+    //   if (a.includes("BTCUSDT")) return -1;
+    //   if (b.includes("BTCUSDT")) return 1;
+    //   return 0;
+    // })
 
-    console.log("🚀 ~ keysArray.length:", keysArray.length)
-    console.log("🚀 ~ keysArray[0]", keysArray[0])
+
 
     const pairsToTrade: (strategyReturn & { key: string })[] = []
     const pairsToExit: string[] = []
@@ -83,7 +79,7 @@ async function enterTrade(pairsToTrade: (strategyReturn & {
 })[]) {
   traderBoy(`
         match
-        ${pairsToTrade.map((e) => `s:${e.Strategies} r:${e.ration} p:${e.periods} ${e.key}`).join(" ,       ")}
+        ${pairsToTrade.map((e) => `s:${e.Strategies} r:${e.ratio} p:${e.periods} ${e.key}`).join(" ,       ")}
         `)
   for (const pair of pairsToTrade) {
     const { exchange } = getKeySections(pair.key);

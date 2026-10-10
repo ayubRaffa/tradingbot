@@ -37,19 +37,19 @@ export async function handleBinanceTickers(res) {
     traderBoy(`
       filled ${key} at ${lastPrice}
       size ${state.size}
-      ${state.strategyInfo.Strategies}_${state.strategyInfo.ration}`)
+      ${state.strategyInfo.Strategies}_${state.strategyInfo.ratio}`)
 
 
     const { SL, TP } = CalculateSL_TP(
       key,
       lastPrice,
       state.strategyInfo.candle,
-      state.strategyInfo.ration
+      state.strategyInfo.ratio
     )
 
     if (!SL || !TP) {
       trade(key).update({ orderStatus: "Untriggered" })
-      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.ration}`)
+      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.ratio}`)
       return
     }
 

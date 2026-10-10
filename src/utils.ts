@@ -1,58 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { Intervals, IntervalsBinance, OHLCT } from './types'
-import { BOT_CONFIG } from 'config';
-
-
-/**
- * Formats a number with commas
- */
-export function formatNumber(num: number): string {
-  return num.toLocaleString('en-US');
-}
-
-/**
- * Sleeps for the specified milliseconds
- */
-export function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-/**
- * Generates a random ID
- */
-
-
-/**
- * Formats timestamp to readable time
- */
-export function formatTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString();
-}
+import { Intervals, IntervalsBinance, OHLCT, exchanges } from './types'
 
 
 
-export const WriteTextFile = async (
-  key: string,
-  text: string
-): Promise<boolean> => {
-  try {
-    const filePath = path.join(__dirname, `/trades/text/${key}.txt`);
 
-    // Ensure directory exists
-    const dir = path.dirname(filePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-
-    fs.writeFileSync(filePath, text, "utf-8");
-    return true;
-
-  } catch (error) {
-    console.error("Error WriteTextFile:", error);
-    return false;
-  }
-};
 // Function to add an object to the array stored in the JSON file
 export const ReadJsonFile = async (key_page: string) => {
   try {
@@ -95,12 +47,12 @@ export const addObjectToFile = async (key: string, newObject: object) => {
   }
 };
 
-export function createKey(symbol: string, exchange: "bn" | "by" | "mx", interval: string, tag?: string) { return `${exchange}@${interval}.${symbol}${tag ? `.${tag}` : ""}` }
+export function createKey(symbol: string, exchange: exchanges, interval: string, tag?: string) { return `${exchange}@${interval}.${symbol}${tag ? `.${tag}` : ""}` }
 export function getInterval(key: string): Intervals | IntervalsBinance { return key.match(/(?<=@)[^.]+(?=\.)/)[0] as Intervals }
 
 export function getKeySections(key: string) {
   const [exI, symbol, tag] = key.split(".")
-  const [exchange, interval] = exI.split("@") as ["bn" | "by" | "mx", string]
+  const [exchange, interval] = exI.split("@") as [exchanges, string]
   return { exchange, symbol, interval, tag }
 }
 
@@ -137,69 +89,8 @@ export function floorToStep(value: number, step: number): number {
   );
 }
 
-export function groupConsecutive(arr: number[]): number[][] {
-  if (arr.length === 0) return [];
-
-  const groups: number[][] = [];
-  let currentGroup: number[] = [arr[0]];
-
-  for (let i = 1; i < arr.length; i++) {
-    if (arr[i] === arr[i - 1]) {
-      currentGroup.push(arr[i]);
-    } else {
-      groups.push(currentGroup);
-      currentGroup = [arr[i]];
-    }
-  }
-  groups.push(currentGroup);
-  return groups;
-}
-
-export function sliceIntoChunks<T>(arr: T[], chunks: number): T[][] {
-  const result: T[][] = [];
-  const chunkSize = Math.ceil(arr.length / chunks);
-
-  for (let i = 0; i < arr.length; i += chunkSize) {
-    result.push(arr.slice(i, i + chunkSize));
-  }
-
-  // Ensure exactly `chunks` number of arrays (fill with empty if needed)
-  while (result.length < chunks) {
-    result.push([]);
-  }
-
-  // Trim if overshot
-  return result.slice(0, chunks);
-}
-
-export function getMinutes() {
-  const now = new Date();
-  const hours = now.getHours().toString().padStart(2, '0');
-  const minutes = now.getMinutes().toString().padStart(2, '0');
-  const seconds = now.getSeconds().toString().padStart(2, '0');
-
-  return `${hours}_${minutes}_${seconds}`
-};
-
-export function percentAway(num: number, avgPos: number, avgNeg: number) {
-  if (num === 0) return 0;
-
-  const avg = num > 0 ? avgPos : avgNeg;
-  const diff = Math.abs(num - avg);
-  const percent = (diff / Math.abs(avg)) * 100;
-
-  return percent;
-}
 
 
-export function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error("Timeout")), ms)
-    )
-  ]);
-}
 export function createRateLimitedRunner(
   Mexconcurrent: number,
   tokensPerInterval: number,
@@ -299,15 +190,7 @@ export function adjustValue(
 
   return adjustedPrice.toFixed(Precision);
 }
-export function findKeyInMap<K, V>(
-  map: Map<K, V>,
-  predicate: (value: V, key: K) => boolean
-): K | undefined {
-  for (const [key, value] of map) {
-    if (predicate(value, key)) return key;
-  }
-  return undefined;
-}
+
 
 export function combineValues(obj: unknown): string {
   let result = "";
@@ -335,48 +218,6 @@ export function combineValues(obj: unknown): string {
 export function isTimeFrameClosed(ts: number, tf: number) {
   const minute = Math.floor(ts / 60000);
   return minute % tf === 0;
-}
-
-export function sizeDivider(m: number): number {
-  switch (m) {
-    case 5:
-      return 15
-    case 15:
-      return 20
-    case 30:
-      return 25
-    case 60:
-      return 35
-    case 120:
-      return 45
-    case 240:
-      return 60
-    case 360:
-      return 65
-    case 480:
-      return 75
-    case 720:
-      return 80
-    default:
-      return 50
-  }
-}
-
-
-export function MaxTp(i: number) {
-  switch (i) {
-    case 1:
-      return 0.03
-    case 3:
-      return 0.035
-    case 5:
-      return 0.04
-    case 15:
-      return 0.06
-    default:
-      return 0.06
-      break;
-  }
 }
 
 

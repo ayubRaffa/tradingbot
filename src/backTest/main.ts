@@ -1,12 +1,13 @@
 import { InstrumentsState, Intervals, IntervalsBinance, Strategies } from "types";
 import { addObjectToFile, combineValues, IntervalToMinutes, ReadJsonFile } from "utils";
-import { ExitStrategiesV2, StrategiesV2, tradeCount } from "./strategies";
+import { ExitStrategiesV2, StrategiesV2, TPS, tradeCount } from "./strategies";
 import { BOT_CONFIG } from "config";
 import { assetStore, updateHistory } from "candles_Process";
 import { GetBinanceKlineHistoryForTest, GetKlineHistoryForTest } from "./klineHistory";
 import { filterBinanceSymbols, loadBinanceCoinsInstruments } from "trades/binance/api";
 
-const { BACK_TEST_INTERVAL, MAX_INDICATOR_PERIOD } = BOT_CONFIG
+const { MAX_INDICATOR_PERIOD } = BOT_CONFIG
+export let BACK_TEST_INTERVAL: Intervals | IntervalsBinance;
 export const Candidates: { str: Strategies["name"], symbol: string, pch?: number }[] = []
 const baseDate = 1791556230369
 const historyLength = 3000
@@ -60,6 +61,7 @@ async function fetchHistory(page: number, minimal: boolean, exchange: "bn" | "by
                 monitoredSymbols,
                 {
                     end: nextBackTestPeriod(BACK_TEST_INTERVAL, page),
+                    p: page
                 })
         }
 
@@ -94,12 +96,12 @@ async function startBackTesting(nextMin: number, slice: string) {
                 });
             })
         }
-        console.log(tradeCount)
+        ResultsState.clear()
         return
     }
     const subjectIndexStart = -lengthForTest + nextMin
 
-    if (subjectIndexStart < -300 && subjectIndexStart > -2950) {
+    if (subjectIndexStart < -300 && subjectIndexStart > -2900) {
         // entries.sort((a, b) => {
         //     if (a[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`) return -1;
         //     if (b[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`) return 1;
@@ -125,22 +127,22 @@ async function startBackTesting(nextMin: number, slice: string) {
         if (Candidates.length) {
             Candidates.map(c => {
                 computeResults(c, subjectIndexStart, {
-                    p: 15,
-                    base: "entry",
-                    TP: 1,
-                    SL: 1
-                })
-                computeResults(c, subjectIndexStart, {
-                    p: 10,
-                    base: "entry",
-                    TP: 1,
-                    SL: 1
-                })
-                computeResults(c, subjectIndexStart, {
-                    p: 20,
+                    p: 50,
                     base: "mean",
-                    TP: 0,
-                    SL: 0
+                    TP: .19,
+                    SL: .05
+                })
+                computeResults(c, subjectIndexStart, {
+                    p: 100,
+                    base: "mean",
+                    TP: .19,
+                    SL: .05
+                })
+                computeResults(c, subjectIndexStart, {
+                    p: 150,
+                    base: "mean",
+                    TP: .19,
+                    SL: .05
                 })
             })
         }
@@ -207,28 +209,24 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     // }
     // )
 
+
     const slice = futureCandles.slice(0, params.p)
+    const lastCandle = slice[slice.length - 1]
 
     let exitCandle: InstrumentsState;
 
     if (params.base === "mean")
         slice.some((e, i) => {
             const result = ExitStrategiesV2(candidate.symbol, e.k.t, k.t)
-            if (
-                result === "sell"
-                /*       (e.k.h >= entry + xTp)
-                  ||
-                  (e.k.l <= entry - xPercent)
-       */
-            ) {
+            if (result === "sell") {
                 exitCandle = e
                 return true
-            } else if (
-                result === "forget"
+            }
 
-            )
-                return true
-
+            // if (e.k.h >= TPS[`${candidate.symbol}.${k.t}.tp`]) {
+            //     exitCandle = e
+            //     return true
+            // }
         })
     else
         slice.some((e, i) => {
@@ -246,30 +244,31 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     if (!exitCandle) {
         // results[candidate.str].none++
-        const lastCandle = slice[slice.length - 1]
         if (lastCandle.k.c <= entry) {
             // console.log(candidate.symbol)
             results[candidate.str].count.b++
-            results[candidate.str].none.below = results[candidate.str].none.below + (entry - lastCandle.k.c) / entry
+            results[candidate.str].none.below = results[candidate.str].none.below + (entry - lastCandle.k.c) / entry + 0.002
         }
         else if (lastCandle.k.c > entry) {
             results[candidate.str].count.a++
-            results[candidate.str].none.above = results[candidate.str].none.above + (lastCandle.k.c - entry) / entry
+            results[candidate.str].none.above = results[candidate.str].none.above + (lastCandle.k.c - entry) / entry - 0.002
         }
         else results[candidate.str].none.none++
 
 
     } else
         if (params.base === "mean") {
-            if (exitCandle.k.c <= entry) {
+            if (exitCandle.k.h <= entry) {
                 // console.log(candidate.symbol)
-                results[candidate.str].SL = results[candidate.str].SL + (entry - exitCandle.k.c) / entry
+                results[candidate.str].SL = results[candidate.str].SL + ((entry - exitCandle.k.h) / entry) + 0.002
                 results[candidate.str].count.sl++
-            } else if (exitCandle.k.c > entry) {
-
-                results[candidate.str].BE = results[candidate.str].BE + (exitCandle.k.c - entry) / entry
+            } else if (exitCandle.k.h > entry) {
+                results[candidate.str].BE = results[candidate.str].BE + ((exitCandle.k.h - entry) / entry) - 0.002
                 results[candidate.str].count.tp++
+
             }
+            // results[candidate.str].BE = results[candidate.str].BE + ((TPS[`${candidate.symbol}.${k.t}.tp`] - entry) / entry) - 0.002
+            // results[candidate.str].count.tp++
         } else {
             if (exitCandle.k.h >= entry + xTp
                 && exitCandle.k.l <= entry - xPercent) {
@@ -278,11 +277,11 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
             } else
                 if (exitCandle.k.l <= entry - xPercent) {
                     // console.log(candidate.symbol)
-                    results[candidate.str].SL = results[candidate.str].SL + (xPercent) / entry
+                    results[candidate.str].SL = results[candidate.str].SL + (xPercent) / entry + 0.002
                     results[candidate.str].count.sl++
                 } else if (exitCandle.k.h >= entry + xTp) {
 
-                    results[candidate.str].BE = results[candidate.str].BE + (xTp) / entry
+                    results[candidate.str].BE = results[candidate.str].BE + (xTp) / entry - 0.002
                     results[candidate.str].count.tp++
 
                 } else {
@@ -296,10 +295,11 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    const pages = 2
+    BACK_TEST_INTERVAL = "1"
+    const pages = 3
     const minimal = false
     const plus = false
-    const binance = (/h|d|m/).test(BOT_CONFIG.BACK_TEST_INTERVAL)
+    const binance = (/h|d|m/).test(BACK_TEST_INTERVAL)
     console.log("🚀 ~ start ~ binance:", binance)
 
 

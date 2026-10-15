@@ -39,11 +39,14 @@ export async function initializeBinancePrivateWebSocket() {
             console.log(msg)
             if (msg.X === "FILLED") {
               const key = LinkIdToKey(msg.c).key
+              const fee = key.replace("USDT", "").includes(msg.N)
+                ? Number(msg.z) * TRADE_CONF.EXCHANGE_FEE
+                : 0
               trade(key)
                 .update({
                   orderStatus: "Filled",
                   triggerPrice: Number(msg.Z) / Number(msg.z),
-                  sellingQty: Number(msg.z) * (1 - TRADE_CONF.EXCHANGE_FEE), //todo
+                  sellingQty: Number(msg.z) - fee //todo
                 });
             }
           }
@@ -116,7 +119,7 @@ export async function decideSize(
 
   const { AvailableBalance, totalEquity } = await getBalance()
 
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BN) * (1 - EXCHANGE_FEE) * (1 - .1)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BN) * (1 - EXCHANGE_FEE) * (1 - .05)
 
   if (size <= MIN_SIZE.BN) {
     console.log(`

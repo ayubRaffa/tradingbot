@@ -12,8 +12,9 @@ export interface strategyReturn {
   Strategies: Strategies["name"],
   ratio: string,
   candle: InstrumentsState,
-    periods ?: number,
-    exitStrategy: "reversion" | "sl/tp"
+  periods?: number,
+  exitStrategy: "reversion" | "sl/tp"
+  ZScore?: number
 }
 
 export interface OHLC {

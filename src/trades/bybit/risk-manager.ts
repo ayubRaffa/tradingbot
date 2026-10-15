@@ -14,6 +14,9 @@ import { createKey, getKeySections, LinkIdToKey } from "utils";
 
 export let PrivateWsClient: WebsocketClient = null
 
+
+
+
 export const initializeBybitPrivateWebSocket = () => {
   if (PrivateWsClient) return
   try {
@@ -23,33 +26,54 @@ export const initializeBybitPrivateWebSocket = () => {
       // if (res.topic === "wallet")
       //   AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
 
-      if (res.topic === "execution") {
-        // console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
-        const { side, execPrice, execFee, execQty, orderLinkId } = (
-          res as executionTopic
-        ).data[0];
-        if (side === "Buy") {
-          const { key } = LinkIdToKey(orderLinkId)
-          const state = TRADES_STATS.get(key);
+      // if (res.topic === "execution") {
+      //   // console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
+      //   const { side, execPrice, execFee, execQty, orderLinkId } = (
+      //     res as executionTopic
+      //   ).data[0];
+      //   if (side === "Buy") {
+      //     const { key } = LinkIdToKey(orderLinkId)
+      //     const state = TRADES_STATS.get(key);
 
+      //     trade(key)
+      //       .update({
+      //         triggerPrice: +execPrice,
+      //         orderStatus: "Filled",
+      //         // usdtValue: +execValue,
+      //         sellingQty: +execQty - +execFee, //todo
+      //       });
+      //     setSlTp(
+      //       key,
+      //       +execPrice,
+      //       state,
+      //     )
+      //   }
+      // }
+      if (res.topic === "order") {
+        const { orderStatus, side, cumExecValue, avgPrice, orderLinkId, cumExecQty, cumExecFee, feeCurrency } = (res as orderTopic).data[0];
+        const { key, tag } = LinkIdToKey(orderLinkId)
+        const state = TRADES_STATS.get(key);
+
+        if (side === "Buy" && orderStatus === "Filled") {
+          const fee = key.replace("USDT", "").includes(feeCurrency)
+            ? +cumExecFee
+            : 0
           trade(key)
             .update({
-              triggerPrice: +execPrice,
+              triggerPrice: +avgPrice,
               orderStatus: "Filled",
               // usdtValue: +execValue,
-              sellingQty: +execQty - +execFee, //todo
+              sellingQty: +cumExecQty - fee,
             });
           setSlTp(
             key,
-            +execPrice,
+            +avgPrice,
             state,
           )
         }
-      }
-      if (res.topic === "order") {
-        const { orderStatus, side, cumExecValue, avgPrice, orderLinkId } = (res as orderTopic).data[0];
+
+
         if (side === "Sell") {
-          const { key, tag } = LinkIdToKey(orderLinkId)
           if (orderStatus === "Filled")
             trade(key)
               .Kill({
@@ -112,7 +136,7 @@ export async function decideSize(
   console.log("🚀 ~ decideSize ~ AvailableBalance:", AvailableBalance)
 
 
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BY) * (1 - EXCHANGE_FEE) * (1 - .1)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BY) * (1 - EXCHANGE_FEE) * (1 - .05)
 
   if (size < MIN_SIZE.BY) {
     console.log(`

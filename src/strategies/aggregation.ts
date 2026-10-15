@@ -82,7 +82,7 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
     if (
       lowO > lowC &&
       !candleHistory.slice(-20 * multi, -3 * multi - 1)
-        .find((e) => e.inds.atr * 5 > (lowO - lowC))
+        .find((e) => e.inds.atr * 4 > (lowO - lowC))
       &&
       medL > lowC
     ) {
@@ -117,5 +117,5 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
 
 
 function f(x) {
-  return 4 + 2 * Math.log2(x);
+  return 3 + 2 * Math.log2(x);
 }

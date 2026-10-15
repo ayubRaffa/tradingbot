@@ -3,7 +3,8 @@ import { updateHistory } from "candles_Process";
 import { restClient as bnClient } from "trades/binance/api";
 import { restClient as byClient } from "trades/bybit/api";
 import { InstrumentsState, IntervalsBinance, Intervals } from "types";
-import { addObjectToFile, createRateLimitedRunner, IntervalToMinutes, ReadJsonFile } from "utils";
+import { addObjectToFile, createRateLimitedRunner, IntervalToMinutes, ReadJsonFile, replaceobjectToFile } from "utils";
+import { monitoredSymbols } from "./main";
 function getKey(symbol: string, interval: string) { return `${interval}.${symbol}` }
 
 export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, symbols: string[],
@@ -139,12 +140,12 @@ export async function GetBinanceKlineHistoryForTest(interval: IntervalsBinance, 
     console.error("🚀 ~ getVolumeFromClient ~ error:", error)
   }
 }
-
 export async function GetKlineHistoryForTest(interval: Intervals, symbols: string[],
   options?: {
     omitIndicators?: boolean
     start?: number,
-    end?: number,
+    end?: number
+    p?: number
   }) {
 
 
@@ -152,15 +153,46 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
   try {
     // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
 
-    const run = createRateLimitedRunner(5, 10, 750);
+    // const slices = sliceIntoChunks(S, 5).filter(e => e && e.length)
+    // let dataAvailable = false
+    const run = createRateLimitedRunner(5, 10, 500);
+    // if (await ReadJsonFile(`${options.p}/${interval}.BTCUSDT`))
+    // dataAvailable = true
+
     // await f(S)
     async function processSymbol(symbol: string) {
+      const key = getKey(symbol, interval)
 
       try {
 
 
+
+
+
+        // process.exit()
+
+        console.log(`${options.p}/${key}`)
+
+        // if (dataAvailable) {
+        const c = await ReadJsonFile(`${options.p}/${key}`) as InstrumentsState[][]
+        if (c?.length) {
+
+          console.log("🚀 ~ getting  ~ symbol:", symbol)
+
+          c[0].forEach(kline => {
+            updateHistory(key, kline.k, { limit: 3000, backTest: true, omitIndicators: options.omitIndicators })
+          })
+          return
+        }
+        // }
+
+
+        console.log("🚀 ~ fetching ~ symbol:", symbol)
+
+
         const [newer, older, oldest] = await Promise.all([
           byClient.getKline({
+
             symbol,
             category: "spot",
             limit: 1000,
@@ -183,9 +215,9 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
           }),
         ])
 
-        const responseOldest = oldest.result.list.reverse()
-        const responseOlder = older.result.list.reverse()
         const responseNewer = newer.result.list.reverse()
+        const responseOlder = older.result.list.reverse()
+        const responseOldest = oldest.result.list.reverse()
 
 
         if (responseNewer.length)//@ts-expect-error nothing matters
@@ -205,7 +237,6 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
 
           const candlesList = responseOldest.concat(responseOlder.concat(responseNewer))
 
-          const key = getKey(symbol, interval)
 
 
           const klines = candlesList.map(k => ({
@@ -222,6 +253,8 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
             updateHistory(key, kline, { limit: 3000, backTest: true, omitIndicators: options.omitIndicators })
           })
 
+          await addObjectToFile(`${options.p}/${key}`,
+            klines.map((e) => ({ k: e })))
 
         }
 
@@ -229,6 +262,15 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
 
       } catch (error) {
         console.log("🚀 ~ bybit ~ error: test", error?.message)
+        console.log("🚀 ~ bybit ~ error: test", key)
+        // if (error?.message.includes("undefined")) {
+
+        //   const c = monitoredSymbols.filter((e) => e != symbol)
+        //   monitoredSymbols.length = 0
+        //   monitoredSymbols.push(...c)
+        //   await replaceobjectToFile("symbols", monitoredSymbols)
+
+        // }
 
       }
       return

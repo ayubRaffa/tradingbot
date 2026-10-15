@@ -251,19 +251,19 @@ export async function GetBinanceKlineHistory(
                 // .reverse()
 
 
-                if (options?.backTest?.mutateKline) {
+                // if (options?.backTest?.mutateKline) {
 
-                    const lastHFHistory = klines[klines.length - 1]
-                    const LFHistory = options.backTest.History
-                    const numberOfCandles = (+options.backTest.end - +lastHFHistory.t) / (+BOT_CONFIG.BACK_TEST_INTERVAL * 1000 * 60)
-                    // console.log("🚀 ~ processSymbol ~ options.backTest.History:", options.backTest.History)
+                //     const lastHFHistory = klines[klines.length - 1]
+                //     const LFHistory = options.backTest.History
+                //     const numberOfCandles = (+options.backTest.end - +lastHFHistory.t) / (+BOT_CONFIG.BACK_TEST_INTERVAL * 1000 * 60)
+                //     // console.log("🚀 ~ processSymbol ~ options.backTest.History:", options.backTest.History)
 
-                    klines[klines.length - 1].l = Math.min(...LFHistory.slice(-numberOfCandles).map(c => c.k.l))
-                    klines[klines.length - 1].h = Math.max(...LFHistory.slice(-numberOfCandles).map(c => c.k.h))
-                    klines[klines.length - 1].c = LFHistory[LFHistory.length - 1].k.c
+                //     klines[klines.length - 1].l = Math.min(...LFHistory.slice(-numberOfCandles).map(c => c.k.l))
+                //     klines[klines.length - 1].h = Math.max(...LFHistory.slice(-numberOfCandles).map(c => c.k.h))
+                //     klines[klines.length - 1].c = LFHistory[LFHistory.length - 1].k.c
 
 
-                }
+                // }
 
 
                 klines.forEach(kline => {

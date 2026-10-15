@@ -4,9 +4,9 @@
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
 import { InstrumentsState, Intervals, TickerData } from '../../types';
-import { createKey, createRateLimitedRunner, IntervalToMinutes, ReadJsonFile } from '../../utils';
+import { addObjectToFile, createKey, createRateLimitedRunner, IntervalToMinutes, ReadJsonFile } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
-// import { handleBybitTickers } from './trading';
+import { handleBybitTickers } from './trading';
 import { BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { onBybitClosedImCandle } from 'Handlers';
@@ -26,19 +26,19 @@ export const restClient = new RestClientV5({ testnet: false });
 /**
  * WebSocket event handlers
  */
-// let isProcessing = false;
+let isProcessing = false;
 
 export const wsEventHandlers = {
     update: async (res) => {
         if (!res.topic) { console.error('no topic'); return };
         if (res.topic.startsWith("kline")) {
-            // if (isProcessing) return;
-            // isProcessing = true;
-            // try {
-            //     await handleBybitTickers(res);
-            // } finally {
-            //     isProcessing = false;
-            // }
+            if (isProcessing) return;
+            isProcessing = true;
+            try {
+                await handleBybitTickers(res);
+            } finally {
+                isProcessing = false;
+            }
 
             // if ((res.topic as string).includes(`.${BOT_CONFIG.BYBIT_INTERVALS[0]}.`))
             onBybitClosedImCandle(res);
@@ -108,7 +108,6 @@ export async function getSymbols(key?: "symbols" | "bns", backTesting?: boolean,
                 turnover24h: parseFloat(ticker.turnover24h || '0')
             }))
             .sort((a, b) => b.turnover24h - a.turnover24h) // Sort by volume descending
-
 
         // highVolumeBybitSymbols = symbolData
         //     .filter(ticker => {
@@ -189,7 +188,7 @@ export async function GetBybitKlineHistory(
     try {
         const S = options?.symbols || monitoredBybitSymbols
 
-        const run = createRateLimitedRunner(5, 10, 750);
+        const run = createRateLimitedRunner(3, 10, 750);
 
         async function processSymbol(symbol: string) {
 
@@ -246,19 +245,19 @@ export async function GetBybitKlineHistory(
 
 
 
-                if (options?.backTest?.mutateKline) {
+                // if (options?.backTest?.mutateKline) {
 
-                    const lastHFHistory = klines[klines.length - 1]
-                    const LFHistory = options.backTest.History
-                    const numberOfCandles = (+options.backTest.end - +lastHFHistory.t) / (+BOT_CONFIG.BACK_TEST_INTERVAL * 1000 * 60)
-                    // console.log("🚀 ~ processSymbol ~ options.backTest.History:", options.backTest.History)
+                //     const lastHFHistory = klines[klines.length - 1]
+                //     const LFHistory = options.backTest.History
+                //     const numberOfCandles = (+options.backTest.end - +lastHFHistory.t) / (+BOT_CONFIG.BACK_TEST_INTERVAL * 1000 * 60)
+                //     // console.log("🚀 ~ processSymbol ~ options.backTest.History:", options.backTest.History)
 
-                    klines[klines.length - 1].l = Math.min(...LFHistory.slice(-numberOfCandles).map(c => c.k.l))
-                    klines[klines.length - 1].h = Math.max(...LFHistory.slice(-numberOfCandles).map(c => c.k.h))
-                    klines[klines.length - 1].c = LFHistory[LFHistory.length - 1].k.c
+                //     klines[klines.length - 1].l = Math.min(...LFHistory.slice(-numberOfCandles).map(c => c.k.l))
+                //     klines[klines.length - 1].h = Math.max(...LFHistory.slice(-numberOfCandles).map(c => c.k.h))
+                //     klines[klines.length - 1].c = LFHistory[LFHistory.length - 1].k.c
 
 
-                }
+                // }
 
 
                 klines.forEach(kline => {
@@ -312,7 +311,25 @@ export function subscribeToKlines(symbols: string[], interval: string): boolean 
         return false;
     }
 }
+export function unsubscribeFromKlines(symbols: string[] | "all", interval: string): boolean {
+    if (!wsClient) return false;
+    // if (symbols === "all") {
+    //     wsClient.unsubscribeV5(monitoredSymbols, 'spot');
+    //     return true
+    // }
 
+
+    try {
+        const topics = (symbols as string[]).map(symbol => `kline.${interval}.${symbol}`);
+        wsClient.unsubscribeV5(topics, 'spot');
+
+        // console.info(`Unsubscribed from ${symbols.length} Kline streams`);
+        return true;
+    } catch (error) {
+        console.error('Kline unsubscription error:', (error as Error).message);
+        return false;
+    }
+}
 
 /**
  * Closes WebSocket connection

@@ -9,10 +9,16 @@ import { TradeValues } from "./types";
 import { assetStore } from "candles_Process";
 import { decideSize } from "./risk-manager";
 import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "./api";
+import { MeanReversionExitStrategies } from "strategies/meanRevertion";
 
+let btcLastPrice: number
 
 
 export async function handleBinanceTickers(res) {
+  if (res.s === "BTCUSDT") {
+    btcLastPrice = Number(res.k.close ?? res.k.c ?? res.k[4])
+    return
+  }
   if (!TRADES_STATS.has(createKey(res.s, "bn", res.k.i))) return;
 
 
@@ -23,6 +29,7 @@ export async function handleBinanceTickers(res) {
   const k = res.k;
 
   const lastPrice = Number(k.close ?? k.c ?? k[4] ?? 0)
+  // const t = Number(k.close ?? k.t ?? k[6] ?? 0)
 
 
   const state = TRADES_STATS.get(key);
@@ -95,6 +102,29 @@ export async function handleBinanceTickers(res) {
   }
 
   else if (state.orderStatus === "Untriggered") {
+    const TimeoutPeriod = (state.strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+
+    if (
+      state.createTime + TimeoutPeriod < Date.now()
+    ) {
+      trade(key).Kill({
+        exitTrade: true,
+        exitReason: `timedOut ${key}`
+      })
+    }
+
+
+    if (state.strategyInfo.exitStrategy === "reversion") {
+      const doesRevert = MeanReversionExitStrategies(
+        key,
+        lastPrice,
+        btcLastPrice,
+        state.strategyInfo.ZScore,
+      )
+      if (doesRevert)
+        trade(key).Kill({ exitReason: "mean reverted to normal => exit", exitTrade: true })
+      return
+    }
     if (!state.orderLinkId_oco) {
       // const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
       // const orderLinkId_tp = `${key}.tp.${(Date.now() / 1_000).toFixed(0)}`
@@ -116,16 +146,6 @@ export async function handleBinanceTickers(res) {
     }
 
 
-    const TimeoutPeriod = (state.strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
-
-    if (
-      state.createTime + TimeoutPeriod < Date.now()
-    ) {
-      trade(key).Kill({
-        exitTrade: true,
-        exitReason: `timedOut ${key}`
-      })
-    }
 
   }
 
@@ -140,6 +160,7 @@ export const trade = (key: string) => {
     const { interval, symbol } = getKeySections(key)
     return {
       create: async (strategyInfo: strategyReturn) => {
+        console.log("🚀 ~ trade ~ strategyInfo:", strategyInfo)
         if (tradeState) {
           console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
           return
@@ -205,10 +226,9 @@ export const trade = (key: string) => {
           const status = TRADES_STATS.get(key)?.orderStatus
           //if order did not execute after a period of time => cancel
           if (status === "Unfilled" || status === "Waiting") {
-            trade(key).update({ exitReason: `trade canceled ${key}` })
-            trade(key).Kill({});
+            trade(key).Kill({ exitReason: `trade canceled ${key}` });
           }
-        }, 5 * 60 * 1000 + 2500);
+        }, 10 * 60 * 1000 - 2500);
 
 
       },
@@ -235,6 +255,10 @@ export const trade = (key: string) => {
 
 
         await Promise.all([
+          orders.cancelOrder({
+            key,
+            sellOrderLinkId: tradeState.orderLinkId
+          }),
           orders.cancelOrder({
             key,
             sellOrderLinkId: tradeState.orderLinkId_sl

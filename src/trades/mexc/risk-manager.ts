@@ -68,7 +68,7 @@ export async function decideSize(
   const AvailableBalance = await getBalance()
 
 
-  const size = Math.min(AvailableBalance, MAX_SIZE.MX) * (1 - EXCHANGE_FEE) * (1 - .1)
+  const size = Math.min(AvailableBalance, MAX_SIZE.MX) * (1 - EXCHANGE_FEE) * (1 - .05)
 
   if (size < MIN_SIZE.MX) {
     console.log(`

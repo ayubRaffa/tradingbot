@@ -12,6 +12,7 @@
     "bybit-api": "4.3.2",
     "crypto-js": "^4.2.0",
     "mexc-api-sdk": "^1.0.3",
+    "ml-matrix": "^6.15.0",
     "node-binance-api": "^1.0.33",
     "node-telegram-bot-api": "^0.66.0",
     "protobufjs": "^8.8.0",

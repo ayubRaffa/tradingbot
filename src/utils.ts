@@ -6,9 +6,9 @@ import { Intervals, IntervalsBinance, OHLCT, exchanges } from './types'
 
 
 // Function to add an object to the array stored in the JSON file
-export const ReadJsonFile = async (key_page: string) => {
+export const ReadJsonFile = async (key_page: string, p = "backTest/json") => {
   try {
-    const filePath = path.join(__dirname, `backTest/json/${key_page}.json`);
+    const filePath = path.join(__dirname, `${p}/${key_page}.json`);
 
 
     if (!fs.existsSync(filePath)) return null
@@ -22,9 +22,9 @@ export const ReadJsonFile = async (key_page: string) => {
     console.error('Error ReadJsonFile:', error);
   }
 };
-export const addObjectToFile = async (key: string, newObject: object) => {
+export const addObjectToFile = async (key: string, newObject: object, p = "backTest/json") => {
   try {
-    const filePath = path.join(__dirname, `backTest/json/${key}.json`);
+    const filePath = path.join(__dirname, `${p}/${key}.json`);
 
     // Step 1: Read the existing file (or create an empty array if it doesn't exist)
     let data = [];
@@ -42,6 +42,24 @@ export const addObjectToFile = async (key: string, newObject: object) => {
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
 
     console.log('Object added successfully!');
+  } catch (error) {
+    console.error('Error adding object to file:', error);
+  }
+};
+
+export const replaceobjectToFile = async (key: string, newObject: object, p = "backTest/json") => {
+  try {
+    const filePath = path.join(__dirname, `${p}/${key}.json`);
+
+
+    if (!fs.existsSync(filePath)) {
+      console.log("🚀 ~ replaceobjectToFile ~ filePath:", filePath)
+      throw new Error("file nt exist")
+    }
+
+    fs.writeFileSync(filePath, JSON.stringify(newObject, null, 2));
+
+    console.log('Object replaced successfully!');
   } catch (error) {
     console.error('Error adding object to file:', error);
   }

@@ -30,21 +30,21 @@ export async function AnalyzeKline(keys: string[]) {
 
 
     const pairsToTrade: (strategyReturn & { key: string })[] = []
-    const pairsToExit: string[] = []
+    // const pairsToExit: string[] = []
 
     for (const key of keysArray) {
       const candleHistory = assetStore.get(key)
-      const reversion = isReversion(key)
+      // const reversion = isReversion(key)
 
-      if (reversion) {
-        const exitMatch = MeanReversionExitStrategies(key, candleHistory)
+      // if (reversion) {
+      //   const exitMatch = MeanReversionExitStrategies(key, candleHistory)
 
-        if (exitMatch)
-          pairsToExit.push(key)
-      }
+      //   if (exitMatch)
+      //     pairsToExit.push(key)
+      // }
 
       const match = MeanReversionEntryStrategy(key, candleHistory)
-        || agg_Strategy(key, candleHistory)
+        // || agg_Strategy(key, candleHistory)
 
 
       if (match)
@@ -53,8 +53,8 @@ export async function AnalyzeKline(keys: string[]) {
     }
 
 
-    if (pairsToExit.length)
-      await exitTrade(pairsToExit)
+    // if (pairsToExit.length)
+    //   await exitTrade(pairsToExit)
 
     if (pairsToTrade.length)
       await enterTrade(pairsToTrade)

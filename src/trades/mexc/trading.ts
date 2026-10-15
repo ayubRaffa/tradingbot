@@ -8,12 +8,17 @@ import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId, MexcWsInterv
 import { decideSize } from "./risk-manager"
 import orders from "./orders"
 import { marketWs } from "./start"
+import { MeanReversionExitStrategies } from "strategies/meanRevertion"
 export const TRADES_STATS = new Map<string, TradeValues>()
 
+let btcLastPrice: number
 
 export async function handleMexcTickers(res) {
   if (!TRADES_STATS.has(createKey(res.s, "mx", MexcWsIntervals(res.i)))) return;
-
+  if (res.s === "BTCUSDT") {
+    btcLastPrice = +res.c
+    return
+  }
 
   const interval = res.i;
   const key = createKey(res.s, "mx", MexcWsIntervals(interval))
@@ -86,8 +91,30 @@ export async function handleMexcTickers(res) {
     });
 
   }
-
   else if (state.orderStatus === "Untriggered") {
+    const TimeoutPeriod = (state.strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+
+    if (
+      state.createTime + TimeoutPeriod < Date.now()
+    ) {
+      trade(key).Kill({
+        exitTrade: true,
+        exitReason: `timedOut ${key}`
+      })
+    }
+
+
+    if (state.strategyInfo.exitStrategy === "reversion") {
+      const doesRevert = MeanReversionExitStrategies(
+        key,
+        lastPrice,
+        btcLastPrice,
+        state.strategyInfo.ZScore,
+      )
+      if (doesRevert)
+        trade(key).Kill({ exitReason: "mean reverted to normal => exit", exitTrade: true })
+      return
+    }
     if (!state.SL || !state.TP) return
     if (!state.orderLinkId_sl)
       if (lastPrice <= state.SL) {
@@ -112,16 +139,7 @@ export async function handleMexcTickers(res) {
         })
       }
 
-    const TimeoutPeriod = (state.strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
-    if (
-      state.createTime + TimeoutPeriod < Date.now()
-    ) {
-      trade(key).Kill({
-        exitTrade: true,
-        exitReason: `timedOut ${key}`
-      })
-    }
   }
 
 
@@ -135,11 +153,12 @@ export async function handleMexcTickers(res) {
 
 export const trade = (key: string) => {
   try {
-    let tradeState = TRADES_STATS.get(key)
+    const tradeState = TRADES_STATS.get(key)
     const { interval, symbol } = getKeySections(key)
     let t: NodeJS.Timeout
     return {
       create: async (strategyInfo: strategyReturn) => {
+        console.log("🚀 ~ trade ~ strategyInfo:", strategyInfo)
         if (tradeState) {
           console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
           return
@@ -178,7 +197,7 @@ export const trade = (key: string) => {
           strategyInfo
         })
 
-        tradeState = TRADES_STATS.get(key)
+        // tradeState = TRADES_STATS.get(key)
 
 
         const order = await orders.placeLimitOrder({
@@ -204,15 +223,15 @@ export const trade = (key: string) => {
           if (status === "Waiting")
             trade(key).Kill({ exitReason: `trade canceled ${key}` });
 
-        }, 5 * 60 * 1000 + 5000);
+        }, 10 * 60 * 1000 - 2500);
 
-        const TimeoutPeriod = (strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+        // const TimeoutPeriod = (strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
-        t = setTimeout(() => {
-          // if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
-          trade(key).Kill({ exitTrade: true, exitReason: `timedOut ${key}` })
-          // }
-        }, TimeoutPeriod);
+        // t = setTimeout(() => {
+        //   // if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
+        //   trade(key).Kill({ exitTrade: true, exitReason: `timedOut ${key}` })
+        //   // }
+        // }, TimeoutPeriod);
 
       },
       update: (values: TradeValues) => {

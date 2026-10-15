@@ -1,8 +1,8 @@
-import { BOT_CONFIG } from "config"
-import { calculateRSI, getEMA } from "indicators"
 import { InstrumentsState, OHLCT, Strategies } from "types"
-import { aggregate, getSortDirection, IntervalToMinutes, sumGroups } from "utils"
-import { entries } from "./main"
+import { BACK_TEST_INTERVAL, entries } from "./main"
+import { Matrix, inverse } from "ml-matrix";
+import { IntervalToMinutes, ReadJsonFile } from "utils";
+
 
 export const tradeCount = {}
 // const m: Record<string, number> = {}
@@ -11,13 +11,11 @@ export const tradeCount = {}
 // const mmmm: Record<string, number> = {}
 
 
-const blackList = ["BTCUSDT", "BTTCUSDT", "MOVEUSDT", "FUSDUSDT", "USDPUSDT", "ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT", "USTCUSDT"]
-const whitelist = [/* "BTCUSDT", */  "ETHUSDT", "XRPUSDT", "SOLUSDT", "BNBUSDT", "DOGEUSDT", "ONGUSDT",
-  "SUIUSDT", "TRXUSDT", "PUMPUSDT", "PEPEUSDT", "BMTUSDT", "SNDKBUSDT", "ZECUSDT", "TRUMPUSDT", "ENAUSDT", "TUTUSDT",
-  "PYTHUSDT", "LINKUSDT", "ADAUSDT", "LTCUSDT", "NEARUSDT", "XAUTUSDT", "TAOUSDT", "WLDUSDT",
-  "PENGUUSDT", "BICOUSDT", "CRCLBUSDT", "AAVEUSDT", "XPLUSDT", "FDUSDUSDT", "XLMUSDT", "POLUSDT",
-  "UNIUSDT", "EDENUSDT", "ZROUSDT", "EURIUSDT", "PORTALUSDT", "EURUSDT", "PAXGUSDT", "PROMUSDT", "SPCXBUSDT",
-  "AVAXUSDT", "ONTUSDT", "HBARUSDT", "FETUSDT", "FFUSDT", "GRAMUSDT"  /**/]
+const blackList = ["BTTCUSDT", "MOVEUSDT", "TUSDUSDT", "FUSDUSDT", "USDPUSDT", "ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT", "USTCUSDT"]
+const whitelist: string[] = []
+ReadJsonFile("bestSymbols", "strategies").then((e: string[][]) => whitelist.push(...e.flat()))
+
+
 // export async function StrategiesV2(symbol: string, candleHistory: InstrumentsState[]): Promise<Strategies["name"][]> {
 //   if (blackList.includes(symbol)) return []
 //   if (whitelist.includes(symbol)) return []
@@ -103,84 +101,103 @@ const whitelist = [/* "BTCUSDT", */  "ETHUSDT", "XRPUSDT", "SOLUSDT", "BNBUSDT",
 
 //   }
 // }
-let btc: OHLCT[]
 const entryZ = 4
 const candleLength = 300
+const baseAssetSymbol = "BTCUSDT"
 
 const ZScores: Record<string, number> = {}
+export const TPS: Record<string, number> = {}
 export async function StrategiesV2(symbol: string, candleHistory: InstrumentsState[]): Promise<Strategies["name"][]> {
   if (blackList.includes(symbol)) return []
   // if (!whitelist.includes(symbol)) return []
   const results = []
   try {
 
-    const btcHistory = entries.slice(0).find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
-    if (!btcHistory) {
-      console.count("btc not found")
+    if (candleHistory.slice(-10).filter((e) => e.k.c - e.k.o === 0).length > 2)
+      return []
+
+
+    if (symbol === baseAssetSymbol) return []
+
+
+    const BaseAssetHistory = entries.slice(0).find((e) => e[0] === `${BACK_TEST_INTERVAL}.${baseAssetSymbol}`)?.[1]
+    if (!BaseAssetHistory) {
+      console.count("BaseAsset not found")
       return []
     }
 
     const lastCandle = candleHistory[candleHistory.length - 1]
 
-    const btcIndex = btcHistory.findIndex((e) => Math.floor(e.k.t / 1_000) === Math.floor(lastCandle.k.t / 1_000))
+    const BaseAssetIndex = BaseAssetHistory.findIndex((e) => Math.floor(e.k.t / 1_000) === Math.floor(lastCandle.k.t / 1_000))
 
-    if (btcIndex === -1) {
-      console.count("timestamp not match")
+    if (BaseAssetIndex === -1) {
+      // console.count("timestamp not match")
       return []
     }
 
-    btc = btcHistory.slice(0, btcIndex + 1).map((e) => e.k)
-
+    const baseAssetSample = BaseAssetHistory
+      .slice(0, BaseAssetIndex + 1)
+      .map((e) => e.k)
+      .slice(-candleLength)
 
 
     if (candleHistory.length < candleLength) return []
 
 
-    const result = filterCoinsFollowingBTC(
-      { symbol: "BTCUSDT", candles: btc.slice(-25, -5) },
-      [
-        { symbol, candles: candleHistory.slice(-25, -5).map((a) => a.k) }
-      ],
+
+    const { signal } = findMeanReversionEntry2(
+      { symbol: baseAssetSymbol, candles: baseAssetSample.slice(0, -1) },
+      { symbol, candles: candleHistory.slice(-candleLength, -1).map((a) => a.k) },
+      "USDT",
       {
-        minCorrelation: 0.75,
-        maxSpreadAutocorrelation: 0.95,
-        maxHalfLifeCandles: 10,
-        // minCandles: 22,
+        window: candleLength - 2,
+        entryZ: entryZ,
+        feeRate: 0.002,
+        slippageRate: 0.001,
+        minNetProfitRate: 0.05,
+        maxNetProfitRate: 1
       }
     );
-    if (result.accepted.length) {
-      const entry2 = findMeanReversionEntry2(
-        { symbol: "BTCUSDT", candles: btc.slice(-candleLength) },
+    if (signal !== "BUY_B") {
+
+      const { signal, zScore } = findMeanReversionEntry2(
+        { symbol: baseAssetSymbol, candles: baseAssetSample },
         { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
         "USDT",
         {
-          window: candleLength - 5,
-          entryZ: entryZ - 1,
+          window: candleLength - 2,
+          entryZ: entryZ,
+          feeRate: 0.002,
+          slippageRate: 0.001,
+          minNetProfitRate: 0.05 * Math.log(IntervalToMinutes(BACK_TEST_INTERVAL)) / Math.log(3),
+          maxNetProfitRate: 1
         }
       );
-      if (entry2.signal === "BUY_B") {
-        ZScores[`${symbol}.${lastCandle.k.t}`] = entry2.zScore
-        // console.log("🚀 ~ StrategiesV2 ~ entry2:", entry2)
-        // console.log(symbol);
-        return ["CoinsFollowingBTC"]
-      }
-    }
+
+      if (signal === "BUY_B") {
+        // console.log("🚀 ~ StrategiesV2 ~ symbol:", symbol)
+        ZScores[`${symbol}.${lastCandle.k.t}`] = zScore
+
+        // const plan = calculateBuyBTpSl(
+        //   { symbol: baseAssetSymbol, candles: baseAssetSample },
+        //   { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
+        //   {
+        //     window: candleLength - 2,
+        //     tpZDistance: 1,
+        //     slZDistance: 1,
+        //     feeRate: 0.002,
+        //     slippageRate: 0.0005,
+        //   });
+
+        // if (plan) {
+        //   TPS[`${symbol}.${lastCandle.k.t}.tp`] = plan.takeProfitPrice
+        //   TPS[`${symbol}.${lastCandle.k.t}.sl`] = plan.stopLossPrice
+        // }
 
 
-    const entry2 = findMeanReversionEntry2(
-      { symbol: "BTCUSDT", candles: btc.slice(-candleLength) },
-      { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
-      "USDT",
-      {
-        window: candleLength - 5,
-        entryZ: entryZ,
+        return ["symbol"]
+
       }
-    );
-    if (entry2.signal === "BUY_B") {
-      ZScores[`${symbol}.${lastCandle.k.t}`] = entry2.zScore
-      // console.log(symbol);
-      // console.log("🚀 ~ StrategiesV2 ~ entry2:", entry2)
-      return ["MeanReversionEntry"]
     }
 
     return results
@@ -194,22 +211,24 @@ export async function StrategiesV2(symbol: string, candleHistory: InstrumentsSta
 export function ExitStrategiesV2(symbol: string, t: number, entryCandleT: number): "forget" | "sell" {
   // if (!whitelist.includes(symbol)) return []
 
-  const assetHistory = entries.find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.${symbol}`)?.[1]
+  const assetHistory = entries.find((e) => {
+    return e[0] === `${BACK_TEST_INTERVAL}.${symbol}`;
+  })?.[1]
   const candleIndex = assetHistory?.findIndex((e) => e.k.t === t)
   const candleHistory = assetHistory.slice(0, candleIndex + 1)
 
-  const btcHistory = entries.find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
+  const btcHistory = entries.find((e) => e[0] === `${BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
   if (!btcHistory) {
     console.count("btc not found ExitStrategiesV2")
     return "forget"
   }
-  const btcIndex = btcHistory?.findIndex((e) => Math.floor(e.k.t / 1_000) === Math.floor(candleHistory[candleHistory.length - 1].k.t / 1_000))
-  btc = btcHistory.slice(0, btcIndex + 1).map((e) => e.k)
+  const btcIndex = btcHistory?.findIndex((e) => Math.floor(e.k.t / 10_000) === Math.floor(candleHistory[candleHistory.length - 1].k.t / 10_000))
 
   if (!btcIndex) {
     console.count("timestamp not match ExitStrategiesV2")
     return "forget"
   }
+  const btc = btcHistory.slice(0, btcIndex + 1).map((e) => e.k)
 
 
 
@@ -225,37 +244,21 @@ export function ExitStrategiesV2(symbol: string, t: number, entryCandleT: number
       console.error("ZScore not found")
       return "forget"
     }
-
-    const entry2 = findMeanReversionEntry2(
+    const c = candleHistory.slice(-candleLength).map((a, i) => { return i === candleLength - 1 ? { ...a.k, c: a.k.h } : a.k })
+    const entry = findMeanReversionEntry2(
       { symbol: "BTCUSDT", candles: btc.slice(-candleLength) },
-      { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
+      { symbol, candles: c },
       "ASSET_B",
       {
-        window: candleLength - 5,
-        exitZ: zScore - .5,
+        window: candleLength - 2,
+        exitZ: zScore - 2.5,
       }
     );
 
 
-    if (entry2.signal == "SELL_B") {
+    if (entry.signal === "SELL_B") {
       return "sell"
     }
-
-    const entry3 = findMeanReversionEntry2(
-      { symbol: "BTCUSDT", candles: btc.slice(-candleLength) },
-      { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
-      "USDT",
-      {
-        window: candleLength - 5,
-        entryZ: zScore + .5,
-      }
-    );
-    if (entry3.signal == "BUY_B") {
-      return "sell"
-    }
-
-
-    // ZScores[`${symbol}.${entryCandleT}`] = undefined
 
 
 
@@ -284,6 +287,8 @@ type CoinFilterOptions = {
   maxSpreadAutocorrelation?: number;
   maxHalfLifeCandles?: number;
   minCandles?: number;
+  useCointegration?: boolean;
+  CointegrationValue?: number;
 };
 
 type CoinFilterResult = {
@@ -293,6 +298,10 @@ type CoinFilterResult = {
   spreadAutocorrelation: number;
   halfLifeCandles: number;
   reason: string;
+
+  // New fields
+  hedgeRatio?: number;
+  cointegrationStatistic?: number;
 };
 
 function filterCoinsFollowingBTC(
@@ -308,6 +317,7 @@ function filterCoinsFollowingBTC(
     maxSpreadAutocorrelation = 0.95,
     maxHalfLifeCandles = 50,
     minCandles = 10,
+    useCointegration = false,
   } = options;
 
   if (
@@ -320,8 +330,8 @@ function filterCoinsFollowingBTC(
 
   if (
     !Number.isFinite(maxSpreadAutocorrelation) ||
-    maxSpreadAutocorrelation <= 0 ||
-    maxSpreadAutocorrelation >= 1
+    maxSpreadAutocorrelation < 0 ||
+    maxSpreadAutocorrelation > 1
   ) {
     throw new Error(
       "maxSpreadAutocorrelation must be between 0 and 1"
@@ -336,6 +346,7 @@ function filterCoinsFollowingBTC(
   ) {
     throw new Error("Invalid candle-count options");
   }
+
 
   const accepted: CoinFilterResult[] = [];
   const rejected: CoinFilterResult[] = [];
@@ -423,14 +434,19 @@ function filterCoinsFollowingBTC(
       continue;
     }
 
-    const closes = coin.candles.map((c) => c.c);
+    const closes = coin.candles.map((k) => k.c);
     const returns = closes
       .slice(1)
       .map((price, i) =>
         Math.log(price / closes[i])
       );
+    //!
 
-    const corr = correlation(returns, btcReturns);
+    const corr = correlation(
+      returns,
+      btcReturns
+    );
+    //!
 
     if (!Number.isFinite(corr)) {
       rejected.push(
@@ -446,13 +462,54 @@ function filterCoinsFollowingBTC(
       });
       continue;
     }
+    let spread: number[]
+    let eg: CointegrationResult
+
+    if (useCointegration) {
+
+
+      eg = testCointegration(
+        btcCloses,
+        closes,
+        1 // ADF lag count; tune and validate later
+      );
+      /* if (eg.pValue > maxCointegrationPValue) {
+        rejected.push({
+          ...reject(
+            coin.symbol,
+            "Cointegration p-value too high"
+          ),
+          correlation: corr,
+          cointegrationStatistic: eg.statistic,
+        }); */
+
+      if (!eg.passesApproximateFivePercent) {
+        rejected.push({
+          ...reject(
+            coin.symbol,
+            "Failed cointegration screening"
+          ),
+          correlation: corr,
+          cointegrationStatistic: eg.statistic,
+        });
+
+        continue;
+      }
+      spread = eg.residuals;
+
+    }
 
     // Test the coin/BTC log-price ratio for persistence.
     // This is a screening heuristic, not a cointegration test.
-    const spread = closes.map(
+    spread ||= closes.map(
       (price, i) =>
         Math.log(price) - Math.log(btcCloses[i])
     );
+
+
+    // Use the estimated coin/BTC relationship.
+    // Residuals already include the estimated intercept.
+
 
     const spreadMean = mean(spread);
     const centered = spread.map((x) => x - spreadMean);
@@ -522,6 +579,9 @@ function filterCoinsFollowingBTC(
       spreadAutocorrelation: spreadAuto,
       halfLifeCandles: halfLife,
       reason: "Passed correlation and spread-persistence filters",
+
+      hedgeRatio: eg?.hedgeRatio,
+      cointegrationStatistic: eg?.statistic,
     });
   }
 
@@ -541,6 +601,11 @@ type EntryOptions2 = {
   entryZ?: number;
   exitZ?: number;
   hedgeRatio?: number;
+
+  feeRate?: number;       // Per-side fee, e.g. 0.001 = 0.1%
+  slippageRate?: number;  // Estimated per-side slippage
+  minNetProfitRate?: number; // Required net profit after costs
+  maxNetProfitRate?: number
 };
 
 type EntrySignal2 = {
@@ -562,6 +627,11 @@ function findMeanReversionEntry2(
     entryZ = 50,
     exitZ = 0.5,
     hedgeRatio = 1,
+
+    feeRate = 0.002,
+    slippageRate = 0.0005,
+    minNetProfitRate = 0.004,
+    maxNetProfitRate = 1
   } = options;
 
   if (!Number.isInteger(window) || window < 2) {
@@ -663,7 +733,25 @@ function findMeanReversionEntry2(
     signal,
     reason,
   });
+  const canCoverCosts = (expectedLogMove: number): boolean => {
+    if (
+      !Number.isFinite(expectedLogMove) ||
+      expectedLogMove <= 0
+    ) {
+      return false;
+    }
 
+    // Estimated gross return implied by spread reversion.
+    const grossReturn = Math.expm1(expectedLogMove);
+
+    // Approximate round-trip costs.
+    const roundTripCost =
+      2 * feeRate + 2 * slippageRate;
+
+    const netReturn = grossReturn - roundTripCost;
+
+    return netReturn >= minNetProfitRate && netReturn < maxNetProfitRate;
+  };
   // Exit rules come before entry rules.
   if (position === "ASSET_A" && zScore >= -exitZ) {
     return result(
@@ -690,7 +778,16 @@ function findMeanReversionEntry2(
     );
   }
 
-  if (position === "USDT" && zScore >= entryZ /* && zScore < entryZ + 1 */) {
+  if (position === "USDT" && zScore >= entryZ /* && zScore < entryZ + .5 */) {
+    const expectedLogMove = (zScore - exitZ) * std;
+
+    if (!canCoverCosts(expectedLogMove)) {
+      return result(
+        "HOLD",
+        null,
+        "BUY_B rejected: expected reversion does not cover fees and minimum profit"
+      );
+    }
     return result(
       "BUY_B",
       assetB.symbol,
@@ -703,4 +800,496 @@ function findMeanReversionEntry2(
     null,
     "No entry or exit condition met"
   );
+}
+
+
+
+
+type CointegrationResult = {
+  statistic: number;
+  criticalValues: {
+    onePercent: number;
+    fivePercent: number;
+    tenPercent: number;
+  };
+  hedgeRatio: number;
+  intercept: number;
+  lags: number;
+  residuals: number[];
+  passesApproximateFivePercent: boolean;
+};
+
+function ols(
+  X: number[][],
+  y: number[]
+): { coefficients: number[]; residuals: number[]; sse: number } {
+  const xm = new Matrix(X);
+  const ym = Matrix.columnVector(y);
+  const xtx = xm.transpose().mmul(xm);
+  const xty = xm.transpose().mmul(ym);
+  const beta = inverse(xtx).mmul(xty);
+
+  const coefficients = beta.to1DArray();
+  const residuals = y.map(
+    (value, i) =>
+      value -
+      X[i].reduce(
+        (sum, x, j) => sum + x * coefficients[j],
+        0
+      )
+  );
+
+  const sse = residuals.reduce(
+    (sum, e) => sum + e * e,
+    0
+  );
+
+  return { coefficients, residuals, sse };
+}
+
+function testCointegration(
+  btcCloses: number[],
+  coinCloses: number[],
+  lags = 1
+): CointegrationResult {
+  if (
+    btcCloses.length !== coinCloses.length ||
+    !Number.isInteger(lags) ||
+    lags < 0
+  ) {
+    throw new Error("Invalid series lengths or lag count");
+  }
+
+  const n = btcCloses.length;
+
+  if (n < Math.max(10, 3 * lags + 10)) {
+    throw new Error("Insufficient observations");
+  }
+
+  if (
+    !btcCloses.every(p => Number.isFinite(p) && p > 0) ||
+    !coinCloses.every(p => Number.isFinite(p) && p > 0)
+  ) {
+    throw new Error("Invalid close prices");
+  }
+
+  const x = btcCloses.map(Math.log);
+  const y = coinCloses.map(Math.log);
+
+  // Step 1: y = intercept + hedgeRatio * x
+  const regression = ols(
+    x.map(value => [1, value]),
+    y
+  );
+
+  const [intercept, hedgeRatio] =
+    regression.coefficients;
+
+  const residuals = y.map(
+    (value, i) => value - intercept - hedgeRatio * x[i]
+  );
+
+  // Step 2: ADF regression on estimated residuals.
+  // Δe[t] = rho*e[t-1] + Σ gamma[j]*Δe[t-j]
+  // No extra intercept: the first-stage regression
+  // already included one.
+
+  const differences = residuals.slice(1).map(
+    (value, i) => value - residuals[i]
+  );
+
+  const design: number[][] = [];
+  const target: number[] = [];
+
+  for (let t = lags + 1; t < residuals.length; t++) {
+    const row = [residuals[t - 1]];
+
+    for (let j = 1; j <= lags; j++) {
+      row.push(differences[t - j - 1]);
+    }
+
+    design.push(row);
+    target.push(differences[t - 1]);
+  }
+
+  const adf = ols(design, target);
+  const rho = adf.coefficients[0];
+
+  // Standard OLS standard error for rho.
+  const xm = new Matrix(design);
+  const invXtx = inverse(xm.transpose().mmul(xm));
+  const degreesOfFreedom = target.length - design[0].length;
+
+  if (degreesOfFreedom <= 0) {
+    throw new Error("Insufficient ADF regression degrees of freedom");
+  }
+
+  const variance = adf.sse / degreesOfFreedom;
+  const standardError = Math.sqrt(
+    variance * invXtx.get(0, 0)
+  );
+
+  if (!Number.isFinite(standardError) || standardError <= 0) {
+    throw new Error("ADF statistic cannot be calculated");
+  }
+
+  const statistic = rho / standardError;
+
+  // Asymptotic Engle-Granger critical values for
+  // two I(1) series, with an intercept in the
+  // cointegrating regression. These are approximate,
+  // not finite-sample MacKinnon values.
+  const criticalValues = {
+    onePercent: -3.90,
+    fivePercent: -3.34,
+    tenPercent: -3.04,
+  };
+
+  return {
+    statistic,
+    criticalValues,
+    hedgeRatio,
+    intercept,
+    lags,
+    residuals,
+    passesApproximateFivePercent:
+      statistic < criticalValues.fivePercent,
+  };
+}
+
+
+
+
+type TpSlPlan = {
+  entryPriceB: number;
+  takeProfitPrice: number;
+  stopLossPrice: number;
+
+  currentZScore: number;
+  takeProfitZScore: number;
+  stopLossZScore: number;
+
+  expectedGrossProfitRate: number;
+  expectedNetProfitRate: number;
+
+  expectedGrossLossRate: number;
+  expectedNetLossRate: number;
+
+  reason: string;
+};
+
+type TpSlOptions = {
+  window?: number;
+  hedgeRatio?: number;
+
+  // How many Z-score units toward normal for TP.
+  tpZDistance?: number;
+
+  // How many Z-score units against the trade for SL.
+  slZDistance?: number;
+
+  feeRate?: number;
+  slippageRate?: number;
+};
+
+function calculateBuyBTpSl(
+  assetA: { symbol: string; candles: Candle[] },
+  assetB: { symbol: string; candles: Candle[] },
+  options: TpSlOptions = {}
+): TpSlPlan | null {
+  const {
+    window = 30,
+    hedgeRatio = 1,
+    tpZDistance = 2,
+    slZDistance = 1,
+    feeRate = 0.002,
+    slippageRate = 0.0005,
+  } = options;
+
+  if (!Number.isInteger(window) || window < 2) {
+    throw new Error("window must be an integer >= 2");
+  }
+
+  if (
+    !Number.isFinite(hedgeRatio) ||
+    hedgeRatio <= 0
+  ) {
+    throw new Error("hedgeRatio must be finite and > 0");
+  }
+
+  if (
+    !Number.isFinite(tpZDistance) ||
+    tpZDistance <= 0 ||
+    !Number.isFinite(slZDistance) ||
+    slZDistance <= 0
+  ) {
+    throw new Error("TP and SL distances must be > 0");
+  }
+
+  if (
+    !Number.isFinite(feeRate) ||
+    feeRate < 0 ||
+    !Number.isFinite(slippageRate) ||
+    slippageRate < 0
+  ) {
+    throw new Error("Invalid fee or slippage rate");
+  }
+
+  const a = assetA.candles;
+  const b = assetB.candles;
+
+  if (a.length !== b.length) {
+    throw new Error("Candle arrays must have equal lengths");
+  }
+
+  if (a.length < window + 1) {
+    return null;
+  }
+
+  const n = a.length;
+  const spreads: number[] = [];
+
+  for (let i = 0; i < n; i++) {
+    const pa = a[i].c;
+    const pb = b[i].c;
+
+    if (
+      !Number.isFinite(pa) || pa <= 0 ||
+      !Number.isFinite(pb) || pb <= 0
+    ) {
+      throw new Error(`Invalid close price at index ${i}`);
+    }
+
+    spreads.push(
+      Math.log(pa) - hedgeRatio * Math.log(pb)
+    );
+  }
+
+  // Use the previous window candles, excluding the latest.
+  const history = spreads.slice(n - window - 1, n - 1);
+
+  const mean =
+    history.reduce((sum, value) => sum + value, 0) /
+    window;
+
+  const variance =
+    history.reduce(
+      (sum, value) => sum + (value - mean) ** 2,
+      0
+    ) / (window - 1);
+
+  const std = Math.sqrt(variance);
+
+  if (!Number.isFinite(std) || std < 1e-12) {
+    return null;
+  }
+
+  const entryPriceB = b[n - 1].c;
+  const priceA = a[n - 1].c;
+
+  const currentZScore =
+    (spreads[n - 1] - mean) / std;
+
+  // Only valid for an upper-tail BUY_B entry.
+  if (currentZScore <= 0) {
+    return null;
+  }
+
+  // TP moves toward the mean.
+  const takeProfitZScore =
+    currentZScore - tpZDistance;
+
+  // SL moves further away from the mean.
+  const stopLossZScore =
+    currentZScore + slZDistance;
+
+  // Convert Z-scores into target spreads.
+  const takeProfitSpread =
+    mean + takeProfitZScore * std;
+
+  const stopLossSpread =
+    mean + stopLossZScore * std;
+
+  // Solve spread = log(A) - hedgeRatio * log(B).
+  const takeProfitPrice = Math.exp(
+    (Math.log(priceA) - takeProfitSpread) /
+    hedgeRatio
+  );
+
+  const stopLossPrice = Math.exp(
+    (Math.log(priceA) - stopLossSpread) /
+    hedgeRatio
+  );
+
+  // Both levels must be on the correct side of entry.
+  if (
+    !Number.isFinite(takeProfitPrice) ||
+    !Number.isFinite(stopLossPrice) ||
+    takeProfitPrice <= entryPriceB ||
+    stopLossPrice >= entryPriceB ||
+    stopLossPrice <= 0
+  ) {
+    return null;
+  }
+
+  const expectedGrossProfitRate =
+    takeProfitPrice / entryPriceB - 1;
+
+  const expectedGrossLossRate =
+    1 - stopLossPrice / entryPriceB;
+
+  // Approximate round-trip costs as a fraction of capital.
+  const roundTripCost =
+    2 * feeRate + 2 * slippageRate;
+
+  const expectedNetProfitRate =
+    expectedGrossProfitRate - roundTripCost;
+
+  const expectedNetLossRate =
+    expectedGrossLossRate + roundTripCost;
+
+  return {
+    entryPriceB,
+    takeProfitPrice,
+    stopLossPrice,
+
+    currentZScore,
+    takeProfitZScore,
+    stopLossZScore,
+
+    expectedGrossProfitRate,
+    expectedNetProfitRate,
+
+    expectedGrossLossRate,
+    expectedNetLossRate,
+
+    reason: "TP and SL calculated from spread mean reversion",
+  };
+}
+
+
+
+
+type CoinFollowerResult = {
+  symbol: string;
+  btcCorrelation: number;
+  ethCorrelation: number;
+  follower: "BTC" | "ETH" | "BOTH" | "NEITHER";
+};
+
+function calculateCorrelation(
+  x: number[],
+  y: number[]
+): number {
+  if (x.length !== y.length || x.length < 3) {
+    return 0;
+  }
+
+  const meanX = x.reduce((s, v) => s + v, 0) / x.length;
+  const meanY = y.reduce((s, v) => s + v, 0) / y.length;
+
+  let covariance = 0;
+  let varianceX = 0;
+  let varianceY = 0;
+
+  for (let i = 0; i < x.length; i++) {
+    const dx = x[i] - meanX;
+    const dy = y[i] - meanY;
+
+    covariance += dx * dy;
+    varianceX += dx * dx;
+    varianceY += dy * dy;
+  }
+
+  const denominator = Math.sqrt(varianceX * varianceY);
+
+  return denominator > 0 ? covariance / denominator : 0;
+}
+
+function classifyCoinFollower(
+  coin: { symbol: string; candles: Candle[] },
+  btc: { symbol: string; candles: Candle[] },
+  eth: { symbol: string; candles: Candle[] },
+  window = 100,
+  minCorrelation = 0.7
+): CoinFollowerResult | null {
+  if (!Number.isInteger(window) || window < 3) {
+    throw new Error("window must be an integer >= 3");
+  }
+
+  if (
+    !Number.isFinite(minCorrelation) ||
+    minCorrelation < 0 ||
+    minCorrelation > 1
+  ) {
+    throw new Error("minCorrelation must be between 0 and 1");
+  }
+
+  const n = Math.min(
+    coin.candles.length,
+    btc.candles.length,
+    eth.candles.length
+  );
+
+  if (n < window + 1) return null;
+
+  // Assumes candles are timestamp-aligned.
+  const coinPrices = coin.candles.slice(-n).map(c => c.c);
+  const btcPrices = btc.candles.slice(-n).map(c => c.c);
+  const ethPrices = eth.candles.slice(-n).map(c => c.c);
+
+  const logReturns = (prices: number[]) => {
+    const result: number[] = [];
+
+    for (let i = 1; i < prices.length; i++) {
+      if (
+        !Number.isFinite(prices[i]) ||
+        !Number.isFinite(prices[i - 1]) ||
+        prices[i] <= 0 ||
+        prices[i - 1] <= 0
+      ) {
+        throw new Error("Invalid or non-positive price");
+      }
+
+      result.push(Math.log(prices[i] / prices[i - 1]));
+    }
+
+    return result;
+  };
+
+  const coinReturns = logReturns(coinPrices).slice(-window);
+  const btcReturns = logReturns(btcPrices).slice(-window);
+  const ethReturns = logReturns(ethPrices).slice(-window);
+
+  const btcCorrelation = calculateCorrelation(
+    coinReturns,
+    btcReturns
+  );
+
+  const ethCorrelation = calculateCorrelation(
+    coinReturns,
+    ethReturns
+  );
+
+  const followsBTC = btcCorrelation >= minCorrelation;
+  const followsETH = ethCorrelation >= minCorrelation;
+
+  let follower: CoinFollowerResult["follower"];
+
+  if (followsBTC && followsETH) {
+    follower = "BOTH";
+  } else if (followsBTC) {
+    follower = "BTC";
+  } else if (followsETH) {
+    follower = "ETH";
+  } else {
+    follower = "NEITHER";
+  }
+
+  return {
+    symbol: coin.symbol,
+    btcCorrelation,
+    ethCorrelation,
+    follower,
+  };
 }

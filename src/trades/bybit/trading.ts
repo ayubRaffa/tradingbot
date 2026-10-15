@@ -2,17 +2,105 @@ import { TradeValues } from "./types";
 import {
   decideSize,
 } from "./risk-manager";
-import { getKeySections, IntervalToMinutes, KeyToLinkId } from "../../utils";
+import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId } from "../../utils";
+import { exchanges } from "../../types";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
 import { assetStore } from "candles_Process";
-import { TRADE_CONF } from "config";
+import { BOT_CONFIG, TRADE_CONF } from "config";
 import { strategyReturn } from "types";
 import { CalculateSL_TP } from "trades/exitStrategies";
+import { MeanReversionExitStrategies } from "strategies/meanRevertion";
+import { subscribeToKlines, unsubscribeFromKlines } from "./api";
 
 export const TRADES_STATS = new Map<string, TradeValues>()
+let btcLastPrice: number
+export async function handleBybitTickers(res) {
+  if (res.topic.includes("BTCUSDT")) {
+    btcLastPrice = Number(res.data[0].close ?? res.data[0].c)
+    return
+  }
+  const topicParts = res.topic.split('.');
+  const symbol = topicParts[2];
+  const interval = topicParts[1];
+  if (!TRADES_STATS.has(createKey(symbol, "by", interval))) return;
+
+  const kline = res.data[0];
+
+  // if (!res || !res.topic || !res.data) return null;
+
+
+
+  const lastPrice = Number(kline.close ?? kline.c ?? kline[4] ?? 0)
+  const key = createKey(symbol, "by", interval)
+  const state = TRADES_STATS.get(key);
+
+  if (!state.orderStatus) return;
+
+
+
+  if (state.orderStatus === "Untriggered") {
+    const TimeoutPeriod = (state.strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+
+    if (
+      state.createTime + TimeoutPeriod < Date.now()
+    ) {
+      trade(key).Kill({
+        exitTrade: true,
+        exitReason: `timedOut ${key}`
+      })
+    }
+
+
+    if (state.strategyInfo.exitStrategy === "reversion") {
+      const doesRevert = MeanReversionExitStrategies(
+        key,
+        lastPrice,
+        btcLastPrice,
+        state.strategyInfo.ZScore,
+      )
+      if (doesRevert)
+        trade(key).Kill({ exitReason: "mean reverted to normal => exit", exitTrade: true })
+      return
+    }
+    if (!state.SL || !state.TP) return
+    if (!state.orderLinkId_sl)
+      if (lastPrice <= state.SL) {
+        console.log("🚀 ~ handleMexcTickers ~ lastPrice:", lastPrice)
+        console.log("🚀 ~ handleMexcTickers ~ state.SL:", state.SL)
+
+        trade(key).Kill({
+          exitTrade: true,
+          exitReason: `price < sl , ${state.SL}: ${key}`
+        })
+      }
+
+
+    if (!state.orderLinkId_tp)
+      if (lastPrice >= state.TP) {
+        console.log("🚀 ~ handleMexcTickers ~ state.TP:", state.TP)
+        console.log("🚀 ~ handleMexcTickers ~ lastPrice:", lastPrice)
+
+        trade(key).Kill({
+          exitTrade: true,
+          exitReason: `profit > tp , ${state.TP}: ${key}`
+        })
+      }
+
+
+
+
+
+
+  }
+
+}
 
 export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
+  if (state.orderStatus !== "Filled") {
+    console.error("state.orderStatus !== Filled  ", key)
+    return
+  }
   traderBoy(`
       filled ${key} at ${lastPrice}
       size ${state.size}
@@ -70,6 +158,7 @@ export const trade = (key: string) => {
     let t: NodeJS.Timeout
     return {
       create: async (strategyInfo: strategyReturn) => {
+        console.log("🚀 ~ trade ~ strategyInfo:", strategyInfo)
         if (tradeState) {
           console.log(`trade already exist: ${key} status :${tradeState.orderStatus}`)
           return
@@ -123,8 +212,8 @@ export const trade = (key: string) => {
 
 
 
-        // if (interval !== BOT_CONFIG.BYBIT_INTERVALS[0])
-        //   subscribeToKlines([symbol], interval)
+        if (interval !== BOT_CONFIG.INTERVALS.BY[0])
+          subscribeToKlines([symbol], interval)
 
         setTimeout(() => {
           const status = TRADES_STATS.get(key)?.orderStatus
@@ -132,15 +221,16 @@ export const trade = (key: string) => {
           if (status === "Waiting")
             trade(key).Kill({ exitReason: `trade canceled ${key}` });
 
-        }, 5 * 60 * 1000 + 2500);
+        }, 10 * 60 * 1000 - 2500);
 
-        const TimeoutPeriod = (strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
+        // const TimeoutPeriod = (strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
-        t = setTimeout(() => {
-          // if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
-          trade(key).Kill({ exitTrade: true, exitReason: `timedOut ${key}` })
-          // }
-        }, TimeoutPeriod);
+        // t = setTimeout(() => {
+        //   // if (!tradeState.timedOut && tradeState.orderStatus === "Untriggered") {
+
+        //   trade(key).Kill({ exitTrade: true, exitReason: `timedOut ${key}` })
+        //   // }
+        // }, TimeoutPeriod);
 
       },
       update: (values: TradeValues) => {
@@ -163,8 +253,8 @@ export const trade = (key: string) => {
           return
         }
 
-        // if (interval !== BOT_CONFIG.BYBIT_INTERVALS[0])
-        //   unsubscribeFromKlines([symbol], interval)
+        if (interval !== BOT_CONFIG.INTERVALS.BY[0])
+          unsubscribeFromKlines([symbol], interval)
 
         clearTimeout(t);
 

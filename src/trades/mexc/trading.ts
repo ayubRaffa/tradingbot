@@ -3,8 +3,8 @@ import { assetStore } from "candles_Process"
 import { BOT_CONFIG, TRADE_CONF } from "config"
 import { TradeValues } from "trades/binance/types"
 import { CalculateSL_TP } from "trades/exitStrategies"
-import { strategyReturn } from "types"
-import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId, MexcWsIntervals } from "utils"
+import { OHLC, strategyReturn } from "types"
+import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId } from "utils"
 import { decideSize } from "./risk-manager"
 import orders from "./orders"
 import { marketWs } from "./start"
@@ -13,15 +13,15 @@ export const TRADES_STATS = new Map<string, TradeValues>()
 
 let btcLastPrice: number
 
-export async function handleMexcTickers(res) {
-  if (!TRADES_STATS.has(createKey(res.s, "mx", MexcWsIntervals(res.i)))) return;
-  if (res.s === "BTCUSDT") {
-    btcLastPrice = +res.c
-    return
-  }
+export async function handleMexcTickers(res: OHLC & { s: string, i: string }) {
+  // if (res.s === "BTCUSDT") {
+  //   btcLastPrice = +res.c
+  //   return
+  // }
+  if (!TRADES_STATS.has(createKey(res.s, "mx", res.i))) return;
 
   const interval = res.i;
-  const key = createKey(res.s, "mx", MexcWsIntervals(interval))
+  const key = createKey(res.s, "mx", interval)
 
 
 
@@ -109,10 +109,13 @@ export async function handleMexcTickers(res) {
         key,
         lastPrice,
         btcLastPrice,
-        state.strategyInfo.ZScore,
+        state.strategyInfo.meanOptions,
       )
       if (doesRevert)
-        trade(key).Kill({ exitReason: "mean reverted to normal => exit", exitTrade: true })
+        trade(key).Kill({
+          exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} %`,
+          exitTrade: true
+        })
       return
     }
     if (!state.SL || !state.TP) return
@@ -282,9 +285,9 @@ export const trade = (key: string) => {
             qty: tradeState.sellingQty
           })
           if (order)
-            traderBoy(`coin sold : ${reason}`)
+            traderBoy(`coin sold : ${reason}  ${key}`)
         } else {
-          traderBoy(`trade canceled : ${reason} `);
+          traderBoy(`trade canceled : ${reason}  ${key}`);
         }
 
         TRADES_STATS.delete(key);

@@ -3,7 +3,6 @@ import {
   decideSize,
 } from "./risk-manager";
 import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId } from "../../utils";
-import { exchanges } from "../../types";
 import { traderBoy } from "alerts/telegram";
 import orders from "./orders";
 import { assetStore } from "candles_Process";
@@ -16,10 +15,10 @@ import { subscribeToKlines, unsubscribeFromKlines } from "./api";
 export const TRADES_STATS = new Map<string, TradeValues>()
 let btcLastPrice: number
 export async function handleBybitTickers(res) {
-  if (res.topic.includes("BTCUSDT")) {
-    btcLastPrice = Number(res.data[0].close ?? res.data[0].c)
-    return
-  }
+  // if (res.topic.includes("BTCUSDT")) {
+  //   btcLastPrice = Number(res.data[0].close ?? res.data[0].c)
+  //   return
+  // }
   const topicParts = res.topic.split('.');
   const symbol = topicParts[2];
   const interval = topicParts[1];
@@ -57,10 +56,13 @@ export async function handleBybitTickers(res) {
         key,
         lastPrice,
         btcLastPrice,
-        state.strategyInfo.ZScore,
+        state.strategyInfo.meanOptions,
       )
       if (doesRevert)
-        trade(key).Kill({ exitReason: "mean reverted to normal => exit", exitTrade: true })
+        trade(key).Kill({
+          exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} %`,
+          exitTrade: true
+        })
       return
     }
     if (!state.SL || !state.TP) return
@@ -277,14 +279,14 @@ export const trade = (key: string) => {
 
         if (options.exitTrade) {
 
-          const order = await orders.exit({
+          orders.exit({
             key,
             qty: tradeState.sellingQty
           })
-          if (order)
-            traderBoy(`coin sold : ${reason}`)
+
+          traderBoy(`coin sold : ${reason} ${key}`)
         } else {
-          traderBoy(`trade canceled : ${reason} `);
+          traderBoy(`trade canceled : ${reason} ${key}`);
         }
 
         TRADES_STATS.delete(key);

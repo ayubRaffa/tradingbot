@@ -5,7 +5,7 @@ import { TRADES_STATS as mexcTRADES_STATS } from "trades/mexc/trading";
 import { startMonitoringMexc } from "trades/mexc/start";
 import { startMonitoringBinance } from "trades/binance/start";
 import { startMonitoringBybit } from "trades/bybit/start";
-import { getSymbols } from "trades/bybit/api";
+import { restClient } from "trades/binance/api";
 
 
 setInterval(() => {
@@ -17,10 +17,11 @@ setInterval(() => {
 }, 1000 * 60 * 60 * 12);
 
 try {
-  // startMonitoringBinance()
+  startMonitoringBinance()
   startMonitoringBybit()
   startMonitoringMexc()
 } catch (error) {
   console.log("🚀 ~ error:", error)
   traderBoy(`error at main ${error?.message}`)
 }
+

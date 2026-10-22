@@ -14,7 +14,7 @@ export interface strategyReturn {
   candle: InstrumentsState,
   periods?: number,
   exitStrategy: "reversion" | "sl/tp"
-  ZScore?: number
+  meanOptions?: { entryZ: number, ZScore: number, candleLength: number, exitZD: number }
 }
 
 export interface OHLC {

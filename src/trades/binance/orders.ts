@@ -23,7 +23,7 @@ export function prepareOrder(symbol: string, options: {
   let qty = 0
 
   if (options.rawPrice) {
-    price = +adjustValue(options.rawPrice, tickSize, quotePrecision)
+    price = +adjustValue(options.rawPrice, tickSize, quotePrecision,"ceil")
   }
   if (options.SlRawPrice) {
     slPrice = +adjustValue(options.SlRawPrice, tickSize, quotePrecision, "floor")

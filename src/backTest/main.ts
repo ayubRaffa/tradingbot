@@ -1,10 +1,10 @@
 import { InstrumentsState, Intervals, IntervalsBinance, Strategies } from "types";
 import { addObjectToFile, combineValues, IntervalToMinutes, ReadJsonFile } from "utils";
-import { ExitStrategiesV2, StrategiesV2, TPS, tradeCount } from "./strategies";
+import { ExitStrategiesV3, StrategiesV2, StrategiesV3, TPS, tradeCount } from "./strategies";
 import { BOT_CONFIG } from "config";
 import { assetStore, updateHistory } from "candles_Process";
 import { GetBinanceKlineHistoryForTest, GetKlineHistoryForTest } from "./klineHistory";
-import { filterBinanceSymbols, loadBinanceCoinsInstruments } from "trades/binance/api";
+import { filterBinanceSymbols, loadBinanceCoinsInstruments, restClient } from "trades/binance/api";
 
 const { MAX_INDICATOR_PERIOD } = BOT_CONFIG
 export let BACK_TEST_INTERVAL: Intervals | IntervalsBinance;
@@ -101,7 +101,7 @@ async function startBackTesting(nextMin: number, slice: string) {
     }
     const subjectIndexStart = -lengthForTest + nextMin
 
-    if (subjectIndexStart < -300 && subjectIndexStart > -2900) {
+    if (subjectIndexStart < -300 && subjectIndexStart > -2700) {
         // entries.sort((a, b) => {
         //     if (a[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`) return -1;
         //     if (b[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`) return 1;
@@ -124,28 +124,16 @@ async function startBackTesting(nextMin: number, slice: string) {
         }
         // if (Candidates.slice(0).find((e) => e.symbol === "BTCUSDT"))
 
-        if (Candidates.length) {
+        if (Candidates.length)
             Candidates.map(c => {
                 computeResults(c, subjectIndexStart, {
-                    p: 50,
-                    base: "mean",
-                    TP: .19,
-                    SL: .05
-                })
-                computeResults(c, subjectIndexStart, {
-                    p: 100,
-                    base: "mean",
-                    TP: .19,
-                    SL: .05
-                })
-                computeResults(c, subjectIndexStart, {
-                    p: 150,
-                    base: "mean",
-                    TP: .19,
-                    SL: .05
+                    p: 10,
+                    base: "entry",
+                    TP: 1,
+                    SL: 1
                 })
             })
-        }
+
         Candidates.length = 0
     }
 
@@ -217,16 +205,20 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     if (params.base === "mean")
         slice.some((e, i) => {
-            const result = ExitStrategiesV2(candidate.symbol, e.k.t, k.t)
+            const result = ExitStrategiesV3(candidate.symbol, e.k.t, k.t, candidate.str)
             if (result === "sell") {
                 exitCandle = e
                 return true
             }
-
             // if (e.k.h >= TPS[`${candidate.symbol}.${k.t}.tp`]) {
             //     exitCandle = e
             //     return true
             // }
+            // if (e.k.h <= TPS[`${candidate.symbol}.${k.t}.sl`]) {
+            //     exitCandle = e
+            //     return true
+            // }
+
         })
     else
         slice.some((e, i) => {
@@ -260,13 +252,14 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
         if (params.base === "mean") {
             if (exitCandle.k.h <= entry) {
                 // console.log(candidate.symbol)
-                results[candidate.str].SL = results[candidate.str].SL + ((entry - exitCandle.k.h) / entry) + 0.002
+                results[candidate.str].SL = results[candidate.str].SL + ((entry - exitCandle.k.c) / entry) + 0.002
                 results[candidate.str].count.sl++
-            } else if (exitCandle.k.h > entry) {
-                results[candidate.str].BE = results[candidate.str].BE + ((exitCandle.k.h - entry) / entry) - 0.002
-                results[candidate.str].count.tp++
+            } else
+                if (exitCandle.k.h > entry) {
+                    results[candidate.str].BE = results[candidate.str].BE + ((exitCandle.k.h - entry) / entry) - 0.002
+                    results[candidate.str].count.tp++
 
-            }
+                }
             // results[candidate.str].BE = results[candidate.str].BE + ((TPS[`${candidate.symbol}.${k.t}.tp`] - entry) / entry) - 0.002
             // results[candidate.str].count.tp++
         } else {
@@ -295,8 +288,8 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    BACK_TEST_INTERVAL = "1"
-    const pages = 3
+    BACK_TEST_INTERVAL = "120"
+    const pages = 5
     const minimal = false
     const plus = false
     const binance = (/h|d|m/).test(BACK_TEST_INTERVAL)
@@ -328,15 +321,271 @@ async function start() {
 
 
 
-
-//
-
-
-// const { INDICATORS } = BOT_CONFIG
-
-// const key = `${baseDate}_${0}_${combineValues({ BACK_TEST_INTERVAL, INDICATORS })}`
-
-// a((await ReadJsonFile(key))[0], key)
-
-
 start()
+
+
+
+// import { RestClientV5 } from 'bybit-api';
+// import fs from 'node:fs/promises';
+// import path from 'node:path';
+// import { checkBinanceDelisting } from "trades/binance/announcements";
+
+// const client = new RestClientV5();
+
+// const CONFIG = {
+//     // Pairs to monitor. Include the full spot pair, not just the token.
+//     symbols: ['BTCUSDT', 'ETHUSDT', 'ABCUSDT'],
+
+//     pollIntervalMs: 60_000,
+//     missingConfirmations: 3,
+
+//     // How many recent announcement pages to scan each cycle.
+//     announcementPages: 5,
+//     announcementPageSize: 50,
+
+//     stateFile: path.join(__dirname, 'bybit-spot-state.json'),
+// };
+
+// const DELIST_TERMS =
+//     /\b(delisting|delist|will be delisted|trading pair removal|trading will cease|suspend(?:ed|sion)?\s+(?:spot\s+)?trading|cease trading)\b/i;
+
+// const SPOT_TERMS = /\b(spot|trading pair|trading pairs)\b/i;
+
+// const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// function mentionsSymbol(text, symbol) {
+//     // Match the complete pair, avoiding matches inside longer identifiers.
+//     const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+//     return new RegExp(`(^|[^A-Z0-9])${escaped}($|[^A-Z0-9])`, 'i')
+//         .test(text);
+// }
+
+// async function loadState() {
+//     try {
+//         return JSON.parse(
+//             await fs.readFile(CONFIG.stateFile, 'utf8')
+//         );
+//     } catch (error) {
+//         if (error.code === 'ENOENT') return { pairs: {} };
+//         throw error;
+//     }
+// }
+
+// async function saveState(state) {
+//     const tempFile = `${CONFIG.stateFile}.tmp`;
+//     await fs.writeFile(tempFile, JSON.stringify(state, null, 2));
+//     await fs.rename(tempFile, CONFIG.stateFile);
+// }
+
+// async function getSpotInstrument(symbol) {
+//     const response = await client.getInstrumentsInfo({
+//         category: 'spot',
+//         symbol,
+//     });
+
+//     if (response.retCode !== 0) {
+//         throw new Error(
+//             `Instruments API ${response.retCode}: ${response.retMsg}`
+//         );
+//     }
+
+//     const list = response.result?.list;
+//     if (!Array.isArray(list)) {
+//         throw new Error('Unexpected instruments API response');
+//     }
+
+//     const instrument = list.find(
+//         item => item.symbol?.toUpperCase() === symbol
+//     );
+
+//     return {
+//         symbol,
+//         found: Boolean(instrument),
+//         status: instrument?.status ?? null,
+//         baseCoin: instrument?.baseCoin ?? null,
+//         quoteCoin: instrument?.quoteCoin ?? null,
+//     };
+// }
+
+// async function getRecentAnnouncements() {
+//     const all = [];
+
+//     for (let page = 1; page <= CONFIG.announcementPages; page++) {
+//         const response = await fetch(
+//             'https://api.bybit.com/v5/announcements/index?' +
+//             new URLSearchParams({
+//                 locale: 'en-US',
+//                 page: String(page),
+//                 limit: String(CONFIG.announcementPageSize),
+//             }),
+//             { signal: AbortSignal.timeout(15_000) }
+//         );
+
+//         if (!response.ok) {
+//             throw new Error(`Announcements HTTP ${response.status}`);
+//         }
+
+//         const data = await response.json();
+//         console.log("🚀 ~ getRecentAnnouncements ~ data:",
+//             data.result.list[0])
+//         if (data.retCode !== 0 || !Array.isArray(data.result?.list)) {
+//             throw new Error(
+//                 `Announcements API ${data.retCode}: ${data.retMsg}`
+//             );
+//         }
+
+//         all.push(...data.result.list);
+
+//         if (all.length >= data.result.total) break;
+//     }
+
+//     return all;
+// }
+
+// function findDelistingAnnouncements(symbol, announcements) {
+//     return announcements
+//         .filter(item => {
+//             const text = `${item.title ?? ''} ${item.description ?? ''}`;
+//             const tags = (item.tags ?? []).join(' ');
+
+//             return (
+//                 mentionsSymbol(text, symbol) &&
+//                 DELIST_TERMS.test(text) &&
+//                 (SPOT_TERMS.test(text) || /\bspot\b/i.test(tags))
+//             );
+//         })
+//         .map(item => ({
+//             title: item.title,
+//             url: item.url,
+//             publishedAt: item.publishTime
+//                 ? new Date(Number(item.publishTime)).toISOString()
+//                 : null,
+//             description: item.description,
+//         }));
+// }
+
+// function classify(observation, previous, announcements) {
+//     const notices = findDelistingAnnouncements(
+//         observation.symbol,
+//         announcements
+//     );
+
+//     // An official matching announcement is the strongest signal.
+//     if (notices.length > 0) {
+//         return {
+//             classification: 'DELISTING_ANNOUNCED',
+//             isTradable: observation.found &&
+//                 observation.status === 'Trading',
+//             confirmedDelisted: false,
+//             notices,
+//         };
+//     }
+
+//     if (!observation.found) {
+//         const missingCount = (previous?.missingCount ?? 0) + 1;
+
+//         return {
+//             classification:
+//                 missingCount >= CONFIG.missingConfirmations
+//                     ? 'MISSING_REQUIRES_INVESTIGATION'
+//                     : 'MISSING_PENDING_CONFIRMATION',
+//             isTradable: false,
+//             confirmedDelisted: false,
+//             missingCount,
+//             notices: [],
+//         };
+//     }
+
+//     if (observation.status === 'Trading') {
+//         return {
+//             classification: 'TRADING',
+//             isTradable: true,
+//             confirmedDelisted: false,
+//             missingCount: 0,
+//             notices: [],
+//         };
+//     }
+
+//     return {
+//         classification: 'NOT_TRADING',
+//         isTradable: false,
+//         confirmedDelisted: false,
+//         missingCount: 0,
+//         notices: [],
+//     };
+// }
+
+// async function checkPair(symbol, state, announcements) {
+//     const previous = state.pairs[symbol] ?? {};
+//     const observation = await getSpotInstrument(symbol);
+//     const result = classify(observation, previous, announcements);
+
+//     state.pairs[symbol] = {
+//         ...previous,
+//         ...observation,
+//         ...result,
+//         lastCheckedAt: new Date().toISOString(),
+//         // Preserve whether this pair was seen trading previously.
+//         previouslyTrading:
+//             previous.previouslyTrading ||
+//             (observation.found && observation.status === 'Trading'),
+//     };
+
+//     if (
+//         !observation.found &&
+//         previous.previouslyTrading &&
+//         result.classification === 'MISSING_REQUIRES_INVESTIGATION'
+//     ) {
+//         state.pairs[symbol].classification =
+//             'PREVIOUSLY_TRADING_NOW_MISSING';
+//     }
+
+//     return state.pairs[symbol];
+// }
+
+// async function runOnce() {
+//     const state = await loadState();
+
+//     // If the announcement request fails, do not interpret it as
+//     // "no delisting announcements."
+//     const announcements = await getRecentAnnouncements();
+
+//     for (const rawSymbol of CONFIG.symbols) {
+//         const symbol = rawSymbol.trim().toUpperCase();
+
+//         try {
+//             const result = await checkPair(symbol, state, announcements);
+//             console.log(JSON.stringify(result, null, 2));
+//         } catch (error) {
+//             // An API/network error is UNKNOWN, never "delisted".
+//             console.error(JSON.stringify({
+//                 symbol,
+//                 classification: 'CHECK_FAILED',
+//                 error: error.message,
+//                 checkedAt: new Date().toISOString(),
+//             }));
+//         }
+
+//         // Avoid bursting requests.
+//         await sleep(250);
+//     }
+
+//     await saveState(state);
+// }
+
+// async function main() {
+//     while (true) {
+//         try {
+//             await runOnce();
+//         } catch (error) {
+//             console.error('Monitoring cycle failed:', error.message);
+//         }
+
+//         await sleep(CONFIG.pollIntervalMs);
+//     }
+// }
+
+
+
+// checkBinanceDelisting("BTCUSDT")
+

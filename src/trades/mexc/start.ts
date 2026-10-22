@@ -7,7 +7,6 @@ import { BOT_CONFIG } from '../../config';
 // import { traderBoy } from '../../alerts/telegram';
 import { filterMexcSymbols, GetMexcKlineHistory, initializeMexcWebSocket, loadMexcCoinsInstruments, monitoredMexcSymbols } from './api';
 import { initializeMexcPrivateWebSocket } from './mexc-api/userdata';
-import { MexcWsIntervals } from 'utils';
 // const ENV_NODE = process.env.ENV_NODE
 
 export let marketWs: {
@@ -54,7 +53,7 @@ export async function startMonitoringMexc(): Promise<void> {
 
     // Initialize WebSocket connection
     marketWs = await initializeMexcWebSocket();
-    marketWs.subscribeKlines(monitoredMexcSymbols, MexcWsIntervals(BOT_CONFIG.INTERVALS.MX[0]))
+    marketWs.subscribeKlines(monitoredMexcSymbols, BOT_CONFIG.INTERVALS.MX[0])
 
     console.log("🚀 ~Subscribed to monitoredMexcSymbols :", monitoredMexcSymbols.length)
 

@@ -88,7 +88,7 @@ export function prepareOrder(
       options.rawPrice,
       tickSize,
       pricePrecision,
-      "round",
+      "ceil",
     );
   }
 

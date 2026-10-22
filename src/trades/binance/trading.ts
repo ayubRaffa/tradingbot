@@ -15,10 +15,10 @@ let btcLastPrice: number
 
 
 export async function handleBinanceTickers(res) {
-  if (res.s === "BTCUSDT") {
-    btcLastPrice = Number(res.k.close ?? res.k.c ?? res.k[4])
-    return
-  }
+  // if (res.s === "BTCUSDT") {
+  //   btcLastPrice = Number(res.k.c ?? res.k.close)
+  //   return
+  // }
   if (!TRADES_STATS.has(createKey(res.s, "bn", res.k.i))) return;
 
 
@@ -26,9 +26,9 @@ export async function handleBinanceTickers(res) {
   const key = createKey(res.s, "bn", interval)
 
 
-  const k = res.k;
+  const kline = res.k;
 
-  const lastPrice = Number(k.close ?? k.c ?? k[4] ?? 0)
+  const lastPrice = Number(kline.c ?? kline.close)
   // const t = Number(k.close ?? k.t ?? k[6] ?? 0)
 
 
@@ -119,10 +119,13 @@ export async function handleBinanceTickers(res) {
         key,
         lastPrice,
         btcLastPrice,
-        state.strategyInfo.ZScore,
+        state.strategyInfo.meanOptions,
       )
       if (doesRevert)
-        trade(key).Kill({ exitReason: "mean reverted to normal => exit", exitTrade: true })
+        trade(key).Kill({
+          exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} %`,
+          exitTrade: true
+        })
       return
     }
     if (!state.orderLinkId_oco) {

@@ -2,11 +2,13 @@
 * Main application file for Kline-based breakout detection
 */
 
-import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments,  } from './api';
+import { subscribeToKlines, closeWebSocket, initializeWebSocket, wsEventHandlers, monitoredBybitSymbols, GetBybitKlineHistory, loadBybitCoinsInstruments, restClient,  } from './api';
 import { getSymbols } from './api';
 import { traderBoy } from '../../alerts/telegram';
 import { BOT_CONFIG } from 'config';
 import { initializeBybitPrivateWebSocket } from './risk-manager';
+
+
 
 export async function startMonitoringBybit(): Promise<void> {
   try {

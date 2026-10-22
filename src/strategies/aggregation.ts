@@ -64,13 +64,14 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
 
     if (
       lowO > lowC &&
-      medL > lowC &&
       !candleHistory
         .slice(-20 * multi, -3 * multi - 1)
-        .find((e) => e.inds.atr * f(multi) > (lowO - lowC))
+        .find((e) => e.inds.atr * (3 + 2 * Math.log2(multi)) > (lowO - lowC))
+      &&
+      medL > lowC
     ) {
       return {
-        Strategies: f(multi).toString(),
+        Strategies: "log",
         ratio: "0,0,",
         periods: 3 * multi,
         candle: lastHistory,
@@ -81,8 +82,9 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
 
     if (
       lowO > lowC &&
-      !candleHistory.slice(-20 * multi, -3 * multi - 1)
-        .find((e) => e.inds.atr * 4 > (lowO - lowC))
+      !candleHistory
+        .slice(-20 * multi, -3 * multi - 1)
+        .find((e) => e.inds.atr * 2 * Math.log2(multi) > (lowO - lowC))
       &&
       medL > lowC
     ) {
@@ -90,7 +92,7 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
       const rsi = calculateRSI(sum.map((e) => e.c))
       if (rsi < 25) {
         return {
-          Strategies: `${f(multi)} + Rsi`,
+          Strategies: `log + Rsi`,
           ratio: "0,0,",
           periods: 3 * multi,
           candle: lastHistory,
@@ -116,6 +118,3 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
 }
 
 
-function f(x) {
-  return 3 + 2 * Math.log2(x);
-}

@@ -1,14 +1,35 @@
-import { getInterval, getKeySections, IntervalToMinutes } from './utils';
+import { getInterval, getKeySections, IntervalToMinutes, } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { assetStore } from 'candles_Process';
 import { strategyReturn } from 'types';
 import { agg_Strategy } from 'strategies/aggregation';
 import { TradeValues } from 'trades/bybit/types';
-import { MeanReversionEntryStrategy, MeanReversionExitStrategies } from 'strategies/meanRevertion';
+import { MeanReversionEntryStrategy } from 'strategies/meanRevertion';
 import { TradeAtBybit, TRADES_STATS as byTradeStats, ExitTrade as exitFromBy } from './trades/bybit/trading';
 import { TradeAtMexc, TRADES_STATS as mxTradeStats, ExitTrade as exitFromMx } from 'trades/mexc/trading';
 import { TradeAtBinance, TRADES_STATS as bnTradeStats, ExitTrade as exitFromBn } from 'trades/binance/trading';
+import { bybitAnnouncement } from 'trades/bybit/announcements';
+import { checkBinanceDelistingSymbol } from 'trades/binance/announcements';
+
 // import { MA_Strategy } from 'strategies/ma';
+
+// import readline from "node:readline";
+
+
+// const rl = readline.createInterface({
+//   input: process.stdin,
+//   output: process.stdout,
+// });
+
+// let terminateAnalytics = ""
+// rl.on("line", (input) => {
+//   const [command, value] = input.trim().split(" ");
+
+//   if (command === "anal") {
+//     speed = Number(value);
+//     terminateAnalytics = value
+//   }
+// });
 
 
 export async function AnalyzeKline(keys: string[]) {
@@ -30,6 +51,7 @@ export async function AnalyzeKline(keys: string[]) {
 
 
     const pairsToTrade: (strategyReturn & { key: string })[] = []
+
     // const pairsToExit: string[] = []
 
     for (const key of keysArray) {
@@ -44,7 +66,7 @@ export async function AnalyzeKline(keys: string[]) {
       // }
 
       const match = MeanReversionEntryStrategy(key, candleHistory)
-        // || agg_Strategy(key, candleHistory)
+        || agg_Strategy(key, candleHistory)
 
 
       if (match)
@@ -57,7 +79,7 @@ export async function AnalyzeKline(keys: string[]) {
     //   await exitTrade(pairsToExit)
 
     if (pairsToTrade.length)
-      await enterTrade(pairsToTrade)
+      await filterAndTrade(pairsToTrade)
 
 
 
@@ -74,29 +96,41 @@ export async function AnalyzeKline(keys: string[]) {
 }
 
 
-async function enterTrade(pairsToTrade: (strategyReturn & {
+async function filterAndTrade(pairsToTrade: (strategyReturn & {
   key: string;
 })[]) {
   traderBoy(`
         match
         ${pairsToTrade.map((e) => `s:${e.Strategies} r:${e.ratio} p:${e.periods} ${e.key}`).join(" ,       ")}
         `)
+
+
+
+
   for (const pair of pairsToTrade) {
     const { exchange } = getKeySections(pair.key);
 
-    switch (exchange) {
-      case "bn":
-        await TradeAtBinance(pair.key, pair);
-        break;
 
-      case "by":
+
+    if (exchange === "by") {
+
+      const { classification } = await bybitAnnouncement(pair.key);
+      if (classification !== "DELISTING_ANNOUNCED")
         await TradeAtBybit(pair.key, pair);
-        break;
 
-      case "mx":
-        await TradeAtMexc(pair.key, pair);
-        break;
     }
+    else if (exchange === "bn") {
+
+      if (!checkBinanceDelistingSymbol(pair.key))
+        await TradeAtBinance(pair.key, pair);
+
+    }
+    else if (exchange === "mx") {
+
+      await TradeAtMexc(pair.key, pair);
+
+    }
+
   }
 }
 

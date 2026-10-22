@@ -3,12 +3,12 @@
  */
 
 import { WebsocketClient, RestClientV5 } from 'bybit-api';
-import { InstrumentsState, Intervals, TickerData } from '../../types';
-import { addObjectToFile, createKey, createRateLimitedRunner, IntervalToMinutes, ReadJsonFile } from '../../utils';
+import { InstrumentsState, Intervals, TickerData, exchanges } from '../../types';
+import { addObjectToFile, createKey, createRateLimitedRunner, getKeySections, IntervalToMinutes, ReadJsonFile } from '../../utils';
 import { traderBoy } from '../../alerts/telegram';
 import { handleBybitTickers } from './trading';
 import { BOT_CONFIG } from 'config';
-import { updateHistory } from 'candles_Process';
+import { assetStore, updateHistory } from 'candles_Process';
 import { onBybitClosedImCandle } from 'Handlers';
 import { PrivateWsClient } from './risk-manager';
 
@@ -33,15 +33,15 @@ export const wsEventHandlers = {
         if (!res.topic) { console.error('no topic'); return };
         if (res.topic.startsWith("kline")) {
             if (isProcessing) return;
-            isProcessing = true;
             try {
+                isProcessing = true;
                 await handleBybitTickers(res);
             } finally {
                 isProcessing = false;
             }
 
-            // if ((res.topic as string).includes(`.${BOT_CONFIG.BYBIT_INTERVALS[0]}.`))
-            onBybitClosedImCandle(res);
+            if ((res.topic as string).includes(`.${BOT_CONFIG.INTERVALS.BY[0]}.`))
+                onBybitClosedImCandle(res);
         }
     },
 
@@ -346,3 +346,5 @@ export function closeWebSocket(): void {
 }
 
 
+
+    

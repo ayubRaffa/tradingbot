@@ -98,10 +98,10 @@ export function resetTimeout(duration: number, onTimeout: () => void, callAtFirs
 
 
 // floor to step size
-export function floorToStep(value: number, step: number): number {
+export function adjustBybitValue(value: number, step: number, mode: "floor" | "round" | "ceil"): number {
   const multiplier = 1 / step;
   //todo floor => ceil
-  const precision = Math.floor(Math.log10(multiplier));
+  const precision = Math[mode](Math.log10(multiplier));
   return Number(
     (Math.floor(value * multiplier) / multiplier).toFixed(precision)
   );
@@ -356,10 +356,14 @@ export function MexcWsIntervals(i: string) {
     "Min1": "1m",
     "Min5": "5m",
     "Min60": "60m",
+    "Min30": "30m",
+    "Min15": '15m',
+    "15m": "Min15",
     "Hour4": "4h",
     "1m": "Min1",
     "5m": "Min5",
     "60m": "Min60",
+    "30m": "Min30",
     "4h": "Hour4",
   }[i]
 }

@@ -1,15 +1,31 @@
 import { assetStore } from "candles_Process"
 import { InstrumentsState, OHLC, strategyReturn } from "types"
-import { aggregate, createKey, getKeySections, IntervalToMinutes, ReadJsonFile } from "utils"
+import { createKey, getKeySections, IntervalToMinutes } from "utils"
 
-export const tradeCount = {}
-const whitelist: string[] = []
-ReadJsonFile("bestSymbols.mean", "strategies").then((e: string[][]) => whitelist.push(...e.flat()))
+// export const tradeCount = {}
+// const whitelist: string[] = []
+// ReadJsonFile("bestSymbols.mean", "strategies").then((e: string[][]) => whitelist.push(...e.flat()))
 
 
 const blackList = ["BTCUSDT", "BTTCUSDT", "MOVEUSDT", "FUSDUSDT", "TUSDUSDT", "USDPUSDT", "ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT", "USTCUSDT"]
-const candleLength = 300
-const entryZ = 4
+// const candleLength = 300
+const options = [{
+  entryZ: 4,
+  candleLength: 50,
+  exitZD: 2
+},
+{
+  entryZ: 3,
+  candleLength: 300,
+  exitZD: .5
+},
+  // {
+  //   entryZ: 2.5,
+  //   candleLength: 600,
+  //   exitZD: .25
+  // },
+
+]
 // const ZScore: Record<string, number> = {}
 export function MeanReversionEntryStrategy(key: string, candleHistory: InstrumentsState[]): strategyReturn {
   try {
@@ -19,54 +35,74 @@ export function MeanReversionEntryStrategy(key: string, candleHistory: Instrumen
     // console.log(whitelist.length, 'whitelist')
     // if (!whitelist.includes(symbol)) return null
 
-    if (candleHistory.slice(-10).filter((e) => e.k.c - e.k.o === 0).length > 2)
-      return null
-
-    const btcHistory = assetStore.get(createKey("BTCUSDT", exchange, interval)) //entries.find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
-
-    if (!btcHistory) {
-      console.count("btc not found")
-      return null
-    }
-
-    const lastCandle = candleHistory[candleHistory.length - 1]
-
-    if (Math.floor(btcHistory[btcHistory.length - 1].k.t / 10_000) !== Math.floor(lastCandle.k.t / 10_000)) {
-      console.log(key)
-      console.log("🚀 ~ MeanReversionEntryStrategy ~ btcHistory[btcHistory.length - 1].k.t:", btcHistory[btcHistory.length - 1].k.t)
-      console.log("🚀 ~ MeanReversionEntryStrategy ~ lastCandle.k.t:", lastCandle.k.t)
-      console.count("timestamp not match")
-      return null
-    }
+    const minutes = IntervalToMinutes(interval)
 
 
-    const entry = findMeanReversionEntry2(
-      { symbol: "BTCUSDT", candles: btcHistory.slice(-candleLength).map((e) => e.k) },
-      { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
-      "USDT",
-      {
-        window: candleLength - 2,
-        entryZ,
-        feeRate: 0.002,
-        slippageRate: 0.001,
-        minNetProfitRate: 0.05 * Math.log(IntervalToMinutes(interval)) / Math.log(3),
-        maxNetProfitRate: 5
+    // const candleLength = minutes <= 5 ? 300 : minutes <= 15 ? 100 : 50
+    for (let i = 0; i < options.length; i++) {
+      const { candleLength, entryZ, exitZD } = options[i];
+
+
+      if (candleHistory.slice(-10).filter((e) => e.k.c - e.k.o === 0).length > 2)
+        return null
+
+      const btcHistory = assetStore.get(createKey("BTCUSDT", exchange, interval)) //entries.find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
+
+      if (!btcHistory) {
+        console.count("btc not found")
+        return null
       }
-    );
-    if (entry.signal === "BUY_B") {
-      // console.log("Entry opportunity:", entry.asset);
-      // ZScores[`${key}.${lastCandle.k.t}`] = entry.zScore
-      // console.log("Z-score:", entry.zScore);
-      return {
-        Strategies: "MeanReversionEntry",
-        ZScore: entry.zScore,
-        ratio: ".19,.05,entry",
-        periods: 150,
-        candle: lastCandle,
-        exitStrategy: "reversion",
-      }
-    }
 
+      const lastCandle = candleHistory[candleHistory.length - 1]
+
+      if (Math.floor(btcHistory[btcHistory.length - 1].k.t / 10_000) !== Math.floor(lastCandle.k.t / 10_000)) {
+        console.log(key)
+        console.log("🚀 ~ MeanReversionEntryStrategy ~ btcHistory[btcHistory.length - 1].k.t:", btcHistory[btcHistory.length - 1].k.t)
+        console.log("🚀 ~ MeanReversionEntryStrategy ~ lastCandle.k.t:", lastCandle.k.t)
+        console.count("timestamp not match")
+        return null
+      }
+
+
+      const entry = findMeanReversionEntry2(
+        {
+          symbol: "BTCUSDT",
+          candles: btcHistory.slice(-candleLength).map((e) => e.k)
+        },
+        {
+          symbol,
+          candles: candleHistory.slice(-candleLength).map((a) => a.k)
+        },
+        "USDT",
+        {
+          window: candleLength - 2,
+          entryZ,
+          feeRate: 0.002,
+          slippageRate: 0.001,
+          minNetProfitRate: 0.05,// * Math.log(Math.max(minutes, 5)) / Math.log(5),
+          maxNetProfitRate: 1
+        }
+      );
+      if (entry.signal === "BUY_B") {
+        // console.log("Entry opportunity:", entry.asset);
+        // ZScores[`${key}.${lastCandle.k.t}`] = entry.zScore
+        // console.log("Z-score:", entry.zScore);
+        return {
+          Strategies: "MR_Entry_" + candleLength,
+          meanOptions: {
+            candleLength,
+            entryZ,
+            exitZD,
+            ZScore: entry.zScore
+          },
+          ratio: ".19,.19,entry",
+          periods: 50,
+          candle: lastCandle,
+          exitStrategy: "reversion",
+        }
+      }
+
+    }
 
 
     /*  const result = filterCoinsFollowingBTC(
@@ -159,9 +195,9 @@ export function MeanReversionEntryStrategy(key: string, candleHistory: Instrumen
 
 export function MeanReversionExitStrategies(
   key: string,
-  assetPrice: number,
-  btcPrice: number,
-  zScore: number
+  assetLastPrice: number,
+  btcLastPrice: number,
+  meanOptions: strategyReturn["meanOptions"]
 ): boolean {
 
 
@@ -186,31 +222,35 @@ export function MeanReversionExitStrategies(
   try {
 
 
-
-
-    // const zScore = ZScores[key]
-
-    if (!zScore) {
-      console.error("ZScore not found")
+    if (!meanOptions) {
+      console.error("meanOptions not found")
       return null
     }
+
+    const { ZScore, candleLength, entryZ, exitZD } = meanOptions
 
     const entry2 = findMeanReversionEntry2(
       {
         symbol: "BTCUSDT",
-        candles: btcHistory.slice(-candleLength).map((e) => e.k).concat({ c: assetPrice, t: 0, h: 0, v: 0, l: 0, o: 0 })
+        candles: btcHistory
+          .slice(-candleLength)
+          .map((e) => e.k)
+        // .concat({ c: btcPrice, t: 0, h: 0, v: 0, l: 0, o: 0 })
       },
       {
         symbol,
-        candles: candleHistory.slice(-candleLength).map((a) => a.k).concat({ c: btcPrice, t: 0, h: 0, v: 0, l: 0, o: 0 })
+        candles: candleHistory
+          .map((a) => a.k)
+          .concat({ c: assetLastPrice, t: 0, h: 0, v: 0, l: 0, o: 0 })
+          .slice(-candleLength)
       },
       "ASSET_B",
       {
         window: candleLength - 2,
-        exitZ: zScore - 3,
+        exitZ: ZScore - exitZD,
       }
     );
-    if (entry2.signal == "SELL_B") {
+    if (entry2.signal === "SELL_B") {
       console.log("Entry opportunity:", entry2.asset);
       console.log("Z-score:", entry2.zScore);
       // zScore[key] = undefined
@@ -232,7 +272,6 @@ export function MeanReversionExitStrategies(
 }
 
 
-type SpotPosition = "USDT" | "ASSET_A" | "ASSET_B";
 
 type SpotSignal = "BUY_A" | "BUY_B" | "SELL_A" | "SELL_B" | "HOLD";
 
@@ -259,7 +298,7 @@ type EntrySignal2 = {
 function findMeanReversionEntry2(
   assetA: { symbol: string; candles: OHLC[] },
   assetB: { symbol: string; candles: OHLC[] },
-  position: SpotPosition = "USDT",
+  position: "USDT" | "ASSET_A" | "ASSET_B" = "USDT",
   options: EntryOptions2 = {}
 ): EntrySignal2 {
   const {
@@ -302,6 +341,8 @@ function findMeanReversionEntry2(
   const b = assetB.candles;
 
   if (a.length !== b.length) {
+    console.log("🚀 ~ findMeanReversionEntry2 ~ a.length:", a.length)
+    console.log("🚀 ~ findMeanReversionEntry2 ~ b.length:", b.length)
     throw new Error("Candle arrays must have equal lengths");
   }
 
@@ -331,6 +372,8 @@ function findMeanReversionEntry2(
       pa <= 0 ||
       pb <= 0
     ) {
+      console.log("🚀 ~ findMeanReversionEntry2 ~ pb:", pb)
+      console.log("🚀 ~ findMeanReversionEntry2 ~ pa:", pa)
       throw new Error(`Invalid close price at index ${i}`);
     }
 
@@ -418,7 +461,7 @@ function findMeanReversionEntry2(
     );
   }
 
-  if (position === "USDT" && zScore >= entryZ /* && zScore < entryZ + 1 */) {
+  if (position === "USDT" && zScore >= entryZ && zScore < 10) {
     const expectedLogMove = (zScore - exitZ) * std;
 
     if (!canCoverCosts(expectedLogMove)) {
@@ -443,265 +486,3 @@ function findMeanReversionEntry2(
 }
 
 
-
-// -------------------
-
-
-
-
-type CoinInput = {
-  symbol: string;
-  candles: OHLC[];
-};
-
-type CoinFilterOptions = {
-  minCorrelation?: number;
-  maxSpreadAutocorrelation?: number;
-  maxHalfLifeCandles?: number;
-  minCandles?: number;
-};
-
-type CoinFilterResult = {
-  symbol: string;
-  accepted: boolean;
-  correlation: number;
-  spreadAutocorrelation: number;
-  halfLifeCandles: number;
-  reason: string;
-};
-
-function filterCoinsFollowingBTC(
-  btc: CoinInput,
-  coins: CoinInput[],
-  options: CoinFilterOptions = {}
-): {
-  accepted: CoinFilterResult[];
-  rejected: CoinFilterResult[];
-} {
-  const {
-    minCorrelation = 0.5,
-    maxSpreadAutocorrelation = 0.95,
-    maxHalfLifeCandles = 50,
-    minCandles = 10,
-  } = options;
-
-  if (
-    !Number.isFinite(minCorrelation) ||
-    minCorrelation < -1 ||
-    minCorrelation > 1
-  ) {
-    throw new Error("minCorrelation must be between -1 and 1");
-  }
-
-  if (
-    !Number.isFinite(maxSpreadAutocorrelation) ||
-    maxSpreadAutocorrelation <= 0 ||
-    maxSpreadAutocorrelation >= 1
-  ) {
-    throw new Error(
-      "maxSpreadAutocorrelation must be between 0 and 1"
-    );
-  }
-
-  if (
-    !Number.isInteger(maxHalfLifeCandles) ||
-    maxHalfLifeCandles < 1 ||
-    !Number.isInteger(minCandles) ||
-    minCandles < 10
-  ) {
-    throw new Error("Invalid candle-count options");
-  }
-
-  const accepted: CoinFilterResult[] = [];
-  const rejected: CoinFilterResult[] = [];
-
-  function reject(
-    symbol: string,
-    reason: string
-  ): CoinFilterResult {
-    return {
-      symbol,
-      accepted: false,
-      correlation: NaN,
-      spreadAutocorrelation: NaN,
-      halfLifeCandles: NaN,
-      reason,
-    };
-  }
-
-  function mean(values: number[]): number {
-    return values.reduce((s, x) => s + x, 0) / values.length;
-  }
-
-  function correlation(
-    x: number[],
-    y: number[]
-  ): number {
-    const mx = mean(x);
-    const my = mean(y);
-
-    let covariance = 0;
-    let vx = 0;
-    let vy = 0;
-
-    for (let i = 0; i < x.length; i++) {
-      const dx = x[i] - mx;
-      const dy = y[i] - my;
-
-      covariance += dx * dy;
-      vx += dx * dx;
-      vy += dy * dy;
-    }
-
-    if (vx === 0 || vy === 0) return NaN;
-
-    return covariance / Math.sqrt(vx * vy);
-  }
-
-  function validateCandles(
-    candles: OHLC[]
-  ): boolean {
-    return (
-      candles.length >= minCandles &&
-      candles.every(
-        (c) => Number.isFinite(c.c) && c.c > 0
-      )
-    );
-  }
-
-  if (!validateCandles(btc.candles)) {
-    console.log("🚀 ~ filterCoinsFollowingBTC ~ btc.candles:", btc.candles.length)
-    throw new Error("BTC has insufficient or invalid candles");
-  }
-
-  const btcCloses = btc.candles.map((c) => c.c);
-  const btcReturns = btcCloses
-    .slice(1)
-    .map((price, i) =>
-      Math.log(price / btcCloses[i])
-    );
-
-  for (const coin of coins) {
-    if (coin.symbol === btc.symbol) continue;
-
-    if (coin.candles.length !== btc.candles.length) {
-      rejected.push(
-        reject(coin.symbol, "Candle arrays have different lengths")
-      );
-      continue;
-    }
-
-    if (!validateCandles(coin.candles)) {
-      rejected.push(
-        reject(coin.symbol, "Insufficient or invalid candles")
-      );
-      continue;
-    }
-
-    const closes = coin.candles.map((c) => c.c);
-    const returns = closes
-      .slice(1)
-      .map((price, i) =>
-        Math.log(price / closes[i])
-      );
-
-    const corr = correlation(returns, btcReturns);
-
-    if (!Number.isFinite(corr)) {
-      rejected.push(
-        reject(coin.symbol, "Correlation cannot be calculated")
-      );
-      continue;
-    }
-
-    if (corr < minCorrelation) {
-      rejected.push({
-        ...reject(coin.symbol, "Moves insufficiently with BTC"),
-        correlation: corr,
-      });
-      continue;
-    }
-
-    // Test the coin/BTC log-price ratio for persistence.
-    // This is a screening heuristic, not a cointegration test.
-    const spread = closes.map(
-      (price, i) =>
-        Math.log(price) - Math.log(btcCloses[i])
-    );
-
-    const spreadMean = mean(spread);
-    const centered = spread.map((x) => x - spreadMean);
-
-    const previous = centered.slice(0, -1);
-    const current = centered.slice(1);
-
-    const phi = correlation(previous, current);
-
-    // Use a regression-style AR(1) coefficient for the spread.
-    let numerator = 0;
-    let denominator = 0;
-
-    for (let i = 1; i < centered.length; i++) {
-      numerator += centered[i - 1] * centered[i];
-      denominator += centered[i - 1] ** 2;
-    }
-
-    const spreadAuto =
-      denominator > 0 ? numerator / denominator : NaN;
-
-    if (
-      !Number.isFinite(phi) ||
-      !Number.isFinite(spreadAuto)
-    ) {
-      rejected.push({
-        ...reject(coin.symbol, "Spread statistics are invalid"),
-        correlation: corr,
-        spreadAutocorrelation: spreadAuto,
-      });
-      continue;
-    }
-
-    // A highly persistent ratio may not revert quickly.
-    if (spreadAuto >= maxSpreadAutocorrelation) {
-      rejected.push({
-        ...reject(coin.symbol, "Spread is too persistent"),
-        correlation: corr,
-        spreadAutocorrelation: spreadAuto,
-      });
-      continue;
-    }
-
-    // Approximate AR(1) half-life.
-    const halfLife =
-      spreadAuto > 0
-        ? -Math.log(2) / Math.log(spreadAuto)
-        : 1;
-
-    if (
-      !Number.isFinite(halfLife) ||
-      halfLife > maxHalfLifeCandles
-    ) {
-      rejected.push({
-        ...reject(coin.symbol, "Spread reverts too slowly"),
-        correlation: corr,
-        spreadAutocorrelation: spreadAuto,
-        halfLifeCandles: halfLife,
-      });
-      continue;
-    }
-
-    accepted.push({
-      symbol: coin.symbol,
-      accepted: true,
-      correlation: corr,
-      spreadAutocorrelation: spreadAuto,
-      halfLifeCandles: halfLife,
-      reason: "Passed correlation and spread-persistence filters",
-    });
-  }
-
-  // Prefer coins with stronger BTC return correlation.
-  accepted.sort((a, b) => b.correlation - a.correlation);
-
-  return { accepted, rejected };
-}

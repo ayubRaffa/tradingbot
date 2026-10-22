@@ -55,9 +55,13 @@ export const initializeBybitPrivateWebSocket = () => {
         const state = TRADES_STATS.get(key);
 
         if (side === "Buy" && orderStatus === "Filled") {
-          const fee = key.replace("USDT", "").includes(feeCurrency)
+          console.log("🚀 ~ initializeBybitPrivateWebSocket ~ feeCurrency:", feeCurrency)
+          const fee = key.replace("USDT", "")
+            .includes(feeCurrency)
             ? +cumExecFee
             : 0
+          console.log("calculated fee ", +cumExecFee * (1 - 0.001))
+          console.log("🚀 ~ initializeBybitPrivateWebSocket ~ fee:", fee)
           trade(key)
             .update({
               triggerPrice: +avgPrice,
@@ -90,7 +94,7 @@ export const initializeBybitPrivateWebSocket = () => {
         }
       }
     })
-      .subscribe(["order", "wallet", "execution"], "v5Private");
+      .subscribe(["order", "execution"], "v5Private");
 
   } catch (error) {
     console.log('erro initializeBybitPrivateWebSocket', error)

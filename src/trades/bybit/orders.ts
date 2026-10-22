@@ -3,7 +3,7 @@
 
 import { RestClientV5 } from "bybit-api";
 import { traderBoy } from "alerts/telegram";
-import { floorToStep, getKeySections, KeyToLinkId } from "utils";
+import { adjustBybitValue, getKeySections, KeyToLinkId } from "utils";
 import { BybitWsOptions } from "config";
 import { BybitInstruments } from "./api";
 import { trade } from "./trading";
@@ -26,26 +26,26 @@ export function prepareOrder(symbol: string, options: {
   console.log(options)
   if (options.rawPrice) {
 
-    price = floorToStep(options.rawPrice, quotePrecision);
-    price = floorToStep(options.rawPrice, tickSize);
+    price = adjustBybitValue(options.rawPrice, quotePrecision, "ceil");
+    price = adjustBybitValue(options.rawPrice, tickSize, "ceil");
 
 
     if (options.sl) {
 
       slTrigger = price + tickSize
-      slTrigger = floorToStep(slTrigger, tickSize);
+      slTrigger = adjustBybitValue(slTrigger, tickSize, "floor");
     }
 
     if (options.tp) {
       tpTrigger = price - tickSize
-      tpTrigger = floorToStep(tpTrigger, tickSize);
+      tpTrigger = adjustBybitValue(tpTrigger, tickSize, "floor");
     }
 
   }
 
 
   if (options.rawQty)
-    qty = floorToStep(options.rawQty, basePrecision);
+    qty = adjustBybitValue(options.rawQty, basePrecision, "floor");
 
 
 
@@ -251,32 +251,44 @@ export default {
       const { symbol } = getKeySections(params.key)
 
 
-      const ActiveOrders = await new RestClientV5(BybitWsOptions).getActiveOrders({
+      const Orders = await new RestClientV5(BybitWsOptions).getActiveOrders({
         category: "spot",
         symbol,
         orderLinkId: params.OrderLinkId,
       })
-      console.log("🚀 ~ ActiveOrders:", ActiveOrders)
-      if (!ActiveOrders.result.list?.length) return
+      console.log("🚀 ~ Orders:", Orders.result.list)
+      if (!Orders.result.list?.length) return
+      // if (ActiveOrders.result.list[0].orderStatus === "PartiallyFilled")
+      //   traderBoy('PartiallyFilled: ' + params.key)
+      // if (ActiveOrders.result.list[0]["orderStatus"] !== "Untriggered") return
 
-      if (ActiveOrders.result.list[0].orderStatus === "PartiallyFilled")
-        traderBoy('PartiallyFilled: ' + params.key)
 
+      const activeStatuses = [
+        "New",
+        "PartiallyFilled",
+        "Untriggered",
+      ];
 
+      const myorder = Orders.result.list.find(
+        (o) => o.orderLinkId === params.OrderLinkId
+      );
 
-      const order = await new RestClientV5(BybitWsOptions).cancelOrder({
-        category: "spot",
-        symbol,
-        orderLinkId: params.OrderLinkId,
-        orderFilter: "StopOrder",
-      })
-      console.info(`cancel order: ${JSON.stringify(order)}`);
-      if (!order.result?.orderId) throw order
-      return order.result.orderId
+      if (myorder && activeStatuses.includes(myorder.orderStatus)) {
+        // Order may still be cancellable
+
+        const order = await new RestClientV5(BybitWsOptions).cancelOrder({
+          category: "spot",
+          symbol,
+          orderLinkId: params.OrderLinkId,
+          orderFilter: "StopOrder",
+        })
+        console.info(`cancel order: ${JSON.stringify(order)}`);
+        if (!order.result?.orderId) throw order
+        return order.result.orderId
+      }
+
     } catch (error) {
       traderBoy(`error cancel order: ${error?.retMsg}`)
-      console.error(`cancel order error: ${error.retMsg}`);
-
     }
   },
   exit: async function (params: { key: string, qty: number }) {
@@ -309,4 +321,3 @@ export default {
     }
   }
 }
-

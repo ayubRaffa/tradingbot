@@ -1,5 +1,5 @@
 import { traderBoy } from 'alerts/telegram';
-import { BOT_CONFIG, intervals, MEXC_INTERVALS, MexcWsOptions } from 'config';
+import { BOT_CONFIG, MEXC_INTERVALS, MexcWsOptions } from 'config';
 import * as Mexc from 'mexc-api-sdk';
 import { MexcInstrument } from './types';
 import { createKey, createRateLimitedRunner, IntervalToMinutes } from 'utils';

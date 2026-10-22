@@ -1,4 +1,4 @@
-import { InstrumentsState, Intervals, IntervalsBinance, Strategies } from "types";
+/* import { InstrumentsState, Intervals, IntervalsBinance, Strategies } from "types";
 import { addObjectToFile, combineValues, IntervalToMinutes, ReadJsonFile } from "utils";
 import { ExitStrategiesV2, StrategiesV2, TPS, tradeCount } from "./strategies";
 import { BOT_CONFIG } from "config";
@@ -343,7 +343,6 @@ async function start() {
     "strategies"
   )
   // await addObjectToFile(`results_${BACK_TEST_INTERVAL}_${baseDate}`, Array.from(ResultsState.entries()))
-  process.exit()
 
 }
 
@@ -363,4 +362,4 @@ function countAndSort(items: [string, number][][]): { item: string; count: numbe
 }
 
 
-start()
+start() */

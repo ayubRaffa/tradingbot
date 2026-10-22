@@ -6,7 +6,7 @@ import { addObjectToFile, createKey, createRateLimitedRunner, IntervalToMinutes 
 import { traderBoy } from '../../alerts/telegram';
 import { onBinanceClosedImCandle } from 'Handlers';
 import { WebsocketClient, MainClient, KlineInterval } from 'binance';
-import { BOT_CONFIG } from 'config';
+import { BinanceWsOptions, BOT_CONFIG } from 'config';
 import { updateHistory } from 'candles_Process';
 import { handleBinanceTickers } from './trading';
 import { InstrumentsState } from '../../types';
@@ -30,6 +30,7 @@ let wsClient2: WebsocketClient = null
 
 export const restClient = new MainClient();
 
+
 /**
  * WebSocket event handlers
  */
@@ -47,11 +48,9 @@ export const wsEventHandlers = {
             } finally {
                 isProcessing = false;
             }
-            onBinanceClosedImCandle(res);
-            // if (res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]) {
-            //     await traderBoy('res.k.i !== BOT_CONFIG.BINANCE_INTERVALS[0]')
-            //     process.exit()
-            // }
+            if (res.k.i === BOT_CONFIG.INTERVALS.BN[0]) {
+                onBinanceClosedImCandle(res);
+            }
         }
     },
     open: () => {

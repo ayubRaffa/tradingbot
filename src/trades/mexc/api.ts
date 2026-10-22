@@ -4,7 +4,7 @@ import * as Mexc from 'mexc-api-sdk';
 import { MexcInstrument } from './types';
 import { createKey, createRateLimitedRunner, IntervalToMinutes } from 'utils';
 import { updateHistory } from 'candles_Process';
-import { startKlineWs } from './mexc-api/publicWs';
+import { startKlineWs } from './mexc-adk/publicWs';
 import { onMexcClosedImCandle } from 'Handlers';
 
 

@@ -52,7 +52,7 @@ export function agg_Strategy(key: string, candleHistory: InstrumentsState[]): st
 
 
 
-    const multi = Math.max((1440 / 2) / minutes)
+    const multi = Math.max((1440 / 2) / minutes, 1)
 
 
     const Ks = candleHistory.map((e) => e.k)

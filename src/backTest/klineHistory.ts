@@ -1,7 +1,7 @@
 import { traderBoy } from "alerts/telegram";
 import { updateHistory } from "candles_Process";
 import { restClient as bnClient } from "trades/binance/api";
-import { restClient as byClient } from "trades/bybit/api";
+import { restClient as byClient, restClient } from "trades/bybit/api";
 import { InstrumentsState, IntervalsBinance, Intervals } from "types";
 import { addObjectToFile, createRateLimitedRunner, IntervalToMinutes, ReadJsonFile, replaceobjectToFile } from "utils";
 import { monitoredSymbols } from "./main";
@@ -287,5 +287,55 @@ export async function GetKlineHistoryForTest(interval: Intervals, symbols: strin
   } catch (error) {
     console.error("🚀 ~ getVolumeFromClient ~ error:", error?.message)
     await traderBoy(`error: at get kline history ${JSON.stringify(error?.message)}`)
+  }
+}
+
+
+// Initialize the Bybit V5 Rest Client (No API keys needed for public market data)
+
+async function calculateCVD(symbol = 'BTCUSDT') {
+  try {
+    console.log(`Fetching recent trades for ${symbol}...`);
+
+    // Fetch public trade history (Bybit returns up to recent 1000 trades)
+    const response = await restClient.getPublicTradingHistory({
+      category: "spot",
+      symbol: symbol,
+      limit: 1000, // Max limit per request
+    });
+
+    if (response.retCode !== 0) {
+      throw new Error(`Bybit API Error: ${response.retMsg}`);
+    }
+
+    // Bybit returns trades in chronological or reverse-chronological order depending on updates;
+
+    const trades = response.result.list.reverse();
+
+    let cumulativeVolumeDelta = 0;
+
+    trades.forEach((trade) => {
+      const size = parseFloat(trade.size);
+      // In Bybit API:
+      // isBuyerMaker === true means seller matched a buy market order -> Taker was Buyer (Buy Volume)
+      // isBuyerMaker === false means buyer matched a sell market order -> Taker was Seller (Sell Volume)
+      const isBuy = trade.side === "Buy";
+
+      if (isBuy) {
+        cumulativeVolumeDelta += size;
+      } else {
+        cumulativeVolumeDelta -= size;
+      }
+
+
+    });
+
+    console.log(`\nSuccessfully calculated CVD for ${trades.length} trades.`);
+    console.log(`Final CVD Value: ${cumulativeVolumeDelta.toFixed(4)} contracts\n`);
+    return cumulativeVolumeDelta
+
+
+  } catch (error) {
+    console.error('Error fetching or calculating CVD:', error);
   }
 }

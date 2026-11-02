@@ -26,8 +26,6 @@ async function getRecentAnnouncements() {
     }
 
     const data = await response.json();
-    console.log("🚀 ~ getRecentAnnouncements ~ data:",
-      data.result.list[0])
     if (data.retCode !== 0 || !Array.isArray(data.result?.list)) {
       throw new Error(
         `Announcements API ${data.retCode}: ${data.retMsg}`

@@ -2,14 +2,13 @@ import { getInterval, getKeySections, IntervalToMinutes, } from './utils';
 import { traderBoy } from './alerts/telegram';
 import { assetStore } from 'candles_Process';
 import { strategyReturn } from 'types';
-import { agg_Strategy } from 'strategies/aggregation';
 import { TradeValues } from 'trades/bybit/types';
 import { MeanReversionEntryStrategy } from 'strategies/meanRevertion';
-import { TradeAtBybit, TRADES_STATS as byTradeStats, ExitTrade as exitFromBy } from './trades/bybit/trading';
-import { TradeAtMexc, TRADES_STATS as mxTradeStats, ExitTrade as exitFromMx } from 'trades/mexc/trading';
-import { TradeAtBinance, TRADES_STATS as bnTradeStats, ExitTrade as exitFromBn } from 'trades/binance/trading';
+import { TradeAtBybit, TRADES_STATS as byTradeStats, /* ExitTrade as exitFromBy */ } from './trades/bybit/trading';
+import { TradeAtMexc, TRADES_STATS as mxTradeStats, /* ExitTrade as exitFromMx */ } from 'trades/mexc/trading';
+import { TradeAtBinance, TRADES_STATS as bnTradeStats, /* ExitTrade as exitFromBn */ } from 'trades/binance/trading';
 import { bybitAnnouncement } from 'trades/bybit/announcements';
-import { checkBinanceDelistingSymbol } from 'trades/binance/announcements';
+import { checkBinanceDelistingSymbol, getBinanceTaggedTokens } from 'trades/binance/announcements';
 
 // import { MA_Strategy } from 'strategies/ma';
 
@@ -66,7 +65,7 @@ export async function AnalyzeKline(keys: string[]) {
       // }
 
       const match = MeanReversionEntryStrategy(key, candleHistory)
-        || agg_Strategy(key, candleHistory)
+      // || agg_Strategy(key, candleHistory)
 
 
       if (match)
@@ -108,7 +107,7 @@ async function filterAndTrade(pairsToTrade: (strategyReturn & {
 
 
   for (const pair of pairsToTrade) {
-    const { exchange } = getKeySections(pair.key);
+    const { exchange, symbol } = getKeySections(pair.key);
 
 
 
@@ -120,9 +119,12 @@ async function filterAndTrade(pairsToTrade: (strategyReturn & {
 
     }
     else if (exchange === "bn") {
-
-      if (!checkBinanceDelistingSymbol(pair.key))
-        await TradeAtBinance(pair.key, pair);
+      const willBeDelisted = await checkBinanceDelistingSymbol(pair.key)
+      if (!willBeDelisted) {
+        const taggedCoins = await getBinanceTaggedTokens()
+        if (!taggedCoins.find((e) => e.symbols.includes(symbol)))
+          await TradeAtBinance(pair.key, pair);
+      }
 
     }
     else if (exchange === "mx") {
@@ -134,54 +136,54 @@ async function filterAndTrade(pairsToTrade: (strategyReturn & {
   }
 }
 
-async function exitTrade(keys: string[]) {
-  traderBoy(`
-        coin reverted => exit trade
-        ${keys.join(" ,       ")}
-        `)
-  for (const key of keys) {
-    const { exchange } = getKeySections(key);
+// async function exitTrade(keys: string[]) {
+//   traderBoy(`
+//         coin reverted => exit trade
+//         ${keys.join(" ,       ")}
+//         `)
+//   for (const key of keys) {
+//     const { exchange } = getKeySections(key);
 
-    switch (exchange) {
-      case "bn":
-        await exitFromBn(key, "mean reversion " + key);
-        break;
+//     switch (exchange) {
+//       case "bn":
+//         await exitFromBn(key, "mean reversion " + key);
+//         break;
 
-      case "by":
-        await exitFromBy(key, "mean reversion " + key);
-        break;
+//       case "by":
+//         await exitFromBy(key, "mean reversion " + key);
+//         break;
 
-      case "mx":
-        await exitFromMx(key, "mean reversion " + key);
-        break;
-    }
-  }
-}
-
-
-function isReversion(key: string) {
-  const { exchange } = getKeySections(key)
-  let trade: TradeValues
-  switch (exchange) {
-    case "bn":
-      trade = bnTradeStats.get(key)
-      break;
-    case "by":
-      trade = byTradeStats.get(key)
-      break;
-    case "mx":
-      trade = mxTradeStats.get(key)
-      break;
-    default:
-      break;
-  }
+//       case "mx":
+//         await exitFromMx(key, "mean reversion " + key);
+//         break;
+//     }
+//   }
+// }
 
 
-  if (trade)
-    return trade.strategyInfo.exitStrategy === "reversion"
+// function isReversion(key: string) {
+//   const { exchange } = getKeySections(key)
+//   let trade: TradeValues
+//   switch (exchange) {
+//     case "bn":
+//       trade = bnTradeStats.get(key)
+//       break;
+//     case "by":
+//       trade = byTradeStats.get(key)
+//       break;
+//     case "mx":
+//       trade = mxTradeStats.get(key)
+//       break;
+//     default:
+//       break;
+//   }
+
+
+//   if (trade)
+//     return trade.strategyInfo.exitStrategy === "reversion"
 
 
 
 
-}
+// }
 

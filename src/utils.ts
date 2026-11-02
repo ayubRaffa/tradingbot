@@ -292,7 +292,7 @@ export function getSortDirection(arr) {
   if (arr.length < 2) return null;
 
   for (let i = 1; i < arr.length; i++) {
-    if (arr[i] > arr[i - 1]) {
+    if (arr[i] >= arr[i - 1]) {
       // Check ascending
       for (let j = i + 1; j < arr.length; j++) {
         if (arr[j] <= arr[j - 1]) return null;
@@ -300,7 +300,7 @@ export function getSortDirection(arr) {
       return "ascending";
     }
 
-    if (arr[i] < arr[i - 1]) {
+    if (arr[i] <= arr[i - 1]) {
       // Check descending
       for (let j = i + 1; j < arr.length; j++) {
         if (arr[j] >= arr[j - 1]) return null;
@@ -365,6 +365,10 @@ export function MexcWsIntervals(i: string) {
     "60m": "Min60",
     "30m": "Min30",
     "4h": "Hour4",
+    "8h": "Hour8",
+    "Hour8": "8h",
+    "Day1": "1d",
+    "1d": "Day1"
   }[i]
 }
 

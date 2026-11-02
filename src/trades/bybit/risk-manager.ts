@@ -22,33 +22,6 @@ export const initializeBybitPrivateWebSocket = () => {
   try {
     PrivateWsClient = new WebsocketClient(BybitWsOptions)
     PrivateWsClient.on("update", async (res) => {
-      // console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
-      // if (res.topic === "wallet")
-      //   AvailableBalance(+(res as walletTopic).data[0].totalAvailableBalance);
-
-      // if (res.topic === "execution") {
-      //   // console.log("🚀 ~ initializeBybitPrivateWebSocket ~ res:", res)
-      //   const { side, execPrice, execFee, execQty, orderLinkId } = (
-      //     res as executionTopic
-      //   ).data[0];
-      //   if (side === "Buy") {
-      //     const { key } = LinkIdToKey(orderLinkId)
-      //     const state = TRADES_STATS.get(key);
-
-      //     trade(key)
-      //       .update({
-      //         triggerPrice: +execPrice,
-      //         orderStatus: "Filled",
-      //         // usdtValue: +execValue,
-      //         sellingQty: +execQty - +execFee, //todo
-      //       });
-      //     setSlTp(
-      //       key,
-      //       +execPrice,
-      //       state,
-      //     )
-      //   }
-      // }
       if (res.topic === "order") {
         const { orderStatus, side, cumExecValue, avgPrice, orderLinkId, cumExecQty, cumExecFee, feeCurrency } = (res as orderTopic).data[0];
         const { key, tag } = LinkIdToKey(orderLinkId)

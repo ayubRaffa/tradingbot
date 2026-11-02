@@ -2,7 +2,7 @@
  * Type definitions for execution module
  */
 
-import {  strategyReturn } from "types";
+import { strategyReturn } from "types";
 
 
 
@@ -16,8 +16,11 @@ export interface TradeValues {
   // brokeEven?: boolean
   highestPrice?: number
   exitReason?: string,
+  meanReverted?: boolean,
+
   note?: string,
   orderLinkId?: string,
+  SellOrderLinkId?: string
   orderLinkId_tp?: string,
   orderLinkId_sl?: string,
   orderLinkId_oco?: string,

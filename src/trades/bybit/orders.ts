@@ -33,12 +33,12 @@ export function prepareOrder(symbol: string, options: {
     if (options.sl) {
 
       slTrigger = price + tickSize
-      slTrigger = adjustBybitValue(slTrigger, tickSize, "floor");
+      slTrigger = adjustBybitValue(slTrigger, tickSize, "round");
     }
 
     if (options.tp) {
       tpTrigger = price - tickSize
-      tpTrigger = adjustBybitValue(tpTrigger, tickSize, "floor");
+      tpTrigger = adjustBybitValue(tpTrigger, tickSize, "round");
     }
 
   }
@@ -142,7 +142,7 @@ export default {
       await traderBoy(`error: placeTakeProfit:  ${error.retMsg},, ${params.key}`)
     }
   },
-  LimitBuy: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
+  PlaceLimitBuyOrder: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
     console.log("params.qty", params.qty)
     console.log("params.price", params.Price)
     try {
@@ -174,6 +174,39 @@ export default {
     } catch (error) {
       console.error('Error limit buy:', error);
       await traderBoy(`error: limit buy:  ${error.retMsg}`)
+    }
+  },
+  PlaceLimitSellOrder: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
+    console.log("params.qty", params.qty)
+    console.log("params.price", params.Price)
+    const { symbol } = getKeySections(params.key)
+
+
+    const { price, qty, } = prepareOrder(symbol, {
+      rawPrice: params.Price,
+      rawQty: params.qty/*  / params.Price */,
+    })
+    console.log("🚀 ~ price: sell", price)
+    console.log("🚀 ~ qty: sell", qty)
+
+    try {
+
+      const order = await new RestClientV5(BybitWsOptions).submitOrder({
+        category: "spot",
+        symbol,
+        side: "Sell",
+        orderType: "Limit",
+        qty: qty.toString(),
+        price: price.toString(),
+        orderLinkId: params.orderLinkId,
+
+      });
+      console.log("🚀 ~ order PlaceLimitSellOrder:", order)
+      if (!order.result?.orderId) throw order
+      return order.result.orderId
+
+    } catch (error) {
+      traderBoy(`error: limit sell bybit:  ${error.retMsg} qty:${qty} price:${price} Qqty:${params.qty} ,Qprice:${params.Price}`)
     }
   },
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
@@ -226,25 +259,25 @@ export default {
       await traderBoy(`error: placeStopLoss,  ${error.retMsg}, ${params.key}}`)
     }
   },
-  // amendOrder: async function (params: { key: string, nextSL: number }) {
-  //   try {
-  //     const symbol = getSymbol(params.key)
-  //     const { price: newSL } = prepareOrder(symbol, params.nextSL, 0)
-  //     const order = await new RestClientV5(BybitWsOptions).amendOrder({
-  //       category: "spot",
-  //       symbol,
-  //       orderLinkId: `${params.key}.sl`,
-  //       triggerPrice: newSL.toString(),
-  //     })
-  //     console.info(`amend order order: ${JSON.stringify(order)}`);
-  //     if (!order.result?.orderId) throw order
+  amendOrder: async function (params: { key: string, newPrice: number, orderLinkId: string }) {
+    try {
+      const { symbol } = getKeySections(params.key)
 
-  //     return order.result.orderId
-  //   } catch (error) {
-  //     console.error(`amend order error: ${error}`);
-  //     await traderBoy(`error amendOrder:   ${error.retMsg}`)
-  //   }
-  // },
+      const { price: newSL } = prepareOrder(symbol, { rawPrice: params.newPrice, tp: true })
+      const order = await new RestClientV5(BybitWsOptions).amendOrder({
+        category: "spot",
+        symbol,
+        orderLinkId: params.orderLinkId,
+        triggerPrice: newSL.toString(),
+      })
+      console.info(`amend order bybit: ${JSON.stringify(order)}`);
+      if (!order.result?.orderId) throw order
+
+      return order.result.orderId
+    } catch (error) {
+      traderBoy(`error amendOrder bybit:   ${error.retMsg}`)
+    }
+  },
   cancelOrder: async function (params: { key: string, OrderLinkId: string }) {
     if (!params.OrderLinkId) return null
     try {

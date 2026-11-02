@@ -214,7 +214,7 @@ ${params.qty}
   // LIMIT BUY
   // ---------------------------------------------------------------------------
 
-  placeLimitOrder: async function (
+  placeLimitBuyOrder: async function (
     params: {
       key: string;
       qty: number;
@@ -270,12 +270,12 @@ ${params.qty}
     } catch (error) {
 
       await traderBoy(
-        `error mexc placeLimitOrder: ${error?.message ?? JSON.stringify(error)}, ${params.key}`
+        `error mexc placeLimitBuyOrder: ${error?.message ?? JSON.stringify(error)}, ${params.key}`
       );
 
       trade(params.key).Kill({
         exitReason: `
-    error bn place limit Order
+    error mx place limit Order
     ${params.key}
     ${params.qty}
         `,
@@ -285,7 +285,76 @@ ${params.qty}
     }
   },
 
+placeLimitSellOrder: async function (
+    params: {
+      key: string;
+      qty: number;
+      price: number;
+      clientOrderId: string;
+    }
+  ) {
 
+    const { symbol } = getKeySections(params.key);
+
+    // params.qty is quote/USDT amount
+    // Convert quote amount -> base quantity
+    const rawQty = params.qty / params.price;
+
+    const {
+      qty,
+      price,
+    } = prepareOrder(symbol, {
+      rawQty,
+      rawPrice: params.price,
+    });
+
+    console.log("MEXC price:", price);
+    console.log("MEXC qty:", qty);
+
+    try {
+
+      const order = await MexcClient.newOrder(
+        symbol,
+        "SELL",
+        "LIMIT",
+        {
+          quantity: qty,
+          price,
+
+          newClientOrderId:
+            params.clientOrderId,
+
+          // timeInForce: "GTC",
+
+          newOrderRespType: "FULL",
+        }
+      );
+
+      console.log("MEXC limit sell order:", order);
+
+      if (!order?.orderId) {
+        throw order;
+      }
+
+      return order;
+
+    } catch (error) {
+
+      await traderBoy(
+        `error mexc placeLimitSellOrder: ${error?.message ?? JSON.stringify(error)}, ${params.key}`
+      );
+
+      trade(params.key).Kill({
+        exitReason: `
+    error mexc place limit Order
+    ${params.key}
+    ${params.qty}
+        `,
+      });
+
+      return null;
+    }
+  },
   // ---------------------------------------------------------------------------
   // TAKE PROFIT
   // ---------------------------------------------------------------------------

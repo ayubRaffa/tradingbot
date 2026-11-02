@@ -109,23 +109,29 @@ export async function handleBinanceTickers(res) {
     ) {
       trade(key).Kill({
         exitTrade: true,
+        price: lastPrice,
         exitReason: `timedOut ${key}`
       })
     }
 
 
-    if (state.strategyInfo.exitStrategy === "reversion") {
+    if (state.strategyInfo.exitStrategy === "reversion" && !state.meanReverted) {
       const doesRevert = MeanReversionExitStrategies(
         key,
         lastPrice,
         btcLastPrice,
         state.strategyInfo.meanOptions,
       )
-      if (doesRevert)
-        trade(key).Kill({
-          exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} %`,
-          exitTrade: true
+      if (doesRevert) {
+        trade(key).update({
+          meanReverted: true
         })
+        trade(key).Kill({
+          exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} % ${key}`,
+          exitTrade: true,
+          price: lastPrice
+        })
+      }
       return
     }
     if (!state.orderLinkId_oco) {
@@ -136,6 +142,7 @@ export async function handleBinanceTickers(res) {
 
         trade(key).Kill({
           exitTrade: true,
+          price: lastPrice,
           exitReason: `profit > tp , ${state.TP}: ${key}`
         })
       } else
@@ -143,6 +150,7 @@ export async function handleBinanceTickers(res) {
 
           trade(key).Kill({
             exitTrade: true,
+            price: lastPrice,
             exitReason: `price < sl , ${state.SL}: ${key}`
           })
         }
@@ -247,7 +255,7 @@ export const trade = (key: string) => {
           }
         });
       },
-      Kill: async (options: { exitTrade?: boolean, exitReason?: string }) => {
+      Kill: async (options: { exitTrade?: boolean, exitReason?: string, price?: number }) => {
         if (!tradeState) {
           console.log(`no trade to kill for this key: ${key} `)
           return
@@ -276,12 +284,14 @@ export const trade = (key: string) => {
 
         if (options.exitTrade) {
 
-          const order = await orders.exit({
+          const order = await orders.limitSellOrder({
             key,
-            qty: tradeState.sellingQty
+            qty: tradeState.sellingQty,
+            clientOrderId: KeyToLinkId(key, "sell"),
+            price: options.price
           })
           if (order)
-            traderBoy(`coin sold : ${reason}`)
+            traderBoy(`sell limit placed : ${reason}`)
         } else {
           traderBoy(`trade canceled : ${reason} `);
         }
@@ -292,6 +302,44 @@ export const trade = (key: string) => {
         //   await PrivateConnection.disconnect()
         //   PrivateConnection = null
         // }
+
+        /*
+  if (options.tradeExit) {
+          if (options.tradeExit.type === "market") {
+
+            const order = await orders.exit({
+              key,
+              qty: tradeState.sellingQty
+            })
+            if (order)
+              traderBoy(`market sell order : ${reason}`)
+
+            TRADES_STATS.delete(key);
+
+          } else {
+            setTimeout(async () => {
+              await orders.cancelOrder({
+                key,
+                sellOrderLinkId: tradeState.SellOrderLinkId
+              })
+              trade(key).Kill({ exitReason: `sell order timeout `, tradeExit: { type: "market" } })
+            }, TRADE_CONF.CANCEL_LIMIT_TIMEOUT);
+
+            const order = await orders.limitSellOrder({
+              key,
+              qty: tradeState.sellingQty,
+              clientOrderId: KeyToLinkId(key, "sell"),
+              price: options.tradeExit.price
+            })
+            if (order)
+              traderBoy(`market sell order : ${reason}`)
+          }
+        } else {
+          traderBoy(`trade canceled : ${reason} ${key}`);
+          TRADES_STATS.delete(key);
+
+        }
+        */
       }
     }
   } catch (error) {
@@ -300,10 +348,10 @@ export const trade = (key: string) => {
   }
 }
 
-export async function ExitTrade(key: string, reason: string) {
-  await trade(key).Kill({ exitTrade: true, exitReason: reason })
+// export async function ExitTrade(key: string, reason: string) {
+//   await trade(key).Kill({ exitTrade: true, exitReason: reason })
 
-}
+// }
 export async function TradeAtBinance(
   key: string,
   strategyInfo: strategyReturn

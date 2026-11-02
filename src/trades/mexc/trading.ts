@@ -99,23 +99,29 @@ export async function handleMexcTickers(res: OHLC & { s: string, i: string }) {
     ) {
       trade(key).Kill({
         exitTrade: true,
+        price: lastPrice,
         exitReason: `timedOut ${key}`
       })
     }
 
 
-    if (state.strategyInfo.exitStrategy === "reversion") {
+    if (state.strategyInfo.exitStrategy === "reversion" && !state.meanReverted) {
       const doesRevert = MeanReversionExitStrategies(
         key,
         lastPrice,
         btcLastPrice,
         state.strategyInfo.meanOptions,
       )
-      if (doesRevert)
+      if (doesRevert) {
+        trade(key).update({
+          meanReverted: true
+        })
         trade(key).Kill({
-          exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} %`,
+          exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} % ${key}`,
+          price: lastPrice,
           exitTrade: true
         })
+      }
       return
     }
     if (!state.SL || !state.TP) return
@@ -126,6 +132,7 @@ export async function handleMexcTickers(res: OHLC & { s: string, i: string }) {
 
         trade(key).Kill({
           exitTrade: true,
+          price: lastPrice,
           exitReason: `price < sl , ${state.SL}: ${key}`
         })
       }
@@ -138,6 +145,7 @@ export async function handleMexcTickers(res: OHLC & { s: string, i: string }) {
 
         trade(key).Kill({
           exitTrade: true,
+          price: lastPrice,
           exitReason: `profit > tp , ${state.TP}: ${key}`
         })
       }
@@ -171,7 +179,7 @@ export const trade = (key: string) => {
           .find((k) => k.includes(symbol))
 
         if (tradedSymbol) {
-          console.log(`trading twice forbidden  : ${symbol}`)
+          console.log(`trading twice forbidden  : ${key}`)
           return
         }
 
@@ -203,7 +211,7 @@ export const trade = (key: string) => {
         // tradeState = TRADES_STATS.get(key)
 
 
-        const order = await orders.placeLimitOrder({
+        const order = await orders.placeLimitBuyOrder({
           key,
           qty: size,
           price: strategyInfo.candle.k.c,//closing price of the matching candle
@@ -226,7 +234,7 @@ export const trade = (key: string) => {
           if (status === "Waiting")
             trade(key).Kill({ exitReason: `trade canceled ${key}` });
 
-        }, 10 * 60 * 1000 - 2500);
+        }, TRADE_CONF.CANCEL_LIMIT_TIMEOUT);
 
         // const TimeoutPeriod = (strategyInfo.periods || TRADE_CONF.TIMEOUT_CANDLE_COUNT) * 60 * 1000 * IntervalToMinutes(interval)
 
@@ -280,12 +288,14 @@ export const trade = (key: string) => {
 
         if (options.exitTrade) {
 
-          const order = await orders.exit({
+          const order = await orders.placeLimitSellOrder({
             key,
-            qty: tradeState.sellingQty
+            qty: tradeState.sellingQty,
+            clientOrderId: KeyToLinkId(key, "sell"),
+            price: options.price
           })
           if (order)
-            traderBoy(`coin sold : ${reason}  ${key}`)
+            traderBoy(`sell limit placed : ${reason}  ${key}`)
         } else {
           traderBoy(`trade canceled : ${reason}  ${key}`);
         }
@@ -299,10 +309,10 @@ export const trade = (key: string) => {
   }
 }
 
-export async function ExitTrade(key: string, reason: string) {
-  await trade(key).Kill({ exitTrade: true, exitReason: reason })
+// export async function ExitTrade(key: string, reason: string) {
+//   await trade(key).Kill({ exitTrade: true, exitReason: reason })
 
-}
+// }
 
 export async function TradeAtMexc(
   key: string,

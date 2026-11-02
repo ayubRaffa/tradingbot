@@ -67,7 +67,21 @@ export function toHeikenAshy(candles: OHLCT[]): OHLC {
 
   return { o: haOpen, h: haHigh, l: haLow, c: haClose };
 }
+export function calculateSMAList(prices: number[], period: number, n: number = prices.length): number[] {
+  if (prices.length < period) return [];
 
+  const smas: number[] = [];
+
+  // Calculate the SMA for every valid window from the start
+  for (let i = period - 1; i < prices.length; i++) {
+    const window = prices.slice(i - period + 1, i + 1);
+    const sum = window.reduce((total, price) => total + price, 0);
+    smas.push(sum / period);
+  }
+
+  // Return only the last n SMA values requested
+  return smas.slice(-n);
+}
 
 
 /**

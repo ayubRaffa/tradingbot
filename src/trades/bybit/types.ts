@@ -2,7 +2,7 @@
  * Type definitions for execution module
  */
 
-import {  strategyReturn } from "types";
+import { strategyReturn } from "types";
 
 
 
@@ -14,6 +14,8 @@ export interface TradeValues {
   orderStatus?: orderTopic["data"][number]["orderStatus"];
   timedOut?: boolean;
   exitReason?: string,
+  meanReverted?: boolean,
+
   note?: string,
   orderLinkId?: string
   orderLinkId_tp?: string,
@@ -22,7 +24,7 @@ export interface TradeValues {
   createTime?: number;
   TP?: number,
   SL?: number,
-  strategyInfo?:strategyReturn
+  strategyInfo?: strategyReturn
 
 }
 

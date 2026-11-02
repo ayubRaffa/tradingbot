@@ -8,25 +8,95 @@ import { createKey, getKeySections, IntervalToMinutes } from "utils"
 
 
 const blackList = ["BTCUSDT", "BTTCUSDT", "MOVEUSDT", "FUSDUSDT", "TUSDUSDT", "USDPUSDT", "ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT", "USTCUSDT"]
-// const candleLength = 300
-const options = [{
-  entryZ: 4,
-  candleLength: 50,
-  exitZD: 2
-},
-{
-  entryZ: 3,
-  candleLength: 300,
-  exitZD: .5
-},
-  // {
-  //   entryZ: 2.5,
-  //   candleLength: 600,
-  //   exitZD: .25
-  // },
 
+const options = [
+  {
+    entryZ: 1.4,
+    candleLength: 5,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
+  {
+    entryZ: 1.6,
+    candleLength: 10,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
+  {
+    entryZ: 1.8,
+    candleLength: 15,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
+  {
+    entryZ: 2,
+    candleLength: 25,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
+  {
+    entryZ: 2.2,
+    candleLength: 50,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
+  {
+    entryZ: 2.4,
+    candleLength: 100,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
+  {
+    entryZ: 2.6,
+    candleLength: 300,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
+  {
+    entryZ: 2.8,
+    candleLength: 600,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
+  {
+    entryZ: 3,
+    candleLength: 999,
+    exitZD: 1,
+    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+  },
 ]
-// const ZScore: Record<string, number> = {}
+// const options = [
+//   {
+//     entryZ: 1.5,
+//     candleLength: 5,
+//     exitZD: .75,
+//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+//   {
+//     entryZ: 2,
+//     candleLength: 10,
+//     exitZD: .75,
+//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+//   {
+//     entryZ: 2.2,
+//     candleLength: 15,
+//     exitZD: .75,
+//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+//   {
+//     entryZ: 2.5,
+//     candleLength: 25,
+//     exitZD: .75,
+//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+//   {
+//     entryZ: 2.7,
+//     candleLength: 50,
+//     exitZD: .75,
+//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+// ]
 export function MeanReversionEntryStrategy(key: string, candleHistory: InstrumentsState[]): strategyReturn {
   try {
 
@@ -40,7 +110,7 @@ export function MeanReversionEntryStrategy(key: string, candleHistory: Instrumen
 
     // const candleLength = minutes <= 5 ? 300 : minutes <= 15 ? 100 : 50
     for (let i = 0; i < options.length; i++) {
-      const { candleLength, entryZ, exitZD } = options[i];
+      const { candleLength, entryZ, exitZD, minNetProfitRate } = options[i];
 
 
       if (candleHistory.slice(-10).filter((e) => e.k.c - e.k.o === 0).length > 2)
@@ -75,12 +145,12 @@ export function MeanReversionEntryStrategy(key: string, candleHistory: Instrumen
         },
         "USDT",
         {
-          window: candleLength - 2,
+          window: candleLength - 1,
           entryZ,
           feeRate: 0.002,
           slippageRate: 0.001,
-          minNetProfitRate: 0.05,// * Math.log(Math.max(minutes, 5)) / Math.log(5),
-          maxNetProfitRate: 1
+          minNetProfitRate: minNetProfitRate(minutes),
+          maxNetProfitRate: 100
         }
       );
       if (entry.signal === "BUY_B") {
@@ -95,8 +165,8 @@ export function MeanReversionEntryStrategy(key: string, candleHistory: Instrumen
             exitZD,
             ZScore: entry.zScore
           },
-          ratio: ".19,.19,entry",
-          periods: 50,
+          ratio: "0,0,entry",
+          periods: 100,
           candle: lastCandle,
           exitStrategy: "reversion",
         }
@@ -219,6 +289,9 @@ export function MeanReversionExitStrategies(
   // }
 
 
+
+
+
   try {
 
 
@@ -229,30 +302,30 @@ export function MeanReversionExitStrategies(
 
     const { ZScore, candleLength, entryZ, exitZD } = meanOptions
 
+
+    const AssetSample = candleHistory
+      .slice(-candleLength)
+      .map((a) => a.k)
+
+    AssetSample[AssetSample.length - 1] = { c: assetLastPrice, t: 0, h: 0, v: 0, l: 0, o: 0 }
     const entry2 = findMeanReversionEntry2(
       {
         symbol: "BTCUSDT",
         candles: btcHistory
           .slice(-candleLength)
           .map((e) => e.k)
-        // .concat({ c: btcPrice, t: 0, h: 0, v: 0, l: 0, o: 0 })
       },
       {
         symbol,
-        candles: candleHistory
-          .map((a) => a.k)
-          .concat({ c: assetLastPrice, t: 0, h: 0, v: 0, l: 0, o: 0 })
-          .slice(-candleLength)
+        candles: AssetSample
       },
       "ASSET_B",
       {
-        window: candleLength - 2,
+        window: candleLength - 1,
         exitZ: ZScore - exitZD,
       }
     );
     if (entry2.signal === "SELL_B") {
-      console.log("Entry opportunity:", entry2.asset);
-      console.log("Z-score:", entry2.zScore);
       // zScore[key] = undefined
       return true
     }

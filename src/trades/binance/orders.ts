@@ -23,7 +23,7 @@ export function prepareOrder(symbol: string, options: {
   let qty = 0
 
   if (options.rawPrice) {
-    price = +adjustValue(options.rawPrice, tickSize, quotePrecision,"ceil")
+    price = +adjustValue(options.rawPrice, tickSize, quotePrecision, "ceil")
   }
   if (options.SlRawPrice) {
     slPrice = +adjustValue(options.SlRawPrice, tickSize, quotePrecision, "floor")
@@ -45,7 +45,7 @@ export function prepareOrder(symbol: string, options: {
   return { price, qty, tpPrice, slPrice };
 }
 
-export default {
+const order = {
   placeMarketOrder: async function (params: { key: string, qty: number }) {
     const { symbol } = getKeySections(params.key)
 
@@ -274,7 +274,7 @@ export default {
 
     }
   },
-   limitSellOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
+  limitSellOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
     const { symbol } = getKeySections(params.key)
 
     const rawQty = params.qty / params.price
@@ -306,6 +306,10 @@ export default {
     } catch (error) {
       // console.error("🚀 ~ placeMarketOrder:", error)
       traderBoy(`error binance sell order: ${error?.message}, ${params.key}`)
+      order.exit({
+        key: params.key,
+        qty: params.qty,
+      })
       trade(params.key).Kill({
         exitReason: `
         error bn place limit Order ${JSON.stringify(error?.message)}
@@ -349,3 +353,4 @@ export default {
   }
 }
 
+export default order

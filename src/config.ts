@@ -5,9 +5,9 @@
 export const TRADE_CONF = {
   EXCHANGE_FEE: 0.002,
   TIMEOUT_CANDLE_COUNT: 24,
-  CANCEL_LIMIT_TIMEOUT: 15 * 60 * 1000 - 2500,
+  CANCEL_LIMIT_TIMEOUT: /* 15 * 60 * 1000 - */ 15_000,
   MIN_SIZE: { BN: 5, BY: 2, MX: 1.2 },// usdt
-  MAX_SIZE: { BN: 6, BY: 3, MX: 2.2 },
+  MAX_SIZE: { BN: 6, BY: 4, MX: 2.2 },
 } as const
 
 export const BOT_CONFIG = {
@@ -19,8 +19,8 @@ export const BOT_CONFIG = {
   MAX_MONITORED_SYMBOLS: 300,
   INTERVALS: {
     BN: [/*  '1m','3m','5m',  '30m', '1h', '2h', '4h',  */ '6h', '12h', '1d', '3d' /*  */],
-    BY: [/* '1', '3',  '5','30','60', '120', '240', */'360', '720', 'D'  /*  */],
-    MX: [/* "1m" , '5m', '5m',  '15m', '60m',  */"4h", "8h","1d" /*  */]
+    BY: ['1',/*, '3',  '5','30','60',*/ '120'/*, '240','360', '720', 'D'  */ /*  */],
+    MX: [/* "1m" , '5m', '5m',  '15m', '60m',  */"4h", "8h", "1d" /*  */]
   },
   LIMIT_HISTORY: 1000,
   MAX_INDICATOR_PERIOD: 1000,

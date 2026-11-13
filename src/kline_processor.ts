@@ -98,7 +98,7 @@ export async function AnalyzeKline(keys: string[]) {
 async function filterAndTrade(pairsToTrade: (strategyReturn & {
   key: string;
 })[]) {
-  traderBoy(`
+  console.log(`
         match
         ${pairsToTrade.map((e) => `s:${e.Strategies} r:${e.ratio} p:${e.periods} ${e.key}`).join(" ,       ")}
         `)
@@ -113,17 +113,17 @@ async function filterAndTrade(pairsToTrade: (strategyReturn & {
 
     if (exchange === "by") {
 
-      const { classification } = await bybitAnnouncement(pair.key);
-      if (classification !== "DELISTING_ANNOUNCED")
-        await TradeAtBybit(pair.key, pair);
+      // const { classification } = await bybitAnnouncement(pair.key);
+      // if (classification !== "DELISTING_ANNOUNCED")
+      await TradeAtBybit(pair.key, pair);
 
     }
     else if (exchange === "bn") {
       const willBeDelisted = await checkBinanceDelistingSymbol(pair.key)
       if (!willBeDelisted) {
-        const taggedCoins = await getBinanceTaggedTokens()
-        if (!taggedCoins.find((e) => e.symbols.includes(symbol)))
-          await TradeAtBinance(pair.key, pair);
+        // const taggedCoins = await getBinanceTaggedTokens()
+        // if (!taggedCoins.find((e) => e.symbols.includes(symbol)))
+        await TradeAtBinance(pair.key, pair);
       }
 
     }

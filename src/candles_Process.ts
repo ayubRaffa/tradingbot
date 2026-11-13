@@ -60,7 +60,7 @@ export function updateHistory(
   const limit = 14
 
   if (history.length >= limit) {
-    const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
+    // const klinesHistory = history.map((e) => e.k).concat(kline); //history including the now kline
 
     // const { c, h, l, o } = kline
     // const emaS = getEMA(klinesHistory, EMA.SHORT, history[history.length - 1]?.inds?.ma.e.s)
@@ -73,22 +73,22 @@ export function updateHistory(
       k: kline,
       // erRange: rangeEfficiencyRatio(klinesHistory, 30),
       // ha: toHeikenAshy(klinesHistory),
-      inds: {
-        atr: calculateATR_Wilders(klinesHistory),
-        // atr10,
-        // ma: {
-        //   // e: {
-        //   //   s: emaS,
-        //   //   m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
-        //   //   l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
-        //   // },
-        //   ka: {
-        //     l: kama3,
-        //     m: kama2,
-        //     s: kama1
-        //   },
-        // },
-      }
+      // inds: {
+      // atr: calculateATR_Wilders(klinesHistory),
+      // atr10,
+      // ma: {
+      //   // e: {
+      //   //   s: emaS,
+      //   //   m: getEMA(klinesHistory, EMA.MEDIUM, history[history.length - 1]?.inds?.ma.e.m),
+      //   //   l: getEMA(klinesHistory, EMA.LONG, history[history.length - 1]?.inds?.ma.e.l),
+      //   // },
+      //   ka: {
+      //     l: kama3,
+      //     m: kama2,
+      //     s: kama1
+      //   },
+      // },
+      // }
     });
   } else {
     // console.count("second")

@@ -26,39 +26,59 @@ export const initializeBybitPrivateWebSocket = () => {
         const { orderStatus, side, cumExecValue, avgPrice, orderLinkId, cumExecQty, cumExecFee, feeCurrency } = (res as orderTopic).data[0];
         const { key, tag } = LinkIdToKey(orderLinkId)
         const state = TRADES_STATS.get(key);
-
-        if (side === "Buy" && orderStatus === "Filled") {
-          console.log("🚀 ~ initializeBybitPrivateWebSocket ~ feeCurrency:", feeCurrency)
-          const fee = key.replace("USDT", "")
-            .includes(feeCurrency)
-            ? +cumExecFee
-            : 0
-          console.log("calculated fee ", +cumExecFee * (1 - 0.001))
-          console.log("🚀 ~ initializeBybitPrivateWebSocket ~ fee:", fee)
-          trade(key)
-            .update({
-              triggerPrice: +avgPrice,
-              orderStatus: "Filled",
-              // usdtValue: +execValue,
-              sellingQty: +cumExecQty - fee,
-            });
-          setSlTp(
-            key,
-            +avgPrice,
-            state,
-          )
+        if (!state) {
+          console.error("state not exist for this key" + key)
+          return
+        }
+        if (side === "Buy") {
+          if (orderStatus === "Filled") {
+            const fee = key.replace("USDT", "")
+              .includes(feeCurrency)
+              ? +cumExecFee
+              : 0
+            trade(key)
+              .update({
+                triggerPrice: +avgPrice,
+                orderStatus: "Filled",
+                // usdtValue: +execValue,
+                sellingQty: +cumExecQty - fee,
+              });
+            setSlTp(
+              key,
+              +avgPrice,
+              state,
+            )
+          }/*  else if (orderStatus === "PartiallyFilled") {
+            if (state.orderStatus !== "Filled") {
+              const fee = key.replace("USDT", "")
+                .includes(feeCurrency)
+                ? +cumExecFee
+                : 0
+              trade(key)
+                .update({
+                  triggerPrice: +avgPrice,
+                  orderStatus: "PartiallyFilled",
+                  // usdtValue: +execValue,
+                  sellingQty: +cumExecQty - fee,
+                });
+            }
+          } */
         }
 
 
         if (side === "Sell") {
-          if (orderStatus === "Filled")
-            trade(key)
-              .Kill({
-                sellValue: +cumExecValue,
-                price: +avgPrice,
-                ...(tag && !TRADES_STATS.get(key)?.exitReason
-                  && { exitReason: `conditional stop hit: ${tag} ${key}` })
-              });
+          if (orderStatus === "Filled") {
+            if (!TRADES_STATS.get(key)?.exitReason) {
+              traderBoy(`exited without reason: ${key}`)
+            } else
+              trade(key)
+                .Kill({
+                  sellValue: +cumExecValue,
+                  price: +avgPrice,
+                  ...(tag && !TRADES_STATS.get(key)?.exitReason
+                    && { exitReason: `conditional stop hit: ${tag} ${key}` })
+                });
+          }
           else if (orderStatus === "Rejected")
             traderBoy(`order rejected:
                              ${key}
@@ -94,7 +114,16 @@ export const getBalance = async (b?: number) => {
   }
 };
 
+export const getCoinEquity = async (symbol: string) => {
+  const res = await new RestClientV5(BybitWsOptions).getWalletBalance({
+    accountType: "UNIFIED",
+  });
+  const { equity, usdValue } = res.result.list[0].coin
+    .find((e) => e.coin === symbol.replace("USDT", ""))
 
+  return { equity: +equity, usdValue: +usdValue, }
+
+}
 
 export async function decideSize(
   key: string
@@ -113,7 +142,7 @@ export async function decideSize(
   console.log("🚀 ~ decideSize ~ AvailableBalance:", AvailableBalance)
 
 
-  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BY) * (1 - EXCHANGE_FEE) * (1 - .05)
+  const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BY) * (1 - EXCHANGE_FEE) * (1 - .025)
 
   if (size < MIN_SIZE.BY) {
     console.log(`

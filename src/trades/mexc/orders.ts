@@ -148,7 +148,7 @@ export function prepareOrder(
 // MARKET BUY
 // -----------------------------------------------------------------------------
 
-export default {
+const order = {
 
   placeMarketOrder: async function (
     params: {
@@ -285,7 +285,7 @@ ${params.qty}
     }
   },
 
-placeLimitSellOrder: async function (
+  placeLimitSellOrder: async function (
     params: {
       key: string;
       qty: number;
@@ -343,7 +343,10 @@ placeLimitSellOrder: async function (
       await traderBoy(
         `error mexc placeLimitSellOrder: ${error?.message ?? JSON.stringify(error)}, ${params.key}`
       );
-
+      order.exit({
+        key: params.key,
+        qty: params.qty,
+      })
       trade(params.key).Kill({
         exitReason: `
     error mexc place limit Order
@@ -612,3 +615,4 @@ placeLimitSellOrder: async function (
   },
 };
 
+export default order

@@ -9,94 +9,113 @@ import { createKey, getKeySections, IntervalToMinutes } from "utils"
 
 const blackList = ["BTCUSDT", "BTTCUSDT", "MOVEUSDT", "FUSDUSDT", "TUSDUSDT", "USDPUSDT", "ZECUSDT", "RLUSDUSDT", "USDDUSDT", "USDTBUSDT", "DAIUSDT", "USDCUSDT", "USDEUSDT", "BUSDT", "PYUSDT", "GUSDT", "FDUSDT", "TUSDT", "USTCUSDT"]
 
-const options = [
-  {
-    entryZ: 1.4,
-    candleLength: 5,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-  {
-    entryZ: 1.6,
-    candleLength: 10,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-  {
-    entryZ: 1.8,
-    candleLength: 15,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-  {
-    entryZ: 2,
-    candleLength: 25,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-  {
-    entryZ: 2.2,
-    candleLength: 50,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-  {
-    entryZ: 2.4,
-    candleLength: 100,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-  {
-    entryZ: 2.6,
-    candleLength: 300,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-  {
-    entryZ: 2.8,
-    candleLength: 600,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-  {
-    entryZ: 3,
-    candleLength: 999,
-    exitZD: 1,
-    minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
-  },
-]
 // const options = [
 //   {
-//     entryZ: 1.5,
+//     entryZ: 1.4,
 //     candleLength: 5,
-//     exitZD: .75,
-//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//     exitZD: 1.3,
+//     minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+//   {
+//     entryZ: 1.6,
+//     candleLength: 10,
+//     exitZD: 1.3,
+//     minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+//   {
+//     entryZ: 1.8,
+//     candleLength: 15,
+//     exitZD: 1.5,
+//     minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
 //   },
 //   {
 //     entryZ: 2,
-//     candleLength: 10,
-//     exitZD: .75,
-//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
-//   },
-//   {
-//     entryZ: 2.2,
-//     candleLength: 15,
-//     exitZD: .75,
-//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//     candleLength: 25,
+//     exitZD: 1,
+//     minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
 //   },
 //   {
 //     entryZ: 2.5,
-//     candleLength: 25,
+//     candleLength: 50,
 //     exitZD: .75,
-//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//     minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
 //   },
 //   {
 //     entryZ: 2.7,
-//     candleLength: 50,
-//     exitZD: .75,
-//     minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
+//     candleLength: 100,
+//     exitZD: .55,
+//     minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
 //   },
+//   {
+//     entryZ: 3,
+//     candleLength: 300,
+//     exitZD: .35,
+//     minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+//   {
+//     entryZ: 3.5,
+//     candleLength: 600,
+//     exitZD: .3,
+//     minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   },
+//   // {
+//   //   entryZ: 4,
+//   //   candleLength: 999,
+//   //   exitZD: .2,
+//   //   minNetProfitRate: (m: number) => .04 * Math.log(Math.max(m, 3)) / Math.log(3)
+//   // },
 // ]
+const options = [
+  // {
+  //   entryZ: 1.4,
+  //   candleLength: 5,
+  //   exitZD: .25,
+  //   minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3),
+  //   p: 50
+  // },
+  // {
+  //   entryZ: 1.6,
+  //   candleLength: 10,
+  //   exitZD: .25,
+  //   minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3),
+  //   p: 50
+  // },
+  // {
+  //   entryZ: 1.8,
+  //   candleLength: 15,
+  //   exitZD: .25,
+  //   minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3),
+  //   p: 100
+  // },
+  // {
+  //   entryZ: 2,
+  //   candleLength: 25,
+  //   exitZD: .25,
+  //   minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3),
+  //   p: 100
+  // },
+  {
+    entryZ: 4,
+    candleLength: 990,
+    exitZD: 1 / 2,
+    minNetProfitRate: (m: number) => .0275 * Math.max(m, 7) / 7,
+    p: 200
+  },
+  {
+    entryZ: 3.5,
+    candleLength: 600,
+    exitZD: 1 / 2,
+    minNetProfitRate: (m: number) => .0275 * Math.max(m, 7) / 7,
+    p: 150
+  },
+  {
+    entryZ: 3,
+    candleLength: 300,
+    exitZD: 1 / 2,
+    minNetProfitRate: (m: number) => .0275 * Math.max(m, 7) / 7,
+    p: 100
+  },
+]
 export function MeanReversionEntryStrategy(key: string, candleHistory: InstrumentsState[]): strategyReturn {
   try {
 
@@ -107,41 +126,44 @@ export function MeanReversionEntryStrategy(key: string, candleHistory: Instrumen
 
     const minutes = IntervalToMinutes(interval)
 
+    if (candleHistory.slice(-20).filter((e) => e.k.c - e.k.o === 0).length > 2)
+      return null
 
-    // const candleLength = minutes <= 5 ? 300 : minutes <= 15 ? 100 : 50
+    const btcHistory = assetStore.get(createKey("BTCUSDT", exchange, interval)) //entries.find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
+    if (!btcHistory) {
+      console.count("btc not found")
+      return null
+    }
+
+    const lastCandle = candleHistory[candleHistory.length - 1]
+
+
+    if (Math.floor(btcHistory[btcHistory.length - 1].k.t / 10_000) !== Math.floor(lastCandle.k.t / 10_000)) {
+      console.log(key)
+      console.log("🚀 ~ MeanReversionEntryStrategy ~ btcHistory[btcHistory.length - 1].k.t:", btcHistory[btcHistory.length - 1].k.t)
+      console.log("🚀 ~ MeanReversionEntryStrategy ~ lastCandle.k.t:", lastCandle.k.t)
+      console.count("timestamp not match")
+      return null
+    }
+
+
+
+
     for (let i = 0; i < options.length; i++) {
-      const { candleLength, entryZ, exitZD, minNetProfitRate } = options[i];
+      const { candleLength, entryZ, exitZD, minNetProfitRate, p } = options[i];
 
 
-      if (candleHistory.slice(-10).filter((e) => e.k.c - e.k.o === 0).length > 2)
-        return null
-
-      const btcHistory = assetStore.get(createKey("BTCUSDT", exchange, interval)) //entries.find((e) => e[0] === `${BOT_CONFIG.BACK_TEST_INTERVAL}.BTCUSDT`)?.[1]
-
-      if (!btcHistory) {
-        console.count("btc not found")
-        return null
-      }
-
-      const lastCandle = candleHistory[candleHistory.length - 1]
-
-      if (Math.floor(btcHistory[btcHistory.length - 1].k.t / 10_000) !== Math.floor(lastCandle.k.t / 10_000)) {
-        console.log(key)
-        console.log("🚀 ~ MeanReversionEntryStrategy ~ btcHistory[btcHistory.length - 1].k.t:", btcHistory[btcHistory.length - 1].k.t)
-        console.log("🚀 ~ MeanReversionEntryStrategy ~ lastCandle.k.t:", lastCandle.k.t)
-        console.count("timestamp not match")
-        return null
-      }
-
+      const assetACandles = btcHistory.slice(-candleLength).map((e) => e.k)
+      const assetBCandles = candleHistory.slice(-candleLength).map((a) => a.k)
 
       const entry = findMeanReversionEntry2(
         {
           symbol: "BTCUSDT",
-          candles: btcHistory.slice(-candleLength).map((e) => e.k)
+          candles: assetACandles
         },
         {
           symbol,
-          candles: candleHistory.slice(-candleLength).map((a) => a.k)
+          candles: assetBCandles
         },
         "USDT",
         {
@@ -154,19 +176,16 @@ export function MeanReversionEntryStrategy(key: string, candleHistory: Instrumen
         }
       );
       if (entry.signal === "BUY_B") {
-        // console.log("Entry opportunity:", entry.asset);
-        // ZScores[`${key}.${lastCandle.k.t}`] = entry.zScore
-        // console.log("Z-score:", entry.zScore);
         return {
-          Strategies: "MR_Entry_" + candleLength,
+          Strategies: `${entryZ}_${candleLength}_${exitZD}`,
           meanOptions: {
             candleLength,
-            entryZ,
             exitZD,
-            ZScore: entry.zScore
+            ZScore: entry.zScore,
+            assets: { A: assetACandles, B: assetBCandles }
           },
           ratio: "0,0,entry",
-          periods: 100,
+          periods: p,
           candle: lastCandle,
           exitStrategy: "reversion",
         }
@@ -175,87 +194,9 @@ export function MeanReversionEntryStrategy(key: string, candleHistory: Instrumen
     }
 
 
-    /*  const result = filterCoinsFollowingBTC(
-       { symbol: "BTCUSDT", candles: btcHistory.slice(-25, -5).map((e) => e.k) },
-       [
-         { symbol, candles: candleHistory.slice(-25, -5).map((a) => a.k) }
-       ],
-       {
-         minCorrelation: 0.7,
-         maxSpreadAutocorrelation: 0.99,
-         maxHalfLifeCandles: 100,
-         // minCandles: 22,
-       }
-     );
-     if (result.accepted.length) {
-       const entry2 = findMeanReversionEntry2(
-         { symbol: "BTCUSDT", candles: btcHistory.slice(-candleLength).map((a) => a.k) },
-         { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
-         "USDT",
-         {
-           window: candleLength - 5,
-           entryZ: entryZ - 1,
-           exitZ: exitZ - 1,
-         }
-       );
-       if (entry2.signal === "BUY_B") {
-         // console.log(symbol);
-         // console.log("Entry opportunity:", entry.asset);
-         // console.log("Z-score:", entry.zScore);
-         ZScores[key] = entry2.zScore
-         return {
-           Strategies: "MeanReversionEntry2222",
-           ratio: "0,0,",
-           periods: 15,
-           candle: lastCandle,
-           exitStrategy: "sl/tp",
-         }
-       }
-     }
-
-     const result2 = filterCoinsFollowingBTC(
-       { symbol: "BTCUSDT", candles: btcHistory.slice(-20, -2).map((e) => e.k) },
-       [
-         { symbol, candles: candleHistory.slice(-20, -2).map((a) => a.k) }
-       ],
-       {
-         minCorrelation: 0.95,
-         maxSpreadAutocorrelation: 0.95,
-         maxHalfLifeCandles: 100,
-         // useCointegration: true,
-
-         // minCandles: 22,
-       }
-     );
-     if (result2.accepted.length) {
-       const entry3 = findMeanReversionEntry2(
-         { symbol: "BTCUSDT", candles: btcHistory.slice(-candleLength).map((e) => e.k) },
-         { symbol, candles: candleHistory.slice(-candleLength).map((a) => a.k) },
-         "USDT",
-         {
-           window: candleLength - 5,
-           entryZ: entryZ - 2,
-         }
-       );
-       if (entry3.signal === "BUY_B") {
-         ZScores[key] = entry3.zScore
-         // console.log("🚀 ~ StrategiesV2 ~ entry2:", entry2)
-         // console.log(symbol);
-         return {
-           Strategies: "MeanReversionEntry3333",
-           ratio: "0,0,",
-           periods: 15,
-           candle: lastCandle,
-           exitStrategy: "sl/tp",
-         }
-       }
-     } */
-
     return null
 
   } catch (error) {
-
-    // console.log("🚀 ~ StrategiesV2 ~ lastHistory:", lastHistory)
 
     console.error('Error handling movingAverageXStrategy:', error);
     return null
@@ -300,20 +241,24 @@ export function MeanReversionExitStrategies(
       return null
     }
 
-    const { ZScore, candleLength, entryZ, exitZD } = meanOptions
+    const { ZScore, candleLength, exitZD } = meanOptions
 
 
     const AssetSample = candleHistory
       .slice(-candleLength)
       .map((a) => a.k)
 
+    const btcSample = btcHistory
+      .slice(-candleLength)
+      .map((e) => e.k)
+
     AssetSample[AssetSample.length - 1] = { c: assetLastPrice, t: 0, h: 0, v: 0, l: 0, o: 0 }
+    if (btcLastPrice)
+      btcSample[btcSample.length - 1] = { c: btcLastPrice, t: 0, h: 0, v: 0, l: 0, o: 0 }
     const entry2 = findMeanReversionEntry2(
       {
         symbol: "BTCUSDT",
-        candles: btcHistory
-          .slice(-candleLength)
-          .map((e) => e.k)
+        candles: btcSample
       },
       {
         symbol,
@@ -322,7 +267,7 @@ export function MeanReversionExitStrategies(
       "ASSET_B",
       {
         window: candleLength - 1,
-        exitZ: ZScore - exitZD,
+        exitZ: ZScore * exitZD,
       }
     );
     if (entry2.signal === "SELL_B") {
@@ -559,3 +504,65 @@ function findMeanReversionEntry2(
 }
 
 
+// export function MeanReversionExitStrategies(
+//   key: string,
+//   assetLastPrice: number,
+//   btcLastPrice: number,
+//   meanOptions: strategyReturn["meanOptions"]
+// ): boolean {
+
+
+//   const { symbol } = getKeySections(key)
+
+//   try {
+
+
+//     if (!meanOptions) {
+//       console.error("meanOptions not found")
+//       return null
+//     }
+
+//     const { ZScore, candleLength, exitZD, assets } = meanOptions
+
+
+//     const assetACandles = assets.A
+//     const assetBCandles = assets.B
+
+//     assetBCandles[assetBCandles.length - 1] = { c: assetLastPrice, h: 0, l: 0, o: 0 }
+//     if (btcLastPrice)
+//       assetACandles[assetACandles.length - 1] = { c: btcLastPrice, h: 0, l: 0, o: 0 }
+
+
+//     const entry2 = findMeanReversionEntry2(
+//       {
+//         symbol: "BTCUSDT",
+//         candles: assetACandles
+//       },
+//       {
+//         symbol,
+//         candles: assetBCandles
+//       },
+//       "ASSET_B",
+//       {
+//         window: candleLength - 1,
+//         exitZ: ZScore - exitZD,
+//       }
+//     );
+//     if (entry2.signal === "SELL_B") {
+//       // zScore[key] = undefined
+//       return true
+//     }
+
+
+
+
+
+//   } catch (error) {
+
+//     // console.log("🚀 ~ StrategiesV2 ~ lastHistory:", lastHistory)
+
+//     console.error('Error handling movingAverageXStrategy:', error);
+//     return false
+
+//   }
+// }

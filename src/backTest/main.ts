@@ -1,7 +1,7 @@
 import { InstrumentsState, Intervals, IntervalsBinance, Strategies } from "types";
 import { addObjectToFile, combineValues, IntervalToMinutes, ReadJsonFile } from "utils";
-import { ExitStrategiesV3, StrategiesV2, StrategiesV3, TPS, tradeCount } from "./strategies";
-import { BOT_CONFIG } from "config";
+import { ExitStrategiesV3, StrategiesV2, StrategiesV3, tradeCount } from "./strategies";
+import { BOT_CONFIG, BybitWsOptions } from "config";
 import { assetStore, updateHistory } from "candles_Process";
 import { GetBinanceKlineHistoryForTest, GetKlineHistoryForTest } from "./klineHistory";
 import { restClient } from "trades/bybit/api";
@@ -112,7 +112,7 @@ async function startBackTesting(nextMin: number, slice: string) {
         for (const [key, c] of entries) {
 
             const subject = c.slice(0, subjectIndexStart)
-            if (!subject.length || subject.length < 100) continue
+            if (!subject.length || subject.length < 50) continue
             const symbol = getSymbol(key)
 
 
@@ -127,9 +127,8 @@ async function startBackTesting(nextMin: number, slice: string) {
 
         if (Candidates.length)
             Candidates.map(c => {
-
                 computeResults(c, subjectIndexStart, {
-                    p: 20,
+                    p: 100,
                     base: "mean",
                     TP: 1,
                     SL: 1
@@ -187,39 +186,21 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
     const xPercent = (base * params.SL)
     const xTp = (base * params.TP)
 
-    // xPercent = Math.min(xPercent, LL)
-
-    // const exitCandle = futureCandles.slice(2, 200).find((e, i) => {
-    //     if (
-    //         e.inds.ma.ka.s > e.inds.ma.ka.l
-    //         && futureCandles[i - 1].inds.ma.ka.l > futureCandles[i - 1].inds.ma.ka.s
-    //     )
-    //         return true
-    //     else return i === 199
-    // }
-    // )
 
 
     const slice = futureCandles.slice(0, params.p)
     const lastCandle = slice[slice.length - 1]
 
     let exitCandle: InstrumentsState;
-
+    let exitPrice;
     if (params.base === "mean")
         slice.some((e, i) => {
-            const result = ExitStrategiesV3(candidate.symbol, e.k.t, k.t, candidate.str, i)
-            if (result === "sell") {
+            const result = ExitStrategiesV3(candidate.symbol, e, k.t, candidate.str, i)
+            if (result) {
                 exitCandle = e
+                exitPrice = result
                 return true
             }
-            // if (e.k.h >= TPS[`${candidate.symbol}.${k.t}.tp`]) {
-            //     exitCandle = e
-            //     return true
-            // }
-            // if (e.k.h <= TPS[`${candidate.symbol}.${k.t}.sl`]) {
-            //     exitCandle = e
-            //     return true
-            // }
 
         })
     else
@@ -252,13 +233,13 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
     } else
         if (params.base === "mean") {
-            if (exitCandle.k.h <= entry) {
+            if (exitPrice <= entry) {
                 // console.log(candidate.symbol)
-                results[candidate.str].SL = results[candidate.str].SL + ((entry - exitCandle.k.c) / entry) + 0.002
+                results[candidate.str].SL = results[candidate.str].SL + ((entry - exitPrice) / entry) + 0.002
                 results[candidate.str].count.sl++
             } else
-                if (exitCandle.k.h > entry) {
-                    results[candidate.str].BE = results[candidate.str].BE + ((exitCandle.k.h - entry) / entry) - 0.002
+                if (exitPrice > entry) {
+                    results[candidate.str].BE = results[candidate.str].BE + ((exitPrice - entry) / entry) - 0.002
                     results[candidate.str].count.tp++
 
                 }
@@ -290,8 +271,8 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    BACK_TEST_INTERVAL = "360"
-    const pages = 3
+    BACK_TEST_INTERVAL = "120"
+    const pages = 8
     const minimal = false
     const plus = false
     const binance = (/h|d|m/).test(BACK_TEST_INTERVAL)

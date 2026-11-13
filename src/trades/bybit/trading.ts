@@ -1,6 +1,7 @@
 import { TradeValues } from "./types";
 import {
   decideSize,
+  getCoinEquity,
 } from "./risk-manager";
 import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId, LinkIdToKey } from "../../utils";
 import { traderBoy } from "alerts/telegram";
@@ -10,15 +11,15 @@ import { BOT_CONFIG, TRADE_CONF } from "config";
 import { strategyReturn } from "types";
 import { CalculateSL_TP } from "trades/exitStrategies";
 import { MeanReversionExitStrategies } from "strategies/meanRevertion";
-import { subscribeToKlines, unsubscribeFromKlines } from "./api";
+import { restClient, subscribeToKlines, unsubscribeFromKlines } from "./api";
 
 export const TRADES_STATS = new Map<string, TradeValues>()
 let btcLastPrice: number
 export async function handleBybitTickers(res) {
-  // if (res.topic.includes("BTCUSDT")) {
-  //   btcLastPrice = Number(res.data[0].close ?? res.data[0].c)
-  //   return
-  // }
+  if (res.topic.includes("BTCUSDT")) {
+    btcLastPrice = Number(res.data[0].close ?? res.data[0].c)
+    return
+  }
   const topicParts = res.topic.split('.');
   const symbol = topicParts[2];
   const interval = topicParts[1];
@@ -106,13 +107,13 @@ export async function handleBybitTickers(res) {
 
 }
 
-export function setSlTp(key: string, lastPrice: number, state: TradeValues) {
+export function setSlTp(key: string, lastPrice: number, state: TradeValues, status = "filled") {
   if (state.orderStatus !== "Filled") {
     console.error("state.orderStatus !== Filled  ", key)
     return
   }
   traderBoy(`
-      filled ${key} at ${lastPrice}
+      ${status} ${key} at ${lastPrice}
       size ${state.size}
       ${state.strategyInfo.Strategies}_${state.strategyInfo.ratio}`)
 
@@ -225,11 +226,33 @@ export const trade = (key: string) => {
         if (interval !== BOT_CONFIG.INTERVALS.BY[0])
           subscribeToKlines([symbol], interval)
 
-        setTimeout(() => {
+        setTimeout(async () => {
           const status = TRADES_STATS.get(key)?.orderStatus
           //if order did not execute after a period of time => cancel
-          if (status === "Waiting")
-            trade(key).Kill({ exitReason: `trade canceled ${key}` });
+          if (status === "Waiting") {
+            await orders.cancelOrder({
+              key,
+              OrderLinkId: tradeState.orderLinkId
+            })
+            const { equity, usdValue } = await getCoinEquity(symbol)
+            if (+usdValue > TRADE_CONF.MIN_SIZE.BY) {
+              trade(key)
+                .update({
+                  triggerPrice: usdValue / equity,
+                  orderStatus: "Filled",
+                  // usdtValue: +execValue,
+                  sellingQty: equity,
+                });
+              setSlTp(
+                key,
+                usdValue / equity,
+                tradeState,
+                "PartiallyFilled"
+              )
+            } else {
+              trade(key).Kill({ exitReason: `usdValue < MIN => trade canceled ${key} : usdtValue: ${usdValue}, equity:${equity} ` });
+            }
+          }
 
         }, TRADE_CONF.CANCEL_LIMIT_TIMEOUT);
 

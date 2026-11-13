@@ -26,8 +26,8 @@ export function prepareOrder(symbol: string, options: {
   console.log(options)
   if (options.rawPrice) {
 
-    price = adjustBybitValue(options.rawPrice, quotePrecision, "ceil");
-    price = adjustBybitValue(options.rawPrice, tickSize, "ceil");
+    price = adjustBybitValue(options.rawPrice, quotePrecision, "floor");
+    price = adjustBybitValue(options.rawPrice, tickSize, "floor");
 
 
     if (options.sl) {
@@ -59,7 +59,8 @@ export function prepareOrder(symbol: string, options: {
   return { price, qty, slTrigger, tpTrigger };
 }
 
-export default {
+// let retryCount = 0
+const order = {
   placeMarketOrder: async function (params: { key: string, qty: number }) {
     const { symbol } = getKeySections(params.key)
     const { qty } = prepareOrder(symbol, { rawQty: params.qty })
@@ -145,9 +146,9 @@ export default {
   PlaceLimitBuyOrder: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
     console.log("params.qty", params.qty)
     console.log("params.price", params.Price)
-    try {
-      const { symbol } = getKeySections(params.key)
+    const { symbol } = getKeySections(params.key)
 
+    try {
 
       const { price, qty, } = prepareOrder(symbol, {
         rawPrice: params.Price,
@@ -165,6 +166,7 @@ export default {
         qty: qty.toString(),
         price: price.toString(),
         orderLinkId: params.orderLinkId,
+        // timeInForce: "FOK"
 
       });
       console.log("🚀 ~ order:", order)
@@ -172,22 +174,18 @@ export default {
       return order.result.orderId
 
     } catch (error) {
-      console.error('Error limit buy:', error);
-      await traderBoy(`error: limit buy:  ${error.retMsg}`)
+      traderBoy(`error: limit buy:  ${error.retMsg} ${params.key}`)
     }
   },
   PlaceLimitSellOrder: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
-    console.log("params.qty", params.qty)
-    console.log("params.price", params.Price)
     const { symbol } = getKeySections(params.key)
 
 
     const { price, qty, } = prepareOrder(symbol, {
       rawPrice: params.Price,
       rawQty: params.qty/*  / params.Price */,
+      tp: true
     })
-    console.log("🚀 ~ price: sell", price)
-    console.log("🚀 ~ qty: sell", qty)
 
     try {
 
@@ -206,7 +204,16 @@ export default {
       return order.result.orderId
 
     } catch (error) {
-      traderBoy(`error: limit sell bybit:  ${error.retMsg} qty:${qty} price:${price} Qqty:${params.qty} ,Qprice:${params.Price}`)
+      traderBoy(`error:
+         limit sell bybit:
+           ${error.retMsg} qty:${qty} price:${price} Qqty:${params.qty} ,Qprice:${params.Price}
+        marketSell order will be placed !!!
+           `)
+      // if (!retryCount) {
+      //   retryCount++
+      //   order.PlaceLimitSellOrder(params)
+      // } else retryCount = 0
+      await order.exit(params)
     }
   },
   placeStopLoss: async function (params: { key: string, quantity: number, orderLinkId: string, triggerPrice: number }) {
@@ -348,9 +355,11 @@ export default {
       return order.result.orderId
 
     } catch (error) {
-      console.error(`exit error: ${error.retMsg}`);
-      await traderBoy(`error exit: ${params.key} ${JSON.stringify(error)}, ${params.key}`)
+      traderBoy(`error exit: ${params.key} ${JSON.stringify(error)}, ${params.key}`)
       return null
     }
   }
 }
+
+
+export default order

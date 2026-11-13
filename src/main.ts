@@ -25,21 +25,3 @@ try {
   traderBoy(`error at main ${error?.message}`)
 }
 
-
-// const s = [
-//   {
-//     delistTime: 1792724400000,
-//     symbols: ["BONKFDUSD", "JUPFDUSD", "LDOFDUSD", "WALBNB"],
-//   }, {
-//     delistTime: 1793156400000,
-//     symbols: ["EPICUSDC", "EPICUSDT", "QUICKUSDT"],
-//   }, {
-//     delistTime: 1793674800000,
-//     symbols: ["VELODROMEUSDT"],
-//   }
-// ]
-//   .find((e) => {
-//     return e.symbols.find(e => e === "EPICUSDC")
-//   })
-
-// console.log(s)

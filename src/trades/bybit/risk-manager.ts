@@ -23,7 +23,7 @@ export const initializeBybitPrivateWebSocket = () => {
     PrivateWsClient = new WebsocketClient(BybitWsOptions)
     PrivateWsClient.on("update", async (res) => {
       if (res.topic === "order") {
-        const { orderStatus, side, cumExecValue, avgPrice, orderLinkId, cumExecQty, cumExecFee, feeCurrency } = (res as orderTopic).data[0];
+        const { orderStatus, side, cumExecValue, avgPrice, orderLinkId, cumExecQty, cumExecFee, feeCurrency ,qty} = (res as orderTopic).data[0];
         const { key, tag } = LinkIdToKey(orderLinkId)
         const state = TRADES_STATS.get(key);
         if (!state) {
@@ -36,6 +36,10 @@ export const initializeBybitPrivateWebSocket = () => {
               .includes(feeCurrency)
               ? +cumExecFee
               : 0
+              console.log("🚀 ~ initializeBybitPrivateWebSocket ~ qty:", qty)
+              console.log("🚀 ~ initializeBybitPrivateWebSocket ~ cumExecQty:", cumExecQty)
+              console.log("🚀 ~ initializeBybitPrivateWebSocket ~ fee:", fee)
+              console.log("🚀 ~ initializeBybitPrivateWebSocket ~ cumExecFee:", cumExecFee)
             trade(key)
               .update({
                 triggerPrice: +avgPrice,
@@ -69,7 +73,7 @@ export const initializeBybitPrivateWebSocket = () => {
         if (side === "Sell") {
           if (orderStatus === "Filled") {
             if (!TRADES_STATS.get(key)?.exitReason) {
-              traderBoy(`exited without reason: ${key}`)
+              traderBoy(`no ExitReason : ${key}`)
             } else
               trade(key)
                 .Kill({
@@ -145,14 +149,7 @@ export async function decideSize(
   const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BY) * (1 - EXCHANGE_FEE) * (1 - .025)
 
   if (size < MIN_SIZE.BY) {
-    console.log(`
-    size<minSize  ${key}
-      size:${size},
-      totalEquity: ${totalEquity},
-      multiplier: ${multiplier}
-      AvailableBalance: ${AvailableBalance}
-      `)
-    traderBoy(`size<minSize, ${key}`);
+    console.log(`size<minSize, ${key}`);
     return null;
   }
 

@@ -82,6 +82,24 @@ export async function initializeBinancePrivateWebSocket() {
 }
 
 
+export const getCoinEquity = async (symbol: string) => {
+  try {
+    const B = new Binance(BinanceWsOptions)
+    const [balance, avgPrice] = await Promise.all([
+      B.balance({ omitZeroBalances: true }) as Promise<Record<string, { available: string }>>,
+      B.avgPrice(symbol, {}) as Promise<{ mins: number, price: string }>
+    ])
+    const equity = +balance[symbol.replace("USDT", "")]?.available || 0
+    console.log("🚀 ~ getCoinEquity ~ equity:", equity)
+    const usdValue = equity * +avgPrice.price
+    console.log("🚀 ~ getCoinEquity ~ usdtValue:", usdValue)
+    return { equity, usdValue }
+
+  } catch (error) {
+    console.error("🚀 ~ AvailableBalance ~ error:", error);
+    return { equity: 0, usdValue: 0 }
+  }
+};
 
 
 
@@ -122,14 +140,9 @@ export async function decideSize(
   const size = Math.min(totalEquity * multiplier, AvailableBalance, MAX_SIZE.BN) * (1 - EXCHANGE_FEE) * (1 - .05)
 
   if (size <= MIN_SIZE.BN) {
-    console.log(`
-    size<minSize  ${key}
-      size:${size},
-      totalEquity: ${totalEquity},
-      multiplier: ${multiplier}
-      AvailableBalance: ${AvailableBalance}
-      `)
-    traderBoy(`size<minSize, ${key}`);
+    console.log(`size<minSize, ${key}`);
+    console.log("🚀 ~ decideSize ~ AvailableBalance:", AvailableBalance)
+    console.log("🚀 ~ decideSize ~ totalEquity:", totalEquity)
     return null;
   }
 

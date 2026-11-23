@@ -9,9 +9,9 @@ import orders from "./orders";
 import { assetStore } from "candles_Process";
 import { BOT_CONFIG, TRADE_CONF } from "config";
 import { strategyReturn } from "types";
-import { CalculateSL_TP } from "trades/exitStrategies";
-import { MeanReversionExitStrategies } from "strategies/meanRevertion";
+import { CalculateSL_TP, MeanReversionExitStrategies } from "strategies/exitStrategies";
 import { restClient, subscribeToKlines, unsubscribeFromKlines } from "./api";
+import { bybitAnnouncement } from "./announcements";
 
 export const TRADES_STATS = new Map<string, TradeValues>()
 let btcLastPrice: number
@@ -126,7 +126,7 @@ export function setSlTp(key: string, lastPrice: number, state: TradeValues, stat
 
   if (!SL || !TP) {
     trade(key).update({ orderStatus: "Untriggered" })
-    traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.ratio}`)
+    console.log(`must set tpsl manually : ${key} ${state.strategyInfo.ratio}`)
     return
   }
 
@@ -164,7 +164,7 @@ export function setSlTp(key: string, lastPrice: number, state: TradeValues, stat
 
 export const trade = (key: string) => {
   try {
-    let tradeState = TRADES_STATS.get(key)
+    const tradeState = TRADES_STATS.get(key)
     const { interval, symbol } = getKeySections(key)
     let t: NodeJS.Timeout
     return {
@@ -189,12 +189,24 @@ export const trade = (key: string) => {
           return
         }
 
-        const size = await decideSize(key);
-        if (!size) return;
+        TRADES_STATS.set(key, {
+          orderStatus: "idle"
+        })
+
+        // const [size, { classification }] = await Promise.all([
+        // ])
+
+        const size = await decideSize(key)
+        if (!size)
+          return TRADES_STATS.delete(key)
+
+        const { classification } = await bybitAnnouncement(key)
+        if (classification === "DELISTING_ANNOUNCED")
+          return TRADES_STATS.delete(key)
+
+
 
         const createTime = Date.now();
-
-
 
         const orderLinkId = KeyToLinkId(key, "buy")
 
@@ -207,7 +219,6 @@ export const trade = (key: string) => {
           strategyInfo
         })
 
-        tradeState = TRADES_STATS.get(key)
 
 
         const order = await orders.PlaceLimitBuyOrder({
@@ -227,9 +238,9 @@ export const trade = (key: string) => {
           subscribeToKlines([symbol], interval)
 
         setTimeout(async () => {
-          const status = TRADES_STATS.get(key)?.orderStatus
+          const tradeState = TRADES_STATS.get(key)
           //if order did not execute after a period of time => cancel
-          if (status === "Waiting") {
+          if (tradeState.orderStatus === "Waiting") {
             await orders.cancelOrder({
               key,
               OrderLinkId: tradeState.orderLinkId

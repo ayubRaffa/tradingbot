@@ -2,10 +2,8 @@ import { traderBoy } from "alerts/telegram";
 import { TRADES_STATS as binanceTRADES_STATS } from "trades/binance/trading";
 import { TRADES_STATS as bybitTRADES_STATS } from "trades/bybit/trading";
 import { TRADES_STATS as mexcTRADES_STATS } from "trades/mexc/trading";
-import { startMonitoringMexc } from "trades/mexc/start";
 import { startMonitoringBinance } from "trades/binance/start";
 import { startMonitoringBybit } from "trades/bybit/start";
-import { restClient } from "trades/binance/api";
 
 
 setInterval(() => {
@@ -17,7 +15,7 @@ setInterval(() => {
 }, 1000 * 60 * 60 * 12);
 
 try {
-  // startMonitoringBinance()
+  startMonitoringBinance()
   startMonitoringBybit()
   // startMonitoringMexc()
 } catch (error) {

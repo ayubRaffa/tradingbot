@@ -128,7 +128,7 @@ async function startBackTesting(nextMin: number, slice: string) {
         if (Candidates.length)
             Candidates.map(c => {
                 computeResults(c, subjectIndexStart, {
-                    p: 100,
+                    p: 300,
                     base: "mean",
                     TP: 1,
                     SL: 1
@@ -271,8 +271,8 @@ const computeResults = async (candidate: typeof Candidates[0], subjectIndexStart
 
 
 async function start() {
-    BACK_TEST_INTERVAL = "120"
-    const pages = 8
+    BACK_TEST_INTERVAL = "1"
+    const pages = 25
     const minimal = false
     const plus = false
     const binance = (/h|d|m/).test(BACK_TEST_INTERVAL)

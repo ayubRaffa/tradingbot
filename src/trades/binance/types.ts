@@ -35,7 +35,7 @@ export interface TradeValues {
 
 
 
-type orderStatus = "Filled" | "Untriggered" | "Triggered" | "Unfilled" | "Waiting" | "idle" | "Rejected"
+type orderStatus = "Filled" | "Untriggered" | "Unfilled" | "Waiting" | "idle" | "PartiallyFilled"
 
 
 

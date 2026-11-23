@@ -4,21 +4,21 @@ import orders from "./orders";
 // import { handleBinanceOrderBook } from "Handlers";
 import { BOT_CONFIG, TRADE_CONF } from "config";
 import { strategyReturn } from "types";
-import { CalculateSL_TP } from "trades/exitStrategies";
+import { CalculateSL_TP, MeanReversionExitStrategies } from "strategies/exitStrategies";
 import { TradeValues } from "./types";
 import { assetStore } from "candles_Process";
-import { decideSize } from "./risk-manager";
+import { decideSize, getCoinEquity } from "./risk-manager";
 import { subscribeToKlinesBinance, unsubscribeFromKlinesBinance } from "./api";
-import { MeanReversionExitStrategies } from "strategies/meanRevertion";
+import { checkBinanceDelistingSymbol } from "./announcements";
 
 let btcLastPrice: number
 
 
 export async function handleBinanceTickers(res) {
-  // if (res.s === "BTCUSDT") {
-  //   btcLastPrice = Number(res.k.c ?? res.k.close)
-  //   return
-  // }
+  if (res.s === "BTCUSDT") {
+    btcLastPrice = Number(res.k.c ?? res.k.close)
+    return
+  }
   if (!TRADES_STATS.has(createKey(res.s, "bn", res.k.i))) return;
 
 
@@ -36,13 +36,9 @@ export async function handleBinanceTickers(res) {
 
   if (!state.orderStatus) return;
 
-
-
-
-
-  else if (state.orderStatus === "Filled") {
+  else if (state.orderStatus.includes("Filled")) {
     traderBoy(`
-      filled ${key} at ${lastPrice}
+      ${state.orderStatus} ${key} at ${lastPrice}
       size ${state.size}
       ${state.strategyInfo.Strategies}_${state.strategyInfo.ratio}`)
 
@@ -56,7 +52,7 @@ export async function handleBinanceTickers(res) {
 
     if (!SL || !TP) {
       trade(key).update({ orderStatus: "Untriggered" })
-      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.ratio}`)
+      console.log(`must set tpsl manually : ${key} ${state.strategyInfo.ratio}`)
       return
     }
 
@@ -196,14 +192,20 @@ export const trade = (key: string) => {
           orderStatus: "idle"
         })
 
+        // const [size, willBeDelisted] = await Promise.all([
+        // ])
 
-
-
-        const size = await decideSize(key);
+        const size = await decideSize(key)
         if (!size)
           return TRADES_STATS.delete(key)
 
 
+        if (await checkBinanceDelistingSymbol(key))
+          return TRADES_STATS.delete(key)
+
+
+        // const taggedCoins = await getBinanceTaggedTokens()
+        // if (!taggedCoins.find((e) => e.symbols.includes(symbol)))
 
         const clientOrderId = KeyToLinkId(key, "buy")
 
@@ -218,7 +220,7 @@ export const trade = (key: string) => {
           strategyInfo
         });
 
-        const order = await orders.placeLimitOrder({
+        const order = await orders.placeLimitBuyOrder({
           key,
           qty: size,
           clientOrderId,
@@ -233,13 +235,29 @@ export const trade = (key: string) => {
         if (interval !== BOT_CONFIG.INTERVALS.BN[0])
           subscribeToKlinesBinance([symbol], interval)
 
-        setTimeout(() => {
-          const status = TRADES_STATS.get(key)?.orderStatus
+        setTimeout(async () => {
+          const tradeState = TRADES_STATS.get(key)
           //if order did not execute after a period of time => cancel
-          if (status === "Unfilled" || status === "Waiting") {
-            trade(key).Kill({ exitReason: `trade canceled ${key}` });
+          if (tradeState.orderStatus === "Unfilled" || tradeState.orderStatus === "Waiting") {
+            await orders.cancelOrder({
+              key,
+              sellOrderLinkId: tradeState.orderLinkId
+            })
+            const { equity, usdValue } = await getCoinEquity(symbol)
+            traderBoy(`equity: ${equity},usdtValue ${usdValue}`)
+            if (usdValue > TRADE_CONF.MIN_SIZE.BN) {
+              trade(key)
+                .update({
+                  triggerPrice: usdValue / equity,
+                  orderStatus: "PartiallyFilled",
+                  // usdtValue: +execValue,
+                  sellingQty: equity,
+                });
+            } else {
+              trade(key).Kill({ exitReason: `usdValue < MIN => trade canceled ${key} : usdtValue: ${usdValue}, equity:${equity} ` });
+            }
           }
-        }, 10 * 60 * 1000 - 2500);
+        }, TRADE_CONF.CANCEL_LIMIT_TIMEOUT);
 
 
       },
@@ -280,23 +298,28 @@ export const trade = (key: string) => {
           })
         ])
 
-        const reason = options?.exitReason || tradeState?.exitReason || `conditional stop hit ${key}`
+        const reason = options?.exitReason || tradeState?.exitReason || `limit hit: ${key}`
 
         if (options.exitTrade) {
 
-          const order = await orders.limitSellOrder({
+          const order = await orders.placeLimitSellOrder({
             key,
             qty: tradeState.sellingQty,
             clientOrderId: KeyToLinkId(key, "sell"),
             price: options.price
           })
-          if (order)
+          if (order) {
+            // trade(key)["update"]({
+            //   orderStatus: "Unfilled"
+            // })
             traderBoy(`sell limit placed : ${reason}`)
+          }
         } else {
+          // TRADES_STATS.delete(key);
           traderBoy(`trade canceled : ${reason} `);
         }
-
         TRADES_STATS.delete(key);
+
 
         // if (!TRADES_STATS.size) {
         //   await PrivateConnection.disconnect()

@@ -26,20 +26,19 @@ export function prepareOrder(symbol: string, options: {
     price = +adjustValue(options.rawPrice, tickSize, quotePrecision, "ceil")
   }
   if (options.SlRawPrice) {
-    slPrice = +adjustValue(options.SlRawPrice, tickSize, quotePrecision, "floor")
-    // console.log("🚀 ~ ceil ~ slPrice:", slPrice)
-    console.log("floor sl", +adjustValue(options.SlRawPrice, tickSize, quotePrecision))
+    slPrice = options.SlRawPrice + (tickSize)
+    slPrice = +adjustValue(options.SlRawPrice, tickSize, quotePrecision, "round")
+    console.log("🚀 ~ prepareOrder ~ slPrice:", slPrice)
   }
   if (options.tpRawPrice) {
-    tpPrice = +adjustValue(options.tpRawPrice, tickSize, quotePrecision, "floor")
+    tpPrice = options.tpRawPrice - (tickSize)
+    tpPrice = +adjustValue(options.tpRawPrice, tickSize, quotePrecision, "round")
+    console.log("🚀 ~ prepareOrder ~ tpPrice:", tpPrice)
   }
 
-  // console.log("🚀 ~ prepareOrder ~ options.rawQty:", options.rawQty)
   if (options.rawQty) {
     const qtyPrecision = precisionFromStep(stepSize.toString());
-    // console.log("🚀 ~ prepareOrder ~ qtyPrecision:", qtyPrecision)
     qty = +adjustValue(options.rawQty, stepSize, qtyPrecision)
-    // console.log("🚀 ~ prepareOrder ~ qty:", qty)
   }
 
   return { price, qty, tpPrice, slPrice };
@@ -65,7 +64,7 @@ const order = {
         }
       )
       if (!order.orderId || order.status !== "FILLED")
-        throw order
+        throw new Error(JSON.stringify(order))
 
       return order
     } catch (error) {
@@ -81,46 +80,41 @@ const order = {
       // process.exit(1)
     }
   },
-  placeLimitOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
+  placeLimitBuyOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
     const { symbol } = getKeySections(params.key)
 
     const rawQty = params.qty / params.price
-    const { qty, price } = prepareOrder(symbol, {
+    const { qty, slPrice } = prepareOrder(symbol, {
       rawQty,
-      rawPrice: params.price
+      SlRawPrice: params.price
     })
-    console.log("🚀 ~ price:", price)
-    console.log("🚀 ~ qty:", qty)
-    // console.log("🚀 ~ quoteOrderQty:", quoteOrderQty)
     try {
       const order = await new Binance(BinanceWsOptions).order(
         "LIMIT",
         "BUY",
         symbol,
         qty,
-        price,
+        slPrice,
         {
-          // quoteOrderQty: quoteOrderQty,
           newClientOrderId: params.clientOrderId,
           // timeInForce: "IOC",
         }
       )
       console.log("🚀 ~ order:", order)
-      if (!order.orderId || (order.status !== "FILLED" && order.status !== "NEW"))
-        throw order
+      if (!order.orderId /* || (order.status !== "FILLED" && order.status !== "NEW") */)
+        throw new Error(JSON.stringify(order))
 
       return order
     } catch (error) {
-      // console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy(`error binance placeLimitOrder: ${error?.message}, ${params.key}`)
       trade(params.key).Kill({
         exitReason: `
-        error bn place limit Order ${JSON.stringify(error?.message)}
+        error bn place limit buy Order ${(error?.message)}
         ${params.key}
-        ${params.qty}
+      Rqty  ${params.qty} qty ${qty}
+      Rprice ${params.price} slprice ${slPrice}
+      clientOrderId: ${params.clientOrderId}
         ` })
       return null
-      // process.exit(1)
     }
   },
   placeOCO: async function (params: { listClientOrderId: string, key: string, quantity: number, tpPrice: number, slPrice: number }) {
@@ -206,7 +200,7 @@ const order = {
         }
       )
       // console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
-      if (!order?.orderId) throw order
+      if (!order?.orderId) throw new Error(JSON.stringify(order))
       return order.orderId
 
     } catch (error) {
@@ -237,7 +231,7 @@ const order = {
         }
       )
       console.info(`place sl order: ${JSON.stringify(order)}`);
-      if (!order?.orderId) throw order
+      if (!order?.orderId) throw new Error(JSON.stringify(order))
       return order.orderId
 
     } catch (error) {
@@ -251,13 +245,13 @@ const order = {
       const { symbol } = getKeySections(params.key)
 
 
-      const orderStatus = await new Binance(BinanceWsOptions).orderStatus(
-        symbol,
-        params.sellOrderLinkId,
-      )
-      console.log("🚀 ~ orderStatus:", orderStatus)
+      // const orderStatus = await new Binance(BinanceWsOptions).orderStatus(
+      //   symbol,
+      //   params.sellOrderLinkId,
+      // )
+      // console.log("🚀 ~ orderStatus:", orderStatus)
 
-      if (!orderStatus) return
+      // if (!orderStatus) return
 
       const order = await new Binance(BinanceWsOptions).cancel(
         symbol,
@@ -266,23 +260,22 @@ const order = {
           origClientOrderId: params.sellOrderLinkId,
         }
       )
-      console.info(`cancel order: ${JSON.stringify(order)}`);
-      if (!order?.orderId) throw order
+      console.error(`cancel order: ${order}`);
+      if (!order?.orderId) throw new Error(JSON.stringify(order))
       return order.orderId
     } catch (error) {
-      console.warn(`cancel order error: ${error}`);
+      console.error(`cancel order error: ${error} ${params.sellOrderLinkId} ${params.key}`);
 
     }
   },
-  limitSellOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
+  placeLimitSellOrder: async function (params: { key: string, qty: number, price: number, clientOrderId: string }) {
     const { symbol } = getKeySections(params.key)
 
-    const rawQty = params.qty / params.price
-    const { qty, price } = prepareOrder(symbol, {
-      rawQty,
-      tpRawPrice: params.price
+    const { qty, tpPrice } = prepareOrder(symbol, {
+      rawQty: params.qty,
+      tpRawPrice: params.price,
     })
-    console.log("🚀 ~ price:", price)
+    console.log("🚀 ~ tpPrice:", tpPrice)
     console.log("🚀 ~ qty:", qty)
     // console.log("🚀 ~ quoteOrderQty:", quoteOrderQty)
     try {
@@ -291,7 +284,7 @@ const order = {
         "SELL",
         symbol,
         qty,
-        price,
+        tpPrice,
         {
           // quoteOrderQty: quoteOrderQty,
           newClientOrderId: params.clientOrderId,
@@ -299,22 +292,22 @@ const order = {
         }
       )
       console.log("🚀 ~sell order:", order)
-      if (!order.orderId || (order.status !== "FILLED" && order.status !== "NEW"))
-        throw order
+      if (!order.orderId /* || (order.status !== "FILLED" && order.status !== "NEW") */)
+        throw new Error(JSON.stringify(order))
 
       return order
     } catch (error) {
       // console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy(`error binance sell order: ${error?.message}, ${params.key}`)
       order.exit({
         key: params.key,
         qty: params.qty,
       })
       trade(params.key).Kill({
         exitReason: `
-        error bn place limit Order ${JSON.stringify(error?.message)}
+        error bn sell limit Order ${JSON.stringify(error?.message)}
         ${params.key}
-        ${params.qty}
+        Rqty ${params.qty} qty ${qty}
+        Rprice ${params.price} tpPrice ${tpPrice}
         ` })
       return null
       // process.exit(1)
@@ -341,12 +334,11 @@ const order = {
           // timeInForce: "IOC",
         })
       // console.log("exit order:", order);
-      if (!order) throw order
+      if (!order) throw new Error(JSON.stringify(order))
 
       return order
 
     } catch (error) {
-      console.error(`exit error: ${error}`);
       await traderBoy(`error exit: ${params.key} ${JSON.stringify(error)}, , ${params.key}`)
       return null
     }
@@ -354,3 +346,4 @@ const order = {
 }
 
 export default order
+

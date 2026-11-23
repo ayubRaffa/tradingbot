@@ -2,13 +2,12 @@ import { traderBoy } from "alerts/telegram"
 import { assetStore } from "candles_Process"
 import { BOT_CONFIG, TRADE_CONF } from "config"
 import { TradeValues } from "trades/binance/types"
-import { CalculateSL_TP } from "trades/exitStrategies"
+import { CalculateSL_TP, MeanReversionExitStrategies } from "strategies/exitStrategies"
 import { OHLC, strategyReturn } from "types"
 import { createKey, getKeySections, IntervalToMinutes, KeyToLinkId } from "utils"
 import { decideSize } from "./risk-manager"
 import orders from "./orders"
 import { marketWs } from "./start"
-import { MeanReversionExitStrategies } from "strategies/meanRevertion"
 export const TRADES_STATS = new Map<string, TradeValues>()
 
 let btcLastPrice: number
@@ -54,7 +53,7 @@ export async function handleMexcTickers(res: OHLC & { s: string, i: string }) {
 
     if (!SL || !TP) {
       trade(key).update({ orderStatus: "Untriggered" })
-      traderBoy(`must set tpsl manually : ${key} ${state.strategyInfo.ratio}`)
+      console.log(`must set tpsl manually : ${key} ${state.strategyInfo.ratio}`)
       return
     }
 
@@ -229,9 +228,9 @@ export const trade = (key: string) => {
           marketWs.subscribeKlines([symbol], interval)
 
         setTimeout(() => {
-          const status = TRADES_STATS.get(key)?.orderStatus
+          const tradeState = TRADES_STATS.get(key)
           //if order did not execute after a period of time => cancel
-          if (status === "Waiting")
+          if (tradeState.orderStatus === "Waiting")
             trade(key).Kill({ exitReason: `trade canceled ${key}` });
 
         }, TRADE_CONF.CANCEL_LIMIT_TIMEOUT);

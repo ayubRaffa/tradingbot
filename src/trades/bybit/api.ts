@@ -122,7 +122,8 @@ export async function getSymbols(key?: "symbols" | "bns", backTesting?: boolean,
             .filter(ticker => {
                 return ticker.turnover24h >= minVolume
                     && ticker.lastPrice
-                    && !stableCoins.includes(ticker.symbol);
+                    && !stableCoins.includes(ticker.symbol)
+
                 // return ticker.lastPrice
                 //     && !stableCoins.includes(ticker.symbol);
             })
@@ -347,4 +348,4 @@ export function closeWebSocket(): void {
 
 
 
-    
+

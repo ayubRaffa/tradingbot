@@ -14,7 +14,7 @@ export interface strategyReturn {
   candle: InstrumentsState,
   periods?: number,
   exitStrategy: "reversion" | "sl/tp"
-  meanOptions?: { ZScore: number, candleLength: number, exitZD: number,assets:{A:OHLC[],B:OHLC[]} }
+  meanOptions?: { ZScore: number, candleLength: number, exitZD: number, assets: { A: OHLC[], B: OHLC[] } }
 }
 
 export interface OHLC {
@@ -99,3 +99,24 @@ export interface TripleKAMAState {
   k3: SingleKAMAState
   useLog: boolean
 }
+
+
+export interface EntryOptions2 {
+  window?: number;
+  entryZ?: number;
+  exitZ?: number;
+  hedgeRatio?: number;
+  maxZScore?: number
+  feeRate?: number;       // Per-side fee, e.g. 0.001 = 0.1%
+  slippageRate?: number;  // Estimated per-side slippage
+  minNetProfitRate?: number; // Required net profit after costs
+  maxNetProfitRate?: number
+};
+
+export interface EntrySignal2 {
+  asset: string | null;
+  zScore: number | null;
+  ratio: number | null;
+  signal: "BUY_A" | "BUY_B" | "SELL_A" | "SELL_B" | "HOLD";
+  reason: string;
+};

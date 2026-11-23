@@ -3,7 +3,7 @@ import { traderBoy } from './alerts/telegram';
 import { assetStore } from 'candles_Process';
 import { strategyReturn } from 'types';
 import { TradeValues } from 'trades/bybit/types';
-import { MeanReversionEntryStrategy } from 'strategies/meanRevertion';
+import { MeanReversionEntryStrategy } from 'strategies/entryStrategies';
 import { TradeAtBybit, TRADES_STATS as byTradeStats, /* ExitTrade as exitFromBy */ } from './trades/bybit/trading';
 import { TradeAtMexc, TRADES_STATS as mxTradeStats, /* ExitTrade as exitFromMx */ } from 'trades/mexc/trading';
 import { TradeAtBinance, TRADES_STATS as bnTradeStats, /* ExitTrade as exitFromBn */ } from 'trades/binance/trading';
@@ -111,27 +111,16 @@ async function filterAndTrade(pairsToTrade: (strategyReturn & {
 
 
 
-    if (exchange === "by") {
-
-      // const { classification } = await bybitAnnouncement(pair.key);
-      // if (classification !== "DELISTING_ANNOUNCED")
+    if (exchange === "by")
       await TradeAtBybit(pair.key, pair);
 
-    }
-    else if (exchange === "bn") {
-      const willBeDelisted = await checkBinanceDelistingSymbol(pair.key)
-      if (!willBeDelisted) {
-        // const taggedCoins = await getBinanceTaggedTokens()
-        // if (!taggedCoins.find((e) => e.symbols.includes(symbol)))
-        await TradeAtBinance(pair.key, pair);
-      }
+    else if (exchange === "bn")
+      await TradeAtBinance(pair.key, pair);
 
-    }
-    else if (exchange === "mx") {
 
+    else if (exchange === "mx")
       await TradeAtMexc(pair.key, pair);
 
-    }
 
   }
 }

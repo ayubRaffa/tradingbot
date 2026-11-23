@@ -17,8 +17,8 @@ export let BinanceInstruments: Record<string, {
     quotePrecision: number
     tickSize: number;
     stepSize: number;
-    askMultiplierUp: number,
-    askMultiplierDown: number
+    // askMultiplierUp: number,
+    // askMultiplierDown: number
 }>
 
 export let monitoredBinanceSymbols: string[] = [];
@@ -138,7 +138,8 @@ export async function filterBinanceSymbols() {
                 //     && !blacklist.includes(ticker.symbol);
                 return ticker.quoteVolume >= minVolume
                     && ticker.lastPrice
-                    && !blacklist.includes(ticker.symbol);
+                    && !blacklist.includes(ticker.symbol)
+                    && (/^[a-zA-Z0-9-_]{1,36}$/).test(ticker.symbol)
             })
             .map(e => e.symbol)
 
@@ -163,8 +164,8 @@ export async function loadBinanceCoinsInstruments() {
         symbols.map((e) => {
             BinanceInstruments[e.symbol] = {
                 quotePrecision: e.quotePrecision,
-                askMultiplierUp: +e.filters.find((e) => e.filterType === "PERCENT_PRICE_BY_SIDE").askMultiplierUp,
-                askMultiplierDown: + e.filters.find((e) => e.filterType === "PERCENT_PRICE_BY_SIDE").askMultiplierDown,
+                // askMultiplierUp: +e.filters.find((e) => e.filterType === "PERCENT_PRICE_BY_SIDE").askMultiplierUp,
+                // askMultiplierDown: + e.filters.find((e) => e.filterType === "PERCENT_PRICE_BY_SIDE").askMultiplierDown,
                 stepSize: +e.filters.find((e) => e.filterType === "LOT_SIZE").stepSize,
                 tickSize: +e.filters.find((e) => e.filterType === "PRICE_FILTER").tickSize,
             }

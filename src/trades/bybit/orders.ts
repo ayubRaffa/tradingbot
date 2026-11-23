@@ -32,12 +32,12 @@ export function prepareOrder(symbol: string, options: {
 
     if (options.sl) {
 
-      slTrigger = price + tickSize
+      slTrigger = price + (2 * tickSize)
       slTrigger = adjustBybitValue(slTrigger, tickSize, "round");
     }
 
     if (options.tp) {
-      tpTrigger = price - tickSize
+      tpTrigger = price - (2 * tickSize)
       tpTrigger = adjustBybitValue(tpTrigger, tickSize, "round");
     }
 
@@ -80,15 +80,15 @@ const order = {
       })
       console.log("🚀 ~ placeOrder ~ order:", order)
       if (!order.result?.orderId)
-        throw order
+        throw new Error(JSON.stringify(order))
 
       return order.result.orderId
     } catch (error) {
       console.error("🚀 ~ placeMarketOrder:", error)
-      traderBoy(`error placeMarketOrder: ${error.retMsg.toString()}`)
+      traderBoy(`error placeMarketOrder: ${error?.retMsg || error?.message.toString()}`)
       trade(params.key).Kill({
         exitReason: `
-        error place Order ${error.retMsg.toString()}
+        error place Order ${error?.retMsg || error?.message.toString()}
         ${params.key}
         ${params.qty}
         ` })
@@ -135,12 +135,12 @@ const order = {
         orderLinkId: params.orderLinkId,
       });
       console.info("🚀 ~ submit sell Order placeTakeProfit ~ order:", order)
-      if (!order.result?.orderId) throw order
+      if (!order.result?.orderId) throw new Error(JSON.stringify(order))
       return order.result.orderId
 
     } catch (error) {
       console.error('Error placeTakeProfit:', error);
-      await traderBoy(`error: placeTakeProfit:  ${error.retMsg},, ${params.key}`)
+      await traderBoy(`error: placeTakeProfit:  ${error?.retMsg || error?.message},, ${params.key}`)
     }
   },
   PlaceLimitBuyOrder: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
@@ -152,7 +152,8 @@ const order = {
 
       const { price, qty, } = prepareOrder(symbol, {
         rawPrice: params.Price,
-        rawQty: params.qty / params.Price
+        rawQty: params.qty / params.Price,
+        sl: true
       })
       console.log("🚀 ~ price:", price)
       console.log("🚀 ~ qty:", qty)
@@ -170,11 +171,11 @@ const order = {
 
       });
       console.log("🚀 ~ order:", order)
-      if (!order.result?.orderId) throw order
+      if (!order.result?.orderId) throw new Error(JSON.stringify(order))
       return order.result.orderId
 
     } catch (error) {
-      traderBoy(`error: limit buy:  ${error.retMsg} ${params.key}`)
+      traderBoy(`error: limit buy:  ${error?.retMsg || error?.message} ${params.key}`)
     }
   },
   PlaceLimitSellOrder: async function (params: { key: string, qty: number, Price: number, orderLinkId: string }) {
@@ -200,13 +201,13 @@ const order = {
 
       });
       console.log("🚀 ~ order PlaceLimitSellOrder:", order)
-      if (!order.result?.orderId) throw order
+      if (!order.result?.orderId) throw new Error(JSON.stringify(order))
       return order.result.orderId
 
     } catch (error) {
       traderBoy(`error:
          limit sell bybit:
-           ${error.retMsg} qty:${qty} price:${price} Qqty:${params.qty} ,Qprice:${params.Price}
+           ${error?.retMsg || error?.message} qty:${qty} price:${price} Qqty:${params.qty} ,Qprice:${params.Price}
         marketSell order will be placed !!!
            `)
       // if (!retryCount) {
@@ -258,12 +259,12 @@ const order = {
         orderLinkId: params.orderLinkId,
       });
       console.info(`place sl order: ${JSON.stringify(order)},, ${params.key}`);
-      if (!order.result?.orderId) throw order
+      if (!order.result?.orderId) throw new Error(JSON.stringify(order))
       return order.result.orderId
 
     } catch (error) {
       console.error(`place sl error: ${error}`);
-      await traderBoy(`error: placeStopLoss,  ${error.retMsg}, ${params.key}}`)
+      await traderBoy(`error: placeStopLoss,  ${error?.retMsg || error?.message}, ${params.key}}`)
     }
   },
   amendOrder: async function (params: { key: string, newPrice: number, orderLinkId: string }) {
@@ -278,11 +279,11 @@ const order = {
         triggerPrice: newSL.toString(),
       })
       console.info(`amend order bybit: ${JSON.stringify(order)}`);
-      if (!order.result?.orderId) throw order
+      if (!order.result?.orderId) throw new Error(JSON.stringify(order))
 
       return order.result.orderId
     } catch (error) {
-      traderBoy(`error amendOrder bybit:   ${error.retMsg}`)
+      traderBoy(`error amendOrder bybit:   ${error?.retMsg || error?.message}`)
     }
   },
   cancelOrder: async function (params: { key: string, OrderLinkId: string }) {
@@ -323,7 +324,7 @@ const order = {
           orderFilter: "StopOrder",
         })
         console.info(`cancel order: ${JSON.stringify(order)}`);
-        if (!order.result?.orderId) throw order
+        if (!order.result?.orderId) throw new Error(JSON.stringify(order))
         return order.result.orderId
       }
 
@@ -350,7 +351,7 @@ const order = {
         qty: qty.toString(),
       })
       console.info(`exit order: ${JSON.stringify(order)}`);
-      if (!order.result?.orderId) throw order
+      if (!order.result?.orderId) throw new Error(JSON.stringify(order))
 
       return order.result.orderId
 

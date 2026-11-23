@@ -1,10 +1,7 @@
 import { InstrumentsState, Strategies } from "types"
 import { BACK_TEST_INTERVAL, entries } from "./main"
-import { Matrix, inverse } from "ml-matrix";
-import { aggregate, getSortDirection, IntervalToMinutes, sumGroups } from "utils";
-import { calculateRSI, calculateSMA, calculateSMAList } from "indicators";
-import { BOT_CONFIG } from "config";
-import { getBinanceTaggedTokens } from "trades/binance/announcements";
+import { aggregate, IntervalToMinutes, sumGroups } from "utils";
+import { calculateRSI } from "indicators";
 
 
 export const tradeCount = {}
@@ -106,48 +103,13 @@ export async function StrategiesV2(symbol: string, candleHistory: InstrumentsSta
 
 // const baseAssetSymbols = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
 const options = [
-  // {
-  //   entryZ: 3,
-  //   candleLength: 5,
-  //   exitZD: .5,
-  //   minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
-  // },
-  // {
-  //   entryZ: 3,
-  //   candleLength: 10,
-  //   exitZD: .5,
-  //   minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
-  // },
-  // {
-  //   entryZ: 3,
-  //   candleLength: 15,
-  //   exitZD: .5,
-  //   minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3)
-  // },
-  // {
-  //   entryZ: 3,
-  //   candleLength: 25,
-  //   exitZD: .5,
-  //   minNetProfitRate: (m: number) => .03 * Math.log(Math.max(m, 3)) / Math.log(3)
-  // },
-  // {
-  //   entryZ: 1.5,
-  //   candleLength: 50,
-  //   exitZD: .5,
-  //   minNetProfitRate: (m: number) => .05 * Math.log(Math.max(m, 3)) / Math.log(3)
-  // },
-  // {
-  //   entryZ: 3,
-  //   candleLength: 600,
-  //   exitZD: 1 / 2,
-  //   minNetProfitRate: (m: number) => .02 * Math.log(Math.max(m, 3)) / Math.log(3)
-  // },
   {
-    entryZ: 3.5,
+    entryZ: 2,
     candleLength: 300,
-    exitZD: 1 / 2,
-    minNetProfitRate: (m: number) => .05 * Math.log(Math.max(m, 3)) / Math.log(3)
+    exitZD: .5,
+    minNetProfitRateFn: (m: number) => m === 1 ? .03 : .25,
   },
+
 ]
 
 const ZScores: Record<string, { base: string, entryZ: number, ZScore: number, candleLength: number, exitZD: number }> = {}
@@ -163,18 +125,19 @@ export async function StrategiesV3(symbol: string, candleHistory: InstrumentsSta
   try {
 
 
-    if (candleHistory.slice(-25).filter((e) => (e.k.c - e.k.o) === 0).length > 2)
+    if (candleHistory.slice(-50).filter((e) => (e.k.c - e.k.o) === 0).length)
       return []
 
     const lastCandle = candleHistory[candleHistory.length - 1]
 
     for (let i = 0; i < options.length; i++) {
-      const { candleLength, entryZ, exitZD, minNetProfitRate } = options[i];
+      const { candleLength, entryZ, exitZD, minNetProfitRateFn } = options[i];
 
 
       if (candleHistory.length <= candleLength) continue;
 
-
+      // if (candleHistory.slice(-candleLength).filter((e) => e.k.c - e.k.o < 0).length > candleLength * 1 / 2)
+      //   continue
 
 
       // const tag_leader = await getBinanceTaggedTokens()
@@ -199,30 +162,32 @@ export async function StrategiesV3(symbol: string, candleHistory: InstrumentsSta
 
       if (baseAssetSample1.length <= candleLength) continue;
 
+      const minNetProfitRate = minNetProfitRateFn(IntervalToMinutes(BACK_TEST_INTERVAL))
 
-      const OldEntry = findMeanReversionEntry2(
-        {
-          symbol: baseAssetSymbols[0],
-          candles: baseAssetSample1.slice(-candleLength, -1)
-        },
-        {
-          symbol,
-          candles: candleHistory.slice(-candleLength, -1).map((a) => a.k)
-        },
-        "USDT",
-        {
-          window: candleLength - 2,
-          entryZ,
-          exitZ: 1,
-          feeRate: 0.002,
-          slippageRate: 0.001,
-          minNetProfitRate: .5,//minNetProfitRate(IntervalToMinutes(BACK_TEST_INTERVAL)),
-          maxNetProfitRate: 10
+      for (let j = 1; j <= 2; j++) {
+        const OldEntry = findMeanReversionEntry2(
+          {
+            symbol: baseAssetSymbols[0],
+            candles: baseAssetSample1.slice(-candleLength, -j)
+          },
+          {
+            symbol,
+            candles: candleHistory.slice(-candleLength, -j).map((a) => a.k)
+          },
+          "USDT",
+          {
+            window: candleLength - 1 - j,
+            entryZ,
+            exitZ: 1,
+            minNetProfitRate,
+          }
+        );
+        if (OldEntry.signal === "BUY_B") {
+          return []
         }
-      );
-      if (OldEntry.signal === "BUY_B") {
-        continue
+
       }
+
 
 
       const { signal, zScore } = findMeanReversionEntry2(
@@ -239,17 +204,15 @@ export async function StrategiesV3(symbol: string, candleHistory: InstrumentsSta
           window: candleLength - 1,
           entryZ,
           exitZ: 1,
-          feeRate: 0.002,
-          slippageRate: 0.001,
-          minNetProfitRate: .5,// minNetProfitRate(IntervalToMinutes(BACK_TEST_INTERVAL)),
-          maxNetProfitRate: 10
+          minNetProfitRate,
+          maxZScore: 10,
         }
       );
 
 
       if (signal === "BUY_B") {
 
-        const strategy = `${candleLength}_${entryZ}_${exitZD}`
+        const strategy = `${candleLength}_${entryZ}_${exitZD}_${minNetProfitRate}`
         ZScores[`${symbol}.${lastCandle.k.t}.${strategy}`] = {
           entryZ,
           ZScore: Math.abs(zScore),
@@ -364,7 +327,7 @@ export function ExitStrategiesV3(symbol: string, lastCandle: InstrumentsState, e
       "ASSET_B",
       {
         window: candleLength - 1,
-        exitZ: Math.max(ZScore * exitZD, 1),
+        exitZ: Math.max(2, ZScore * exitZD),
       }
     );
     if (entry.signal === "SELL_B") {
@@ -400,7 +363,7 @@ type EntryOptions2 = {
   entryZ?: number;
   exitZ?: number;
   hedgeRatio?: number;
-
+  maxZScore?: number;
   feeRate?: number;       // Per-side fee, e.g. 0.001 = 0.1%
   slippageRate?: number;  // Estimated per-side slippage
   minNetProfitRate?: number; // Required net profit after costs
@@ -426,7 +389,7 @@ function findMeanReversionEntry2(
     entryZ = 50,
     exitZ = 0.5,
     hedgeRatio = 1,
-
+    maxZScore = 10,
     feeRate = 0.002,
     slippageRate = 0.0005,
     minNetProfitRate = 0.004,
@@ -588,7 +551,7 @@ function findMeanReversionEntry2(
     );
   }
 
-  if (position === "USDT" && zScore >= entryZ && zScore < 10) {
+  if (position === "USDT" && zScore >= entryZ && zScore < entryZ + maxZScore) {
     const expectedLogMove = (zScore - exitZ) * std;
 
     if (!canCoverCosts(expectedLogMove)) {

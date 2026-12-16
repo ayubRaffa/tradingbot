@@ -4,7 +4,7 @@ import orders from "./orders";
 // import { handleBinanceOrderBook } from "Handlers";
 import { BOT_CONFIG, TRADE_CONF } from "config";
 import { strategyReturn } from "types";
-import { CalculateSL_TP, MeanReversionExitStrategies } from "strategies/exitStrategies";
+import { CalculateSL_TP, MeanReversionExitStrategy } from "strategies/exitStrategies";
 import { TradeValues } from "./types";
 import { assetStore } from "candles_Process";
 import { decideSize, getCoinEquity } from "./risk-manager";
@@ -106,29 +106,42 @@ export async function handleBinanceTickers(res) {
       trade(key).Kill({
         exitTrade: true,
         price: lastPrice,
-        exitReason: `timedOut ${key}`
+        exitReason: `timedOut: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} % ${key}`,
       })
     }
 
 
-    if (state.strategyInfo.exitStrategy === "reversion" && !state.meanReverted) {
-      const doesRevert = MeanReversionExitStrategies(
+    if (
+      state.strategyInfo.exitStrategy === "reversion"
+      && !state.meanReverted
+
+    ) {
+      if (MeanReversionExitStrategy({
         key,
-        lastPrice,
+        meanOptions: state.strategyInfo.meanOptions,
+        assetLastPrice: lastPrice,
         btcLastPrice,
-        state.strategyInfo.meanOptions,
-      )
-      if (doesRevert) {
-        trade(key).update({
-          meanReverted: true
+      }))
+        traderBoy(`test meanReverted : ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} % ${key}`)
+      if (res.k.x) {
+        const doesRevert = MeanReversionExitStrategy({
+          key,
+          meanOptions: state.strategyInfo.meanOptions,
+          assetLastPrice: lastPrice,
+          btcLastPrice,
         })
-        trade(key).Kill({
-          exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} % ${key}`,
-          exitTrade: true,
-          price: lastPrice
-        })
+        if (doesRevert) {
+          trade(key).update({
+            meanReverted: true
+          })
+          trade(key).Kill({
+            exitReason: `mean reverted to normal: => exit  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} % ${key}`,
+            exitTrade: true,
+            price: lastPrice
+          })
+        }
+        return
       }
-      return
     }
     if (!state.orderLinkId_oco) {
       // const orderLinkId_sl = `${key}.sl.${(Date.now() / 1_000).toFixed(0)}`
@@ -371,10 +384,10 @@ export const trade = (key: string) => {
   }
 }
 
-// export async function ExitTrade(key: string, reason: string) {
-//   await trade(key).Kill({ exitTrade: true, exitReason: reason })
+export async function ExitTrade(key: string, reason: string) {
+  await trade(key).Kill({ exitTrade: true, exitReason: reason })
 
-// }
+}
 export async function TradeAtBinance(
   key: string,
   strategyInfo: strategyReturn

@@ -12,15 +12,15 @@ export const TRADE_CONF = {
 
 export const BOT_CONFIG = {
   MINIMUM_VOLUME: {
-    BN: 150_000,
+    BN: 100_000,
     BY: 100_000,
     MX: 100_000
   },
-  MAX_MONITORED_SYMBOLS: 400,
+  MAX_MONITORED_SYMBOLS: 350,
   INTERVALS: {
     BN: ['1m',/*  '3m', '5m',  '30m', '1h', '2h', '4h', '6h', '12h', '1d', '3d'  */],
     BY: ['1',/* '3', '5','30','60', '120'/*, '240','360', '720', 'D'  */ /*  */],
-    MX: [/* "1m" , '5m', '5m',  '15m', '60m',  */"4h", "8h", "1d" /*  */]
+    MX: ["1m" /* , '5m', '5m',  '15m', '60m',"4h", "8h", "1d" */]
   },
   LIMIT_HISTORY: 620,
   MAX_INDICATOR_PERIOD: 620,

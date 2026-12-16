@@ -7,7 +7,6 @@ import { BinanceInstruments } from "./api";
 import { trade } from "./trading";
 
 
-
 export function prepareOrder(symbol: string, options: {
   rawPrice?: number,
   SlRawPrice?: number,
@@ -339,10 +338,10 @@ const order = {
       return order
 
     } catch (error) {
-      await traderBoy(`error exit: ${params.key} ${JSON.stringify(error)}, , ${params.key}`)
+      await traderBoy(`error exit: ${params.key} ${error?.message}, , ${params.key}`)
       return null
     }
-  }
+  },
 }
 
 export default order

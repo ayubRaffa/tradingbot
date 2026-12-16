@@ -4,11 +4,10 @@ import { assetStore } from 'candles_Process';
 import { strategyReturn } from 'types';
 import { TradeValues } from 'trades/bybit/types';
 import { MeanReversionEntryStrategy } from 'strategies/entryStrategies';
-import { TradeAtBybit, TRADES_STATS as byTradeStats, /* ExitTrade as exitFromBy */ } from './trades/bybit/trading';
-import { TradeAtMexc, TRADES_STATS as mxTradeStats, /* ExitTrade as exitFromMx */ } from 'trades/mexc/trading';
-import { TradeAtBinance, TRADES_STATS as bnTradeStats, /* ExitTrade as exitFromBn */ } from 'trades/binance/trading';
-import { bybitAnnouncement } from 'trades/bybit/announcements';
-import { checkBinanceDelistingSymbol, getBinanceTaggedTokens } from 'trades/binance/announcements';
+import { TradeAtBybit, TRADES_STATS as byTradeStats, ExitTrade as exitFromBy } from './trades/bybit/trading';
+import { TradeAtMexc, TRADES_STATS as mxTradeStats, ExitTrade as exitFromMx } from 'trades/mexc/trading';
+import { TradeAtBinance, TRADES_STATS as bnTradeStats, ExitTrade as exitFromBn } from 'trades/binance/trading';
+
 
 // import { MA_Strategy } from 'strategies/ma';
 
@@ -51,17 +50,20 @@ export async function AnalyzeKline(keys: string[]) {
 
     const pairsToTrade: (strategyReturn & { key: string })[] = []
 
-    // const pairsToExit: string[] = []
+    // const tradeToExit: string[] = []
 
     for (const key of keysArray) {
       const candleHistory = assetStore.get(key)
-      // const reversion = isReversion(key)
+      // const meanOptions = MeanReversionTradeOptions(key)
 
-      // if (reversion) {
-      //   const exitMatch = MeanReversionExitStrategies(key, candleHistory)
+      // if (meanOptions) {
+      //   const exitMatch = MeanReversionExitStrategy({
+      //     key,
+      //     meanOptions,
+      //   })
 
       //   if (exitMatch)
-      //     pairsToExit.push(key)
+      //     tradeToExit.push(key)
       // }
 
       const match = MeanReversionEntryStrategy(key, candleHistory)
@@ -74,11 +76,11 @@ export async function AnalyzeKline(keys: string[]) {
     }
 
 
-    // if (pairsToExit.length)
-    //   await exitTrade(pairsToExit)
+    // if (tradeToExit.length)
+    //   await exitTrade(tradeToExit)
 
     if (pairsToTrade.length)
-      await filterAndTrade(pairsToTrade)
+      await enterTrade(pairsToTrade)
 
 
 
@@ -95,7 +97,7 @@ export async function AnalyzeKline(keys: string[]) {
 }
 
 
-async function filterAndTrade(pairsToTrade: (strategyReturn & {
+async function enterTrade(pairsToTrade: (strategyReturn & {
   key: string;
 })[]) {
   console.log(`
@@ -132,6 +134,7 @@ async function filterAndTrade(pairsToTrade: (strategyReturn & {
 //         `)
 //   for (const key of keys) {
 //     const { exchange } = getKeySections(key);
+//     const { k } = assetStore.get(key).slice(-1)[0]
 
 //     switch (exchange) {
 //       case "bn":
@@ -150,29 +153,32 @@ async function filterAndTrade(pairsToTrade: (strategyReturn & {
 // }
 
 
-// function isReversion(key: string) {
-//   const { exchange } = getKeySections(key)
-//   let trade: TradeValues
-//   switch (exchange) {
-//     case "bn":
-//       trade = bnTradeStats.get(key)
-//       break;
-//     case "by":
-//       trade = byTradeStats.get(key)
-//       break;
-//     case "mx":
-//       trade = mxTradeStats.get(key)
-//       break;
-//     default:
-//       break;
-//   }
+function MeanReversionTradeOptions(key: string): strategyReturn["meanOptions"] {
+  const { exchange } = getKeySections(key)
+  let trade: TradeValues
+  switch (exchange) {
+    case "bn":
+      trade = bnTradeStats.get(key)
+      break;
+    case "by":
+      trade = byTradeStats.get(key)
+      break;
+    case "mx":
+      trade = mxTradeStats.get(key)
+      break;
+    default:
+      break;
+  }
 
 
-//   if (trade)
-//     return trade.strategyInfo.exitStrategy === "reversion"
+  if (trade && trade.orderStatus.includes("Filled")) {
+    if (trade.strategyInfo.exitStrategy !== "reversion")
+      return null
+    return trade.strategyInfo.meanOptions
+
+  }
 
 
 
-
-// }
+}
 

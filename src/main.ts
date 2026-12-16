@@ -16,7 +16,7 @@ setInterval(() => {
 
 try {
   startMonitoringBinance()
-  startMonitoringBybit()
+  // startMonitoringBybit()
   // startMonitoringMexc()
 } catch (error) {
   console.log("🚀 ~ error:", error)

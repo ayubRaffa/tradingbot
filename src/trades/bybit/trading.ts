@@ -9,7 +9,7 @@ import orders from "./orders";
 import { assetStore } from "candles_Process";
 import { BOT_CONFIG, TRADE_CONF } from "config";
 import { strategyReturn } from "types";
-import { CalculateSL_TP, MeanReversionExitStrategies } from "strategies/exitStrategies";
+import { CalculateSL_TP, MeanReversionExitStrategy } from "strategies/exitStrategies";
 import { restClient, subscribeToKlines, unsubscribeFromKlines } from "./api";
 import { bybitAnnouncement } from "./announcements";
 
@@ -48,18 +48,22 @@ export async function handleBybitTickers(res) {
       trade(key).Kill({
         exitTrade: true,
         price: lastPrice,
-        exitReason: `timedOut ${key}`
+        exitReason: `timedOut  pnl: ${(lastPrice - state.triggerPrice) / state.triggerPrice * 100} % ${key}`
       })
     }
 
 
-    if (state.strategyInfo.exitStrategy === "reversion" && !state.meanReverted) {
-      const doesRevert = MeanReversionExitStrategies(
+    if (
+      state.strategyInfo.exitStrategy === "reversion"
+      && !state.meanReverted
+      && kline.confirm
+    ) {
+      const doesRevert = MeanReversionExitStrategy({
         key,
-        lastPrice,
+        meanOptions: state.strategyInfo.meanOptions,
+        assetLastPrice: lastPrice,
         btcLastPrice,
-        state.strategyInfo.meanOptions,
-      )
+      })
       if (doesRevert) {
         trade(key).update({
           meanReverted: true
@@ -348,10 +352,10 @@ export const trade = (key: string) => {
   }
 }
 
-// export async function ExitTrade(key: string, reason: string) {
-//   await trade(key).Kill({ exitTrade: true, exitReason: reason })
+export async function ExitTrade(key: string, reason: string) {
+  await trade(key).Kill({ exitTrade: true, exitReason: reason })
 
-// }
+}
 export async function TradeAtBybit(
   key: string,
   strategyInfo: strategyReturn

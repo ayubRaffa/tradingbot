@@ -128,7 +128,7 @@ async function startBackTesting(nextMin: number, slice: string) {
         if (Candidates.length)
             Candidates.map(c => {
                 computeResults(c, subjectIndexStart, {
-                    p: 300,
+                    p: 100,
                     base: "mean",
                     TP: 1,
                     SL: 1
